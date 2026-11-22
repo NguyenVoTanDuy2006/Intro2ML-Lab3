@@ -1,0 +1,42 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.jupyter_cache/
+.cache/
+dist/
+build/
+*.egg-info/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.log
+.coverage
+htmlcov/
+
+# Generated LaTeX build files
+**/.output/
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+
+# Credentials and local environment files
+kaggle.json
+.env
+.env.*
+!.env.example
+
+# Training outputs and downloaded IAM line images
+weights/
+checkpoints/
+outputs/
+*.pt
+*.pth
+external/Fast-Writer-Adaptation/data/IAM/lines/
