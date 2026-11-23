@@ -13,8 +13,8 @@ This guide describes the implemented notebook workflow. Notebook code has been c
 1. Open `notebook/train-ocr.ipynb`; select `MODE="smoke"`, `VARIANT="M1"`, and the audited IAM input. Run all cells. Expected: split audit and tensor loading pass, a tiny train/validation step completes, model output is `[222,B,81]`, and the smoke checkpoint strict-loads. This is a pipeline check only.
 2. Select `MODE="preflight"` and run one full batch of 20 through forward/backward/update. Verify finite CTC loss and gradients, target/time alignment, VRAM use and strict checkpoint reload. The model manifest must show M1 with HAM and fusion disabled.
 3. Repeat smoke/manifest/preflight for M2 and M3. Verify only the intended switches differ and classifier input is 512 for M1/M2 and 1024 for M3.
-4. Only after all three pass, set `MODE="train"`, `TARGET_EPOCHS=400`, `BATCH_SIZE=20`, `LEARNING_RATE=5e-4`, `SEED=42`; train each variant under a distinct `RUN_NAME`. Resume with the same configuration and prior `last.pt` across Kaggle sessions.
-5. Select each OCR checkpoint on validation1 CER (WER tie-break, earlier epoch if tied). Lock all checkpoints before running final test evaluation. Record CER/WER and compare with Table 6 as reference values, not guaranteed targets.
+4. Only after all three pass, set `MODE="train"`, `TARGET_EPOCHS=400`, `BATCH_SIZE=20`, `LEARNING_RATE=5e-4`, `SEED=42`; train each variant under a distinct `RUN_NAME`. OCR early stopping monitors validation1 CER with patience 60 and `min_delta=0`; resume restores its counter from `last.pt` (or derives it from legacy `history.json`).
+5. Select each OCR checkpoint on validation1 CER (WER tie-break, earlier epoch if tied). The final test remains opt-in and can run after 400 epochs or an early stop. Record CER/WER and compare with Table 6 as reference values, not guaranteed targets.
 
 ## Validate the SEN notebook
 
