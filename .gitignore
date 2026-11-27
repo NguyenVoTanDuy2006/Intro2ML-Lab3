@@ -39,4 +39,6 @@ checkpoints/
 outputs/
 *.pt
 *.pth
+data/
+artifacts/chinese/
 external/Fast-Writer-Adaptation/data/IAM/lines/
