@@ -60,12 +60,50 @@ Note: This clarification workflow is expected to run (and be completed) BEFORE i
 
 Execution steps:
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` from repo root **once** (combined `--json --paths-only` mode / `-Json -PathsOnly`). Parse minimal JSON payload fields:
-   - `FEATURE_DIR`
-   - `FEATURE_SPEC`
-   - (Optionally capture `IMPL_PLAN`, `TASKS` for future chained flows.)
-   - If JSON parsing fails, abort and instruct user to re-run `$speckit-specify` or verify feature branch environment.
-   - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+1. Resolve the active spec **once** using the host operating system.
+   - **Windows:** Execute this block in PowerShell with the Spec Kit project root as the working directory. Use PowerShell directly so no Bash or WSL process is needed.
+
+     ```powershell
+     $ErrorActionPreference = 'Stop'
+     $projectRoot = (Get-Location).Path
+     if ($env:SPECIFY_INIT_DIR) {
+         $projectRoot = (Resolve-Path -LiteralPath $env:SPECIFY_INIT_DIR).ProviderPath
+     }
+     $specifyFolder = Join-Path $projectRoot '.specify'
+     if (-not (Test-Path -LiteralPath $specifyFolder -PathType Container)) {
+         throw "No .specify directory in '$projectRoot'. Verify the project root or SPECIFY_INIT_DIR."
+     }
+
+     $featurePath = $env:SPECIFY_FEATURE_DIRECTORY
+     if (-not $featurePath) {
+         $featureState = Join-Path $specifyFolder 'feature.json'
+         if (-not (Test-Path -LiteralPath $featureState -PathType Leaf)) {
+             throw "Missing '$featureState'. Run `$speckit-specify or set SPECIFY_FEATURE_DIRECTORY."
+         }
+         $stateJson = Get-Content -LiteralPath $featureState -Raw -Encoding utf8
+         try {
+             $featurePath = (ConvertFrom-Json -InputObject $stateJson).feature_directory
+         } catch {
+             throw "Invalid JSON in '$featureState'. $($_.Exception.Message)"
+         }
+         if ($featurePath -isnot [string] -or [string]::IsNullOrWhiteSpace($featurePath)) {
+             throw "Missing or invalid feature_directory in '$featureState'."
+         }
+     }
+
+     if (-not [IO.Path]::IsPathRooted($featurePath)) {
+         $featurePath = Join-Path $projectRoot $featurePath
+     }
+     $featureDir = [IO.Path]::GetFullPath($featurePath)
+     $featureSpec = Join-Path $featureDir 'spec.md'
+     if (-not (Test-Path -LiteralPath $featureSpec -PathType Leaf)) {
+         throw "Spec file not found at '$featureSpec'. Verify the active feature."
+     }
+     [pscustomobject]@{ FEATURE_DIR = $featureDir; FEATURE_SPEC = $featureSpec } | ConvertTo-Json -Compress
+     ```
+
+   - **Linux/macOS:** Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` from the project root. Check that `FEATURE_SPEC` points to a file.
+   - Read `FEATURE_DIR` and `FEATURE_SPEC` from the JSON. If the command fails, the JSON is invalid, or the spec is missing, report the specific problem and stop before asking clarification questions. This check only reads project state.
 
 2. **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints.
 
