@@ -1,0 +1,494 @@
+\section{Fast Writer Adaptation Framework}\label{sec:framework}
+
+\subsection{Overall Architecture}
+
+Wang and Du proposed the Fast Writer Adaptation framework
+to improve the recognition performance of a writer-independent
+handwritten text recognizer by incorporating writer-specific
+style information \cite{wang2022fast}. The framework consists
+of a Writer-Independent Neural Network (WINN), a Style
+Extractor Network (SEN), and the resulting Writer-Dependent
+Neural Network (WDNN). Specifically, the baseline recognizer
+and style extractor are denoted as $WINN(\Theta)$ and
+$SEN(\Gamma)$, where $\Theta$ and $\Gamma$ represent their
+respective parameter sets. By integrating SEN into WINN
+through a set of connection parameters $\Lambda$, the
+framework constructs $WDNN(\Theta,\Gamma,\Lambda)$,
+enabling the recognition process to be conditioned on
+writer-specific handwriting characteristics.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]
+        {figures/fast_figure_5.png}
+    \caption{Overall architecture of the Fast Writer
+    Adaptation framework, adapted from Wang and Du
+    \cite{wang2022fast}.}
+    \label{fig:fast_architecture}
+\end{figure*}
+
+As illustrated in Fig.~\ref{fig:fast_architecture},
+the framework processes an input handwritten text line
+through two interconnected branches. The recognition branch
+extracts visual features for predicting the character
+sequence, while SEN learns representations that characterize
+the writing style of the input. These representations
+incorporate both global and local style information, which
+are subsequently transformed and integrated into the
+recognition network through adaptation layers. By
+introducing style-dependent information into the
+intermediate feature representations, the framework
+allows the recognizer to adjust its predictions according
+to the handwriting characteristics of the input writer.
+
+The framework follows a three-stage training procedure:
+training the writer-independent recognizer, pretraining
+SEN using a writer identification objective, and jointly
+optimizing SEN and the connection parameters for text
+recognition. During inference, the trained SEN extracts
+style information directly from the input handwritten
+text line, which is then used to condition the recognition
+network. Consequently, the framework performs writer
+adaptation without requiring ground-truth transcriptions
+or writer-specific parameter updates at inference time.
+The detailed training and inference procedures are
+presented in Section~\ref{subsec:training_inference}.
+
+\subsection{Writer-Independent Recognition Backbone}
+\label{subsec:recognition_backbone}
+
+In this framework, the Writer-Independent Neural Network
+(WINN) serves as the baseline recognition model, responsible
+for extracting features and predicting textual content from
+input images. Wang and Du employed two different recognition
+architectures for offline Handwritten Chinese Text Recognition
+(HCTR) and Handwritten English Text Recognition (HETR)
+\cite{wang2022fast}. In general, these recognition systems
+can be constructed using components such as Convolutional
+Neural Networks (CNNs), Recurrent Neural Networks (RNNs),
+and Fully Connected (FC) layers, depending on the sequence
+modeling approach adopted.
+
+For HCTR, the authors adopted the CNN--Parsimonious Hidden
+Markov Model (CNN--PHMM) system developed in their previous
+work as the baseline recognizer \cite{wang2020writeraware}.
+In this architecture, text images are processed into frames
+using a sliding-window mechanism, and the resulting frames
+are fed into a CNN to estimate the posterior probabilities
+of HMM states. The PHMM models the state sequences to
+support text decoding. As illustrated in
+Fig.~\ref{fig:recognition_backbones}, the corresponding
+recognition network primarily consists of convolutional
+layers, unlike the CNN--RNN architecture employed for
+English handwriting recognition.
+
+For HETR, the authors developed a Convolutional Recurrent
+Neural Network (CRNN) trained using Connectionist Temporal
+Classification (CTC) loss \cite{graves2006ctc}. Unlike the
+CNN--PHMM system, this model directly processes complete
+handwritten text-line images. The CNN extracts visual
+features, while Bidirectional Long Short-Term Memory
+(BiLSTM) layers capture contextual information in both
+directions of the feature sequence. Rather than relying
+solely on the contextual features produced by BiLSTM,
+the authors combine visual features from the CNN with
+contextual features from BiLSTM for character sequence
+prediction. This mechanism enables the recognition system
+to exploit both the visual characteristics of handwriting
+and sequential contextual information \cite{wang2022fast}.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]
+        {figures/fast_figure_4.png}
+    \caption{Writer-independent recognition backbones
+    for HCTR and HETR, reproduced from Wang and Du
+    \cite{wang2022fast}.}
+    \label{fig:recognition_backbones}
+\end{figure*}
+
+To enhance the representation of visual features in the
+HETR backbone, the authors introduced a Hybrid Attention
+Module (HAM), which combines the Squeeze-and-Excitation
+Block (SEB) and the Parameter-Free Attention Module (PFM).
+SEB performs channel-wise attention by assigning weights
+to individual feature channels, thereby emphasizing
+informative representations \cite{hu2018squeeze}.
+In contrast, PFM estimates attention weights for
+individual elements in three-dimensional feature maps
+without introducing additional learnable parameters
+\cite{yang2021simam}. By combining these two mechanisms,
+HAM is incorporated into the convolutional layers to
+improve the selection of relevant features for text
+recognition \cite{wang2022fast}.
+
+As illustrated in Fig.~\ref{fig:recognition_backbones},
+the two backbones differ in architecture but serve the
+same purpose as writer-independent recognition networks.
+
+\subsection{Style Extractor Network}
+\label{subsec:style_extractor}
+
+The Style Extractor Network (SEN) is a core component
+of this framework, designed to
+learn and extract writer-specific style representations
+from input handwritten text images \cite{wang2022fast}.
+As illustrated in Fig.~\ref{fig:fast_architecture},
+SEN is constructed using a Convolutional Neural Network
+(CNN) followed by a Recurrent Neural Network (RNN).
+The CNN extracts visual features from handwriting images,
+while the RNN integrates information across successive
+positions in the feature sequence. Through the gating
+mechanism of the recurrent network, the authors expect
+text-content information to be gradually filtered out
+while retaining features that characterize handwriting
+style. Specifically, the proposed framework employs
+a Gated Recurrent Unit (GRU) for Handwritten Chinese
+Text Recognition (HCTR) and a Bidirectional Long
+Short-Term Memory (BiLSTM) for Handwritten English
+Text Recognition (HETR).
+
+\textit{Global Style Representation.}
+Given an input feature sequence
+$X=\{x_1,x_2,\ldots,x_T\}$, the RNN generates a
+sequence of hidden states
+$\{h_1,h_2,\ldots,h_T\}$, where $h_t$ denotes
+the representation at position $t$.
+To aggregate handwriting style information across
+the entire text line, the authors apply mean pooling
+to the hidden states:
+
+\begin{equation}
+    \bar{h} = \frac{1}{T}\sum_{t=1}^{T}h_t,
+    \label{eq:global_style}
+\end{equation}
+
+where $T$ denotes the length of the feature sequence.
+The resulting vector $\bar{h}$ represents the global
+handwriting style of the input text line, allowing SEN
+to capture characteristics distributed throughout the
+sequence rather than relying on a single position.
+
+\textit{Local Style Representation.}
+In addition to global style information, the authors
+incorporate style features from the current recognition
+position and its neighboring positions.
+This representation is denoted by $h_{t\pm\tau}$,
+where $t$ represents the current position and
+$\tau$ controls the neighborhood range.
+By considering information from adjacent positions,
+the network can capture local variations in handwriting
+style that may not be fully represented by a single
+global style vector. This mechanism is particularly
+relevant to sequence recognition, where predictions
+at individual positions can benefit from the
+handwriting characteristics of their surrounding
+regions \cite{wang2022fast}.
+
+\textit{Global--Local Style Fusion.}
+To effectively integrate global and local style
+information, the authors independently transform
+the two representations before combining them.
+Each transformation consists of two Fully Connected
+(FC) layers with Rectified Linear Unit (ReLU)
+activation functions.
+
+The transformed global style representation is
+defined as
+
+\begin{equation}
+\begin{aligned}
+    \bar{h}' =
+    \operatorname{ReLU}\Big(
+        &\operatorname{ReLU}
+        (\bar{h}W_{11}+b_{11})W_{12}
+        +b_{12}
+    \Big),
+\end{aligned}
+\label{eq:global_style_transform}
+\end{equation}
+
+Similarly, the local style representation is
+transformed as
+
+\begin{equation}
+\begin{aligned}
+    h'_{t\pm\tau} =
+    \operatorname{ReLU}\Big(
+        &\operatorname{ReLU}
+        (h_{t\pm\tau}W_{21}+b_{21})W_{22}
+        +b_{22}
+    \Big),
+\end{aligned}
+\label{eq:local_style_transform}
+\end{equation}
+
+where $W_{11}$, $W_{12}$, $W_{21}$, and $W_{22}$
+denote the weight matrices, while the corresponding
+$b$ terms represent the bias vectors of the
+transformation layers.
+
+After the independent transformations, the global
+and local style representations are combined through
+vector concatenation to construct a unified style
+representation:
+
+\begin{equation}
+    c = \bar{h}' \oplus h'_{t\pm\tau},
+    \label{eq:style_fusion}
+\end{equation}
+
+where $\oplus$ denotes the concatenation operation.
+The resulting vector $c$ integrates handwriting
+characteristics at both global and local levels,
+providing style information for the adaptation layers
+of the recognition network\cite{wang2022fast}.
+
+
+
+\subsection{Style-Conditioned Adaptation}
+\label{subsec:style_adaptation}
+
+After combining the global and local style representations,
+SEN produces a unified style vector $c$, which captures
+handwriting characteristics from the input image. To
+incorporate this information into the recognition process,
+Wang and Du proposed a style-conditioned adaptation
+mechanism that adjusts the intermediate features of the
+Writer-Independent Neural Network (WINN) according to
+the style representations extracted by SEN
+\cite{wang2022fast}.
+
+\textit{Style Transformation.}
+Although the vector $c$ integrates both global and local
+style information, its dimensionality does not necessarily
+match that of the features in the recognition network.
+Therefore, the authors introduce a transformation that
+projects the style vector into the corresponding feature
+space:
+
+\begin{equation}
+    c' = f(cW_{\mathrm{ada}} + b_{\mathrm{ada}}),
+    \label{eq:style_transformation}
+\end{equation}
+
+where $W_{\mathrm{ada}}$ and $b_{\mathrm{ada}}$ denote
+the weight matrix and bias vector of the transformation,
+respectively, and $f$ represents an activation function.
+The resulting vector $c'$ provides a transformed style
+representation that can be used to adjust the features
+of the recognition network. Unlike the transformations
+described in Section~\ref{subsec:style_extractor},
+which are intended to combine global and local style
+information, this transformation maps the style
+representation into a feature space compatible with
+the recognition layer being adapted.
+
+\textit{Adaptation Layers.}
+According to Wang and Du, style information can, in
+principle, be incorporated into different types of
+layers within the recognition network. In the proposed
+implementation, adaptation layers are employed to
+project style representations into the feature spaces
+of convolutional layers. Specifically, the dimension
+of the transformed vector $c'$ is set equal to the
+number of output channels of the corresponding
+convolutional layer. Each element of this vector
+is then expanded into a two-dimensional plane by
+repeating the same value across spatial positions.
+This operation enables style information to be
+introduced into individual feature channels without
+modifying the underlying convolutional structure
+\cite{wang2022fast}.
+
+\textit{Style-Conditioned Convolutional Bias.}
+Instead of directly modifying the convolutional
+weights, the proposed method uses the transformed
+style representation to adjust the bias of each
+output channel. Following the formulation in
+\cite{wang2022fast}, the output at spatial position
+$(i,j)$ of channel $k$ is expressed as
+
+\begin{equation}
+\begin{aligned}
+O_{i,j,k} = \operatorname{ReLU}\Bigg(
+    &\sum_{m,n,l}
+    I_{(i-1)s+m,\,(j-1)s+n,\,l} \\
+    &\cdot W_{m,n,k,l}
+    + c_k''
+\Bigg),
+\end{aligned}
+\label{eq:style_conditioned_convolution}
+\end{equation}
+
+where $I$ denotes the input feature tensor,
+$W$ represents the convolutional weights,
+$s$ is the stride, and $m$, $n$, and $l$
+are indices over the convolutional kernel
+and input channels. The style-conditioned
+bias $c_k''$ is defined as
+
+\begin{equation}
+    c_k'' = B_k + c_k',
+    \label{eq:style_conditioned_bias}
+\end{equation}
+
+where $B_k$ denotes the original bias of
+output channel $k$, and $c_k'$ represents
+the corresponding style-dependent component
+generated by the adaptation layer.
+
+Consequently, the extracted handwriting style
+acts as an additional bias term for each
+convolutional output channel. Since this
+adjustment depends on the style representation
+extracted from the input image, the recognition
+network can modify its intermediate feature
+responses according to the handwriting
+characteristics of the current writer,
+while retaining the pretrained convolutional
+weights.
+
+Through this mechanism, SEN provides
+writer-specific style information to condition
+the feature extraction process of WINN, thereby
+forming a recognition system capable of adapting
+to different handwriting styles. During
+inference, the adaptation is performed using
+style representations extracted directly from
+the input text image, without requiring
+writer-specific parameter optimization
+\cite{wang2022fast}.
+
+\subsection{Training and Inference Procedures}
+\label{subsec:training_inference}
+
+The Fast Writer Adaptation framework follows a three-stage training
+procedure, summarized in Algorithm~\ref{alg:fast_training}
+\cite{wang2022fast}. Let $\Theta$ denote the parameters of the
+writer-independent recognition network (WINN), $\Gamma$ the
+parameters of the Style Extractor Network (SEN), and $\Lambda$
+the connection parameters used to integrate style information
+into the recognizer. The training stages optimize these parameter
+sets using different objectives.
+
+\begin{algorithm}[t]
+\caption{Training Procedure for Fast Writer Adaptation
+(adapted from Wang and Du~\cite{wang2022fast})}
+\label{alg:fast_training}
+\begin{algorithmic}[1]
+\Require Training data; initialized parameters
+$\Theta$, $\Gamma$, $\Lambda$; learning rates
+$\epsilon_{WI}$, $\epsilon_{SEN}$, $\epsilon_{WD}$
+\Ensure Trained $WDNN(\Theta,\Gamma,\Lambda)$
+\State \textbf{Stage 1: Train WINN}
+\While{WINN training is not complete}
+    \State Compute recognition loss $\mathcal{L}_{WI}$
+    \State $\Theta \gets \Theta -
+    \epsilon_{WI}\nabla_{\Theta}\mathcal{L}_{WI}$
+\EndWhile
+\State \textbf{Stage 2: Pretrain SEN}
+\While{SEN pretraining is not complete}
+    \State Compute identification loss $\mathcal{L}_{SEN}$
+    \State $\Gamma \gets \Gamma -
+    \epsilon_{SEN}\nabla_{\Gamma}\mathcal{L}_{SEN}$
+\EndWhile
+\State \textbf{Stage 3: Optimize the adapted network}
+\While{WDNN training is not complete}
+    \State Compute recognition loss $\mathcal{L}_{WD}$
+    \State $\Gamma \gets \Gamma -
+    \epsilon_{WD}\nabla_{\Gamma}\mathcal{L}_{WD}$
+    \State $\Lambda \gets \Lambda -
+    \epsilon_{WD}\nabla_{\Lambda}\mathcal{L}_{WD}$
+\EndWhile
+\State \Return $WDNN(\Theta,\Gamma,\Lambda)$
+\end{algorithmic}
+\end{algorithm}
+
+\textit{Training Stages.}
+In the first stage, WINN is trained using a recognition objective
+$\mathcal{L}_{WI}$ to learn features suitable for handwriting
+recognition. In the second stage, SEN is pretrained through writer
+identification, encouraging the extracted representations to
+capture characteristics that distinguish individual writers.
+In the third stage, SEN and its connection parameters are
+optimized using the recognition objective $\mathcal{L}_{WD}$.
+The updates shown in Algorithm~\ref{alg:fast_training} follow
+the parameter sets specified in Algorithm 1 of the original
+study, namely $\Gamma$ and $\Lambda$ in the final stage
+\cite{wang2022fast}.
+
+\textit{Writer Identification Loss.}
+For SEN pretraining, Wang and Du define the writer identification
+loss (IDL) as
+\begin{equation}
+\mathcal{L}_{SEN}(\Gamma)
+= -\sum_u \log p(ID_u \mid X_u,\Gamma),
+\label{eq:writer_identification_loss}
+\end{equation}
+where $X_u$ denotes the $u$-th training text-line image,
+$ID_u$ is its writer identity, and $p(ID_u\mid X_u,\Gamma)$
+denotes the predicted probability of that identity.
+Thus, writer identity labels are required for this pretraining
+stage, but not for adapting to a new writer during inference
+\cite{wang2022fast}.
+
+\textit{Recognition Loss.}
+After SEN pretraining, the original study presents the following
+recognition objective for the adapted system:
+\begin{equation}
+\mathcal{L}_{WD}(\Gamma,\Lambda)
+= -\sum_u\sum_t
+\log p(s_t\mid x_t,X_u,\Gamma,\Lambda),
+\label{eq:adapted_recognition_loss}
+\end{equation}
+where $x_t$ is the feature vector at frame $t$ of text line
+$X_u$, and $s_t$ represents its corresponding recognition state.
+This state-based formulation is consistent with the HMM-based
+Chinese handwriting recognition (HCTR) backbone.
+For English handwriting recognition (HETR), the authors instead
+construct a convolutional recurrent recognizer trained with
+Connectionist Temporal Classification (CTC) loss. The CTC
+objective introduced in the original paper is
+\begin{equation}
+\mathcal{L}_{CTC}(\Theta)
+= -\log \sum_{\pi:\phi(\pi)=C}
+       p(\pi\mid X,\Theta),
+\label{eq:ctc_recognition_loss}
+\end{equation}
+where $X$ is an input text-line image, $C$ is the target
+character sequence, $\pi$ denotes a possible frame-level
+alignment, and $\phi$ maps alignments to output sequences.
+The paper does not separately specify a style-conditioned CTC
+loss formula for HETR; therefore, the state-based loss in
+\eqref{eq:adapted_recognition_loss} should not be interpreted
+as an explicit replacement for the CTC objective
+\cite{wang2022fast}.
+
+\textit{Inference Procedure.}
+During inference, the trained network processes a text-line image
+without requiring its transcription or writer identity.
+As summarized in Algorithm~\ref{alg:fast_inference}, SEN first
+extracts the style representation from the same input image.
+The recognizer then uses this representation to produce the
+network output, which is decoded into a text sequence.
+No writer-specific parameter updates are performed at test time
+\cite{wang2022fast}.
+
+\begin{algorithm}[t]
+\caption{Inference Procedure for Fast Writer Adaptation
+(adapted from Wang and Du~\cite{wang2022fast})}
+\label{alg:fast_inference}
+\begin{algorithmic}[1]
+\Require Input text line $X$; trained parameters
+$\Theta$, $\Gamma$, $\Lambda$
+\Ensure Predicted text sequence
+\State Extract writer style:
+$Y \gets NN(X\mid\Gamma,\Lambda)$
+\State Obtain network output:
+$O \gets NN(X,Y\mid\Theta)$
+\State \Return Decoding result based on $O$
+\end{algorithmic}
+\end{algorithm}
+
+\input{sections/paper_results}

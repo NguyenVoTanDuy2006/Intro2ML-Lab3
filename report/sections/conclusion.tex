@@ -1,0 +1,24 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We reproduced the English experiments of fast writer adaptation with a style
+extractor network. A rebuilt pipeline obtains test error rates close to the
+published ones for the baseline, the backbone ablations, and the adapted model
+with global and local style, which reaches 5.32\% CER and 18.36\% WER. The
+largest and most reliable gains come from hybrid attention and visual feature
+fusion. Restoring the local style path gave the best test result, but its
+advantage over the unadapted backbone is small, its advantage over global-only
+adaptation is not resolved by our test set, and neither can yet be separated
+from the effect of longer training. We also found that biases injected before
+batch normalization can be accompanied by severe validation instability, and
+that re-estimating the affected statistics from training data, together with a
+restart, was followed by stable validation behaviour.
+
+The immediate next steps are to complete the CVL and Washington evaluation; to
+train a control that fine-tunes M3 for the same budget without style input; to
+evaluate shuffled or constant style vectors; to repeat the key runs with several
+seeds and identical restart histories; and to test whether recalibration alone,
+or a normalization layer placed before the injected bias, removes the
+instability from the start. In the longer term, accumulating style information
+over several lines of a writer, as suggested by the original authors, is a
+natural extension.

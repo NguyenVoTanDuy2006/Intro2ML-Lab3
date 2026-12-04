@@ -1,0 +1,63 @@
+\section{Proposed Modifications}
+\label{sec:modifications}
+
+We follow the model improvement direction of the project. Two limitations were
+identified, the first from the code audit and the second from our training
+logs.
+
+\subsection{Restoring the Local Style Path}
+
+The released English bridge applies one style vector to all horizontal
+positions. Our hypothesis is that a position-dependent component can follow
+variations of writing within a line, as the paper reports for Chinese. The
+global branch transforms the mean hidden state $\bar h$ with two fully
+connected layers of sizes 256 and 128, as in
+\eqref{eq:global_style_transform}. The paper leaves details of the construction
+of $h_{t\pm\tau}$ open, and we define it as the concatenation of three states,
+\begin{equation}
+h_{t\pm\tau} = h_{\max(t-\tau,1)} \oplus h_{t} \oplus h_{\min(t+\tau,T)},
+\label{eq:three_point}
+\end{equation}
+with $\tau=3$ and replicated boundaries. This 768-dimensional input passes
+through a second pair of layers of sizes 256 and 128. The global and local
+outputs are concatenated and projected by three linear adapters to 32 channels.
+The resulting sequences of $T=218$ style steps are linearly interpolated to the
+widths of the three target feature maps (1751, 875, and 875) and repeated over
+height. The value $\tau=3$ is taken from the Chinese experiments of the paper,
+where performance saturated at that range; it was not tuned on IAM. This change
+restores a component of the published method that the released English code
+lacks; it is not a new architecture.
+
+\subsection{Recalibrating Adapter Batch Normalization}
+
+During an early stage of global joint training, the training loss stayed low
+while the validation CER rose repeatedly and exceeded 100\% in the worst epoch.
+In evaluation mode, batch normalization replaces batch statistics with running
+averages~\cite{ioffe2015batchnorm}. The style bias enters immediately before
+three such layers and changes while the style encoder is being trained. We
+therefore hypothesized that the running averages of these layers no longer
+described the biased activations. A diagnostic notebook was written to test
+checkpoints with exchanged or re-estimated normalization buffers.
+
+The adopted step, applied for validation, resets the running mean and variance
+of only the three layers that follow the adapted convolutions and re-estimates
+them as cumulative averages over $K$ forward batches without updating any
+learned weight,
+\begin{equation}
+\hat\mu = \frac{1}{K}\sum_{k=1}^{K}\mu_k,\qquad
+\hat\sigma^{2} = \frac{1}{K}\sum_{k=1}^{K}\sigma_k^{2},
+\label{eq:bn_recalibration}
+\end{equation}
+where $\mu_k$ and $\sigma_k^2$ are the statistics of batch $k$. We use 512
+augmented lines from the recognizer training set, a batch size of 8, and seed
+123, so that $K=64$. No validation or test image is used for the estimate. The
+benchmark uses the buffers stored in the selected checkpoint without further
+recalibration.
+
+The recalibration was introduced in the middle of training. The global run was
+restarted from its best weights at epoch 119, and the local run from its best
+weights at epoch 19, in both cases with a new optimizer and random state. The
+global run had previously been moved from data-parallel to distributed
+data-parallel execution after epoch 59; the local run was distributed from the
+start. The two histories are therefore not identical in procedure, which we
+take into account when comparing them.
