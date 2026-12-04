@@ -15,9 +15,9 @@ description: "Actionable implementation tasks for the IAM English FAST reproduct
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: Establish the two notebook deliverables and record source provenance.
+**Purpose**: Establish the OCR and SEN notebooks and record source provenance; the standalone FWA notebook is added in User Story 3.
 
-- [x] T001 [P] Document the author repository revision `5e868b55eafb7acdfef915b995ffb827fc5b03bd`, source file mapping, notebook reuse, and out-of-scope FWA note in `notebook/README.md`; keep `external/Fast-Writer-Adaptation/` unchanged.
+- [x] T001 [P] Document the author repository revision `5e868b55eafb7acdfef915b995ffb827fc5b03bd`, source mapping, notebook structure reuse, and paper/code provenance for OCR, SEN and FWA in `notebook/README.md`; keep `external/Fast-Writer-Adaptation/` unchanged.
 - [x] T002 [P] Create `notebook/train-ocr.ipynb` by adapting the standalone IAM discovery, preprocessing and runtime/checkpoint patterns in `notebook/train-senocr.ipynb`; expose one `VARIANT` setting and remove the FWA stage path.
 - [x] T003 [P] Create the SEN-only notebook at `notebook/train-sen.ipynb` by adapting the Kaggle config, audit and checkpoint/resume patterns from `notebook/train-senocr.ipynb`; remove OCR/FWA execution paths and store scalar history for later plotting without saving a plot image.
 
@@ -25,13 +25,13 @@ description: "Actionable implementation tasks for the IAM English FAST reproduct
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Make both notebooks audit the same IAM inputs and preserve configuration identity before model-specific work begins.
+**Purpose**: Make the OCR and SEN workflows audit the same IAM inputs and preserve configuration identity before model-specific work begins.
 
 - [x] T004 [P] Implement lazy IAM discovery, split parsing, grayscale preprocessing and audit output in `notebook/train-ocr.ipynb`; use partition enum `ocr_train`, `validation1`, `validation2`, `test`, `sen_train`, `sen_holdout`, convert transcript `|` to space, require image paths to resolve and line IDs to be unique within a partition, keep only source status `ok`, reject OCR writer leakage and any transcript character outside the exact source alphabet, and preserve raw counts.
 - [x] T005 [P] Implement lazy IAM discovery, SEN split parsing, grayscale preprocessing and writer eligibility audit in `notebook/train-sen.ipynb`; retain only status `ok` among the 500 raw train holdout rows, require every holdout writer to have a usable train sample, preserve the class count 283, and record excluded holdout IDs.
 - [x] T006 Implement run-manifest and atomic `best.pt`/`last.pt` save-resume helpers in `notebook/train-ocr.ipynb` and `notebook/train-sen.ipynb`; keep `run_id` stable across resume and unique for a new config, record task/variant and runtime, write `history.json` after every completed validation epoch with train/validation loss, task metrics, epoch duration and peak GPU memory, require an exact match for architecture, split fingerprint, seed, image size, batch, LR, vocabulary/writer mapping, preprocessing and source hash before resume, and store optimizer/progress state in `last.pt`.
 
-**Checkpoint**: Both notebook skeletons resolve IAM and print auditable split/config metadata; resume cannot silently accept a changed run contract.
+**Checkpoint**: OCR and SEN skeletons resolve IAM and print auditable split/config metadata; resume cannot silently accept a changed run contract.
 
 ---
 
@@ -74,9 +74,9 @@ description: "Actionable implementation tasks for the IAM English FAST reproduct
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-**Purpose**: Make the two deliverables easy to run and ensure their claims match the actual scope and evidence.
+**Purpose**: Make the notebooks easy to run and ensure their claims match the actual scope and evidence.
 
-- [x] T018 [P] Update `notebook/README.md` with the finished notebook names, Kaggle input/accelerator steps, smoke versus full-batch preflight, resume/output handling, source attribution, paper-versus-code-derived settings, and explicit M4/joint-training limitation.
+- [x] T018 [P] Update `notebook/README.md` with all notebook names, Kaggle input/accelerator steps, smoke/preflight/train modes, resume/output handling, source attribution, paper-versus-code-derived settings and FWA checkpoint prerequisites.
 - [x] T019 [P] Reconcile `specs/001-iam-english-reproduction/quickstart.md` with the implemented cells and output paths; confirm it does not claim that smoke/preflight outputs are research metrics or that the feature reproduces full Table 6.
 
 ---
@@ -94,12 +94,13 @@ description: "Actionable implementation tasks for the IAM English FAST reproduct
 
 - **User Story 1 (P1)**: Starts after Phase 2; independent of SEN. It is the suggested MVP because it delivers the three requested OCR ablations and Table 6 comparison rows.
 - **User Story 2 (P1)**: Starts after Phase 2; independent of OCR. It can be developed alongside US1, but SEN does not join M3 in this feature.
+- **User Story 3 (P1)**: FWA requires compatible M3 and SEN checkpoints with a shared IAM fingerprint. Notebook implementation can proceed before training, while Kaggle preflight and full training depend on those selected checkpoints.
 
 ### Parallel Opportunities
 
 - Setup: T001, T002 and T003 may run concurrently.
 - Foundation: T004 and T005 may run concurrently; T006 waits for both.
-- Story work: after foundation, US1 tasks can be handled in `notebook/train-ocr.ipynb` while US2 tasks are handled in `notebook/train-sen.ipynb`. Within each story, model/data/trainer edits share one notebook and should be sequenced to avoid cell conflicts.
+- Story work: after foundation, US1 tasks use `notebook/train-ocr.ipynb`, US2 tasks use `notebook/train-sen.ipynb`, and US3 tasks use `notebook/train-fwa.ipynb`. FWA can be coded independently, then runtime validation waits for compatible M3/SEN checkpoints.
 - Final Kaggle training jobs are compute-bound and may share quota; parallel coding does not imply parallel long training sessions.
 
 ### Parallel Example: Setup and Story Work
@@ -113,6 +114,7 @@ Setup:
 After T004–T006:
   US1: T007–T012 -> notebook/train-ocr.ipynb
   US2: T014–T016 -> notebook/train-sen.ipynb
+  US3: T020–T024 -> notebook/train-fwa.ipynb (after selected M3/SEN checkpoints exist)
 ```
 
 ---
@@ -125,18 +127,34 @@ After T004–T006:
 2. Implement M1/M2/M3 in `notebook/train-ocr.ipynb`.
 3. Pass smoke and full-batch preflight for every variant.
 4. Run the 400-epoch OCR experiments, resume across sessions if needed, and evaluate test only after checkpoint selection.
-5. Add the standalone SEN notebook workflow as User Story 2; keep its model checkpoint independent.
+5. Add the standalone SEN notebook workflow as User Story 2, then use its selected checkpoint with M3 for FWA User Story 3.
 
 ### Incremental Delivery
 
-1. Complete Setup + Foundation → both notebooks can audit IAM and preserve run contracts.
+1. Complete Setup + Foundation → OCR and SEN notebooks can audit IAM and preserve run contracts.
 2. Complete US1 → OCR-only checkpoints and metrics can be reviewed without SEN.
 3. Complete US2 → standalone SEN checkpoint and holdout accuracy can be reviewed.
-4. Complete Polish → notebook docs and quickstart reflect the evidence and scope.
+4. Complete US3 → joint FWA checkpoint and Table 6 comparison can be reviewed.
+5. Complete Polish → notebook docs and quickstart reflect the evidence and scope.
+
+## Phase 6: User Story 3 — Joint adaptation FWA (Priority: P1)
+
+**Goal**: Start from selected M3 and SEN checkpoints, train the IAM global/local style Bridge jointly with the recognizer, and select/evaluate without using test for checkpoint selection.
+
+**Independent Test**: Strict-load both source checkpoints with matching IAM fingerprint/writer map; verify logits `[222,B,81]`, three adapter bias shapes, CTC feasibility, finite gradients, resume contract and checkpoint lock behavior in Kaggle preflight.
+
+- [x] T020 [US3] Create `notebook/train-fwa.ipynb` as a standalone Kaggle workflow with mode, checkpoint paths, IAM root, run name, batch, optimizer, epoch budget, tau, resume and final-test controls; use `train-senocr.ipynb` only as a notebook-structure reference.
+- [x] T021 [US3] Implement IAM audit and strict M3/SEN checkpoint validation in `notebook/train-fwa.ipynb`; require train-mode M3 with HAM+visual/context, train-mode SEN, matching image/alphabet/fingerprint/writer-map contract and record SHA-256 provenance.
+- [x] T022 [US3] Implement paper global/local Connection 2 in `notebook/train-fwa.ipynb`; encode the SEN sequence, use temporal mean for global style and three-point local context, transform branches independently, concatenate, and project three biases into `b0_c1`, `b1_c1` and `b1_c2`; mark tau/interpolation/dimensions as reproduction choices.
+- [x] T023 [US3] Implement joint CTC optimization, session-safe epoch resume, validation1 CER/WER selection, history/run manifest, checkpoint lock and opt-in final test in `notebook/train-fwa.ipynb`; use paper-first IAM settings and record the source-code batch discrepancy.
+- [ ] T024 [US3] Run FWA smoke and full-batch preflight in Kaggle with selected M3/SEN checkpoints; verify strict loading, output/adapter shapes, finite loss/gradients, CTC feasibility and GPU memory before long training.
+- [ ] T025 [US3] Run FWA for 400 total epochs through `notebook/train-fwa.ipynb`, resume only with matching source hashes/run contract, lock the validation1-selected checkpoint, then evaluate the locked checkpoint once on IAM test.
+
+**Checkpoint**: FWA source is implemented; Kaggle preflight and full training remain pending until compatible IAM checkpoints and an accelerator session are available.
 
 ## Implementation status
 
-Notebook source and documentation tasks are implemented. T012, T016 and the 400-epoch run tasks T013/T017 remain unchecked because they require Kaggle IAM inputs and GPU sessions; no smoke, preflight, or research training run has been claimed here.
+Notebook source and documentation tasks are implemented. T012, T016, T024 and the 400-epoch run tasks T013/T017/T025 remain unchecked because they require Kaggle IAM inputs, compatible checkpoints and GPU sessions; no smoke, preflight, or research training run has been claimed here.
 
 ## Notes
 

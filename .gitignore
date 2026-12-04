@@ -40,3 +40,4 @@ outputs/
 *.pt
 *.pth
 external/Fast-Writer-Adaptation/data/IAM/lines/
+/specs/

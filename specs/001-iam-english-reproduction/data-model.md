@@ -1,6 +1,6 @@
 # Data Model: FAST IAM OCR and SEN Experiments
 
-This document describes the records passed through the two notebooks. It does not prescribe a new persistent database; inputs and outputs remain files plus checkpoint metadata.
+This document describes the records passed through the OCR, SEN and FWA notebooks. It does not prescribe a new persistent database; inputs and outputs remain files plus checkpoint metadata.
 
 ## Entities
 
@@ -58,6 +58,21 @@ An OCR model and its immutable architectural switches.
 
 Validation rules: the selected switch combination must match its named ablation; logits are expected as `[T, B, 81]`, with the spec's target time dimension verified by a real forward pass before training.
 
+### FWA Joint Model
+
+One joint adaptation run initialized from an M3 recognizer checkpoint and an independently trained SEN checkpoint.
+
+| Field | Type | Rules |
+|---|---|---|
+| `recognizer_checkpoint` | checkpoint reference | Must be train-mode M3 with HAM and visual/context enabled. |
+| `sen_checkpoint` | checkpoint reference | Must be train-mode SEN with the same IAM fingerprint and writer mapping. |
+| `style_sequence` | tensor | SEN BiLSTM sequence; temporal mean is global style, while local style uses the three points at `t−τ`, `t`, `t+τ`. |
+| `bridge` | model | Independently transforms global/local style, concatenates them and projects three biases for `b0_c1`, `b1_c1`, `b1_c2`. |
+| `trainable_components` | list | M3 recognizer, SEN encoder and Bridge; writer classifier frozen because it is not on the CTC style path. |
+| `selection_metric` | mapping | Minimum validation1 CER; WER and then earlier epoch break ties. |
+
+Validation rules: strict-load both source state dicts; reject checkpoint mode/task/variant/image/vocabulary/fingerprint/writer-map mismatches; record both source hashes. FWA produces logits `[222,B,81]`. τ=3, replicate boundaries and width interpolation are explicit reproduction choices, not IAM parameters published in the paper.
+
 ### Experiment Run
 
 One immutable training attempt (or resumable series of Kaggle sessions) for a named model.
@@ -65,15 +80,16 @@ One immutable training attempt (or resumable series of Kaggle sessions) for a na
 | Field | Type | Rules |
 |---|---|---|
 | `run_id` | string | Stable across resume; unique for a new config. |
-| `task` | enum | `ocr` or `sen`. |
-| `variant` | enum/nullable | `M1/M2/M3` for OCR; null for SEN. |
+| `task` | enum | `ocr`, `sen` or `fwa`. |
+| `variant` | enum/nullable | `M1/M2/M3` for OCR; `M3+SEN` for FWA; null for SEN. |
 | `seed` | integer | 42 for the current reproduction suite. |
 | `dataset_fingerprint` | string | Fingerprint of split IDs/labels and protocol; does not replace image integrity checks. |
 | `config` | mapping | Image size, batch/global/per-device, optimizer, LR, epochs, augmentation, precision, GPU topology, and architecture options. |
 | `runtime` | mapping | Python, PyTorch, CUDA, GPU names/memory, and relevant image/library versions. |
 | `history` | ordered records | Per-epoch train loss, validation objective/metrics, elapsed time, and peak GPU memory. |
-| `selected_checkpoint` | checkpoint reference | OCR: min validation1 CER, WER tie-break, earliest epoch; SEN: max holdout top-1 accuracy. |
-| `test_metrics` | mapping/nullable | OCR only, filled after checkpoint is locked; never used for selection. |
+| `selected_checkpoint` | checkpoint reference | OCR/FWA: min validation1 CER, WER tie-break, earliest epoch; SEN: max holdout top-1 accuracy. |
+| `source_checkpoints` | list/nullable | FWA only: M3 and SEN checkpoint paths plus SHA-256 hashes. |
+| `test_metrics` | mapping/nullable | OCR/FWA only, filled after checkpoint is locked; never used for selection. |
 
 Validation rules: resume requires exact run-contract match (task, variant/architecture, split fingerprint, seed, image size, batch, LR, vocabulary/writer map, preprocessing, source hash). A changed config starts a new `run_id`.
 
@@ -84,7 +100,7 @@ Serializable model/training state stored in Kaggle working output.
 | Field | Type | Rules |
 |---|---|---|
 | `kind` | enum | `best` or `last`. |
-| `model_state` | mapping | Model weights; OCR model or SEN model. |
+| `model_state` | mapping | Model weights; OCR, SEN or joint FWA model. |
 | `optimizer_state` | mapping | Required for resumable `last`; may be retained in `best` metadata as needed. |
 | `epoch` | integer | Last completed training epoch. The notebooks checkpoint only at epoch boundaries; resume starts at the next epoch and does not restore partial-epoch batches. |
 | `run_contract` | mapping | Config and dataset/source fingerprint required to permit resume. |
@@ -95,8 +111,9 @@ Validation rules: writes are atomic; model reload is strict; `best` is selected 
 ## Relationships and flow
 
 ```text
-IAM Line Records ──filter/split──> OCR partitions ──> M1 | M2 | M3 ──> OCR Run ──> best checkpoint ──> locked test metrics
-             └──filter/map──────> SEN train + holdout ──> SEN classifier ──> SEN Run ──> best writer checkpoint
+IAM Line Records ──filter/split──> OCR partitions ──> M1 | M2 | M3 ──> OCR Run ──> best OCR checkpoint
+             └──filter/map──────> SEN train + holdout ──> SEN Run ──> best SEN checkpoint
+best M3 checkpoint + best SEN checkpoint ──> FWA joint CTC ──> validation1-selected checkpoint ──> locked test metrics
 ```
 
 The SEN checkpoint is an independent output in this feature. It is not loaded into M3 or used for joint adaptation here.

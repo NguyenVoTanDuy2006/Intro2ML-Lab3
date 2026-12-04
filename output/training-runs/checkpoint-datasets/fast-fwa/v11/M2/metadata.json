@@ -1,0 +1,99 @@
+{
+  "name": "M2",
+  "task": "ocr",
+  "checkpoint_file": "M2_best.pt",
+  "checkpoint_sha256": "5a32ada7ae4cbf04e407b445bb4744a9b36a1e015f26ae03097db3f06b87aec4",
+  "checkpoint_bytes": 20287153,
+  "best_epoch": 153,
+  "validation": {
+    "loss": 13.785198441470962,
+    "samples": 747,
+    "cer": 0.047202901135485406,
+    "wer": 0.18178997983558245
+  },
+  "selection_key": [
+    0.047202901135485406,
+    0.18178997983558245,
+    153
+  ],
+  "contract": {
+    "task": "ocr",
+    "variant": "M2",
+    "use_ham": true,
+    "use_visual_context": false,
+    "image_size": [
+      124,
+      1751
+    ],
+    "batch_size": 20,
+    "per_gpu_batch": 20,
+    "learning_rate": 0.0005,
+    "target_epochs": 400,
+    "seed": 42,
+    "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+    "writer_map": null,
+    "loss": "CTC sum",
+    "optimizer": "RMSprop",
+    "precision": "FP32",
+    "scheduler": null,
+    "gradient_clipping": null,
+    "augmentation": {
+      "train_only": true,
+      "rotation_degrees": [
+        -0.5,
+        -0.3,
+        -0.1,
+        0.1,
+        0.3,
+        0.5
+      ],
+      "shear_radians": [
+        -0.5,
+        -0.3,
+        -0.1,
+        0.3,
+        0.5
+      ],
+      "marginal_probability": 0.25,
+      "joint_probability": 0.125,
+      "order": [
+        "rotation",
+        "shear"
+      ],
+      "fill": 0.0,
+      "order_interpolation": 1
+    },
+    "preprocessing": "grayscale invert/255, keep aspect ratio, downsize only, center pad=1",
+    "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+    "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+    "notebook_code_hash": "d1298238cc980bd3cc00cbde58a409a42e2c222d0dce1e0a9592c1c7f5d6f4c6",
+    "source_hash": "901ad092d645c1d25d46d231e848e49a6d37d1f4e6dace6655c8043d3b32c346",
+    "gpu_ids": [
+      0
+    ],
+    "parallelism": "single GPU",
+    "run_name": "iam_english_ocr",
+    "early_stopping": {
+      "enabled": true,
+      "monitor": "validation_cer",
+      "patience": 60,
+      "min_delta": 0.0
+    },
+    "runtime_versions": {
+      "torch": "2.11.0+cu130",
+      "cuda": "13.0",
+      "numpy": "2.1.3",
+      "pillow": "13.0.0",
+      "scikit_image": "0.25.2"
+    }
+  },
+  "strict_state_dict_load": "passed",
+  "dummy_forward_shape": [
+    222,
+    1,
+    81
+  ],
+  "source_checkpoint": "output/pHam/weights/iam_english_ocr/train/ocr/M2/best.pt",
+  "source_run_manifest": "M2_run_manifest.json",
+  "history_file": "M2_history.json"
+}

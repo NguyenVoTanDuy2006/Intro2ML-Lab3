@@ -23,12 +23,21 @@ This guide describes the implemented notebook workflow. Notebook code has been c
 3. Confirm audit counts for train and holdout against attached data. The currently audited snapshot expects 4,970 usable SEN train rows and 448 holdout rows after filtering; treat these as checks to recompute, not values to force. Holdout writers must have at least one usable train image.
 4. After preflight passes, set `MODE="train"`, `TARGET_EPOCHS=400`, `LEARNING_RATE=5e-4`, `BATCH_SIZE=64`; train and resume with the same contract. Select best checkpoint by holdout top-1 writer accuracy. Do not use validation1/test to select SEN.
 
+## Run joint FWA adaptation
+
+1. Train or attach a selected `M3` checkpoint from `train-ocr.ipynb` and a selected `SEN` checkpoint from `train-sen.ipynb`. FWA requires both; M1/M2 do not replace SEN.
+2. Open `notebook/train-fwa.ipynb`, set `IAM_ROOT`, `M3_CHECKPOINT`, and `SEN_CHECKPOINT`, then run separately with `STYLE_VARIANT="global"` and `STYLE_VARIANT="connection2_tau3"`. Each value gets a distinct run name and resume contract; attach the same source checkpoints to both runs.
+3. Keep `MODE="preflight"` first for each variant. Confirm strict state loading, a full global training batch of 16 split 8/8 across GPUs 0 and 1, validation batch 4 split 2/2, logits `[222,B,81]`, CTC feasibility, finite gradients, branch-specific adapter shapes, and peak memory on both GPUs. Preflight output is not an experiment result.
+4. After reviewing both preflights, set `MODE="train"`. Use `TARGET_EPOCHS=400`, training batch 16, validation batch 4, and `LEARNING_RATE=5e-4`; each session runs whole epochs within the time guard and saves resumable `last.pt`. `RESUME="auto"` searches for a matching variant-specific FWA run.
+5. `global` follows the author IAM Bridge. `connection2_tau3` uses paper Connection 2: transform global and local features independently, then concatenate. The paper's τ=3 result is from CASIA Table 5, not an IAM-specific setting; linear width alignment and boundary replication are implementation choices.
+6. Test stays disabled by default. After 400 total epochs, each run locks its own `best.pt` selected by validation1 CER/WER and hash. Set `RUN_FINAL_TEST=True` only after the matching variant's checkpoint is locked; evaluate each locked checkpoint once.
+
 ## Saving and reporting
 
 - Keep `best.pt`, `last.pt`, run manifest and history in Kaggle working output. Before a Kaggle session ends, save/download the output or attach the prior notebook output as Input for resume.
 - Record actual runtime, data counts, augmentation settings, batch/GPU topology, epoch, selected metric and checkpoint path in the experiment record.
-- Keep OCR and SEN outputs separate. This feature stops before loading SEN into M3 or running M4/joint adaptation.
+- Keep OCR, SEN and FWA outputs in their separate run directories. Final FWA evaluation targets the `+HAM +Vis +SEN` Table 6 row, but only a completed run can be compared with the paper.
 
 ## Expected outcome
 
-After the Kaggle smoke and preflight gates pass, both notebooks can resume toward 400 epochs without changing the locked configuration. The intended outputs are one selected OCR checkpoint and final CER/WER per variant, plus one independent SEN writer checkpoint and holdout accuracy. Those training outputs are not available until Kaggle runs are performed.
+After the Kaggle smoke and preflight gates pass, the notebooks can resume toward 400 epochs without changing the locked configuration. The intended outputs are selected OCR checkpoints and final CER/WER per variant, an independent SEN writer checkpoint and holdout accuracy, and two independently configured FWA checkpoints (global-only and Connection 2) with final CER/WER. Those training outputs are not available until Kaggle runs are performed.

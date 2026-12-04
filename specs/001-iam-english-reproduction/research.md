@@ -6,7 +6,7 @@ Ngày rà soát: 2026-11-22. Phạm vi nghiên cứu gồm spec đã chốt, aud
 
 ### 1. Tái sử dụng nguồn thay vì chạy nguyên trạng
 
-**Decision**: Giữ `external/Fast-Writer-Adaptation/` nguyên trạng và chỉ đọc. Lấy topology/model behavior và thông tin dataset từ repo; chuyển những phần cần chạy thành notebook adaptation có ghi nguồn. Kế thừa từ `notebook/train-senocr.ipynb` việc dò/kiểm tra IAM, Dataset lazy, metric/decode, logging, checkpoint atomic và resume. Tách thành `notebook/train-ocr.ipynb` và `notebook/train-sen.ipynb`; không đưa FWA vào hai notebook.
+**Decision**: Giữ `external/Fast-Writer-Adaptation/` nguyên trạng và chỉ đọc. Lấy topology/model behavior và thông tin dataset từ repo; chuyển workflow thành `train-ocr.ipynb`, `train-sen.ipynb` và `train-fwa.ipynb`. Dùng `train-senocr.ipynb` làm tham chiếu về cấu trúc/ops của Kaggle notebook, không lấy cấu hình model/train từ đó.
 
 **Rationale**: Audit trong `docs/PAPER_CODE_AUDIT.md` ghi nhận script legacy không chạy nguyên trạng (collate/input không nhất quán, thư mục output, một lỗi Bridge và metric validation trong adaptation). Notebook hiện tại đã thay một phần các đường này để chạy trong Kaggle và có thể tiếp tục sử dụng. Mã upstream không có cờ ablation để tạo M1/M2; SEN upstream có sáu ConvBlock trong khi IAM paper yêu cầu bốn block. Việc ghi adaptation riêng giữ repo nguồn sạch, tái kiểm tra được.
 
@@ -68,13 +68,27 @@ Ngày rà soát: 2026-11-22. Phạm vi nghiên cứu gồm spec đã chốt, aud
 
 **Alternatives considered**: Chạy nguyên một lệnh 400 epoch trong một session; loại vì có nguy cơ bị ngắt do thời gian/quota và không bảo toàn progress. Thay batch/LR để chạy nhanh; loại vì làm thay cấu hình thực nghiệm.
 
-### Ranh giới với kế hoạch môn học
+### 9. Joint IAM adaptation FWA
 
-**Decision**: Giữ feature này ở IAM English M1–M3 và SEN độc lập theo yêu cầu hiện tại. Các hạng mục rộng hơn trong `docs/PLAN.md` (dataset ngoài paper, cải tiến pipeline, M4/adaptation và báo cáo môn học) không tự động nhập vào plan này.
+**Decision**: FWA nhận checkpoint train-mode M3 và SEN; kiểm tra strict state loading, IAM fingerprint và writer map trước khi train. Dùng global/local style Connection 2 theo paper, cập nhật M3 recognizer + SEN encoder + Bridge bằng CTC, validation1 chọn CER/WER, test chỉ sau checkpoint lock.
 
-**Rationale**: Đó là phạm vi course project riêng; spec hiện tại đã xác nhận tập trung tái lập trước thí nghiệm FAST tiếng Anh và chưa làm M4. Theo dõi riêng để không đánh tráo việc đạt xong plan này thành hoàn thành toàn bộ yêu cầu môn học.
+**Paper-derived settings**: IAM §4.3 dùng ảnh `124×1751`, CTC, augmentation OCR đã chốt, batch 20, RMSProp `0.0005`, 400 epochs; paper nói joint stage dùng chiến lược tương tự recognizer. Paper Section 3/Fig. 5/Eqs. 14–20 mô tả global style và local style được biến đổi độc lập rồi nối; Table 5 cho thấy τ=3 đạt saturation trong thí nghiệm được báo cáo.
 
-**Alternatives considered**: Gộp toàn bộ roadmap course vào feature; loại vì sẽ mở rộng scope khỏi quyết định đã chốt và làm không rõ tiêu chí hoàn thành của ba ablation OCR cùng SEN.
+**Code-derived settings**: `train_FWA.py` sử dụng batch 16, RMSProp `0.0005`, 400 epochs, CTC sum, `num_workers=4`; Bridge hiện tại dùng global style `256→256→128` rồi ba projections `128→32`, và optimizer chứa recognizer, WIDNN, Bridge. Với `ADA=True`, WIDNN trả global style trước writer classifier nên lớp classifier không nhận gradient.
+
+**Reproduction choices**: Dùng batch 20 theo chiến lược IAM paper dù code đặt 16; mở rộng Bridge theo paper Connection 2 bằng nhánh local ba điểm `h(t−τ),h(t),h(t+τ)`, τ=3, replicate boundary và linear interpolation vào ba CNN widths. Local branch dimension `768→256→128` và adapter `256→32` kế thừa kích thước hidden/projection/channel của Bridge trong code; paper không nêu đầy đủ dimension cho IAM. Nhánh local là paper-driven extension vì code IAM chỉ có global style. Cách này không được mô tả là chạy nguyên trạng tác giả.
+
+**Optimizer ambiguity**: Phần mô tả method chung cho Chinese nói freeze stem recognition network trong joint optimization, nhưng IAM §4.3 nói dùng chiến lược tương tự recognition network và script IAM đưa recognizer parameters vào optimizer. Notebook chọn cách code IAM cho English: recognizer, SEN encoder và Bridge trainable; writer classifier frozen/không dùng vì không có đường CTC tới classifier.
+
+**Alternatives considered**: Dùng global-only Bridge y nguyên `train_FWA.py` sẽ bám code nhưng bỏ local style paper, nên không chọn cho notebook paper-first. Dùng batch16 là biến thể code-faithful hơn; có thể chạy như config riêng nếu cần đối chiếu, nhưng mặc định là 20 và chênh lệch được ghi vào manifest. Không lấy checkpoint M1/M2 làm FWA input; adaptation row starts from M3+SEN.
+
+### 10. Ranh giới với kế hoạch môn học
+
+**Decision**: Giữ feature này ở IAM English M1–M3, SEN độc lập và joint FWA từ M3+SEN theo chỉ đạo mới nhất. CASIA/HCTR và các hạng mục rộng hơn trong `docs/PLAN.md` tiếp tục ở feature khác.
+
+**Rationale**: Đây là phạm vi course project riêng; hoàn thành notebook/code FWA không tự động đồng nghĩa với hoàn thành training hay tái lập Table 6. Kaggle preflight và full run vẫn là acceptance tasks riêng.
+
+**Alternatives considered**: Gộp toàn bộ roadmap course vào feature; loại vì sẽ làm mờ tiêu chí của IAM runs và kéo CASIA/HCTR vào scope.
 
 ## Nguồn đã đối chiếu
 

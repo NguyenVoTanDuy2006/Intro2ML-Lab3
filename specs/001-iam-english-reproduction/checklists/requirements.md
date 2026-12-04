@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Người dùng xác nhận: Q1 = B (chưa gồm M4/joint training); Q2 = A (một notebook OCR chọn M1–M3 và một notebook SEN); Q3 = A (paper rotation/cut; cut ánh xạ shear; không RandomAffine; SEN/validation/test không augmentation).
+- Quyết định ban đầu: Q1 = B (chưa gồm M4/joint training); Q2 = A (một notebook OCR chọn M1–M3 và một notebook SEN); Q3 = A (paper rotation/cut; cut ánh xạ shear; không RandomAffine; SEN/validation/test không augmentation). **Cập nhật theo chỉ đạo mới nhất**: thêm notebook FWA riêng, dùng checkpoint M3 + SEN và ưu tiên cấu hình paper, rồi code khi paper chưa nêu.
 - Đã đối chiếu trực tiếp paper PDF, `docs/PAPER_CODE_AUDIT.md`, OCR/SEN scripts, preprocessing, metrics, model source và notebook hiện tại.
 - 8 điểm readiness trong review đã được chuyển thành kiến trúc contract, metric selection, preprocessing/decoding, augmentation semantics, split/filter records, SEN class validation, smoke forward/backward/checkpoint gate và test-set isolation.
 - Các chi tiết kiến trúc/transform là điều kiện tái lập domain; không áp đặt ngôn ngữ triển khai. Chỉ yêu cầu model/domain topology và ghi nhận phương pháp song song vì lựa chọn hai GPU đã được xác nhận; không áp đặt ngôn ngữ hay framework.

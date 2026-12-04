@@ -1,0 +1,15 @@
+{
+  "epoch": 222,
+  "validation": {
+    "loss": 14.050214611702016,
+    "samples": 747,
+    "cer": 0.04604363593127638,
+    "wer": 0.17636109818520243
+  },
+  "selection_key": [
+    0.04604363593127638,
+    0.17636109818520243,
+    222
+  ],
+  "derived_from": "best.pt checkpoint bundle (source best_selection.json was absent)"
+}
