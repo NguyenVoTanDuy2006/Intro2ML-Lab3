@@ -62,6 +62,26 @@ Use the official splits. In particular, do not combine WashingtonDB samples acro
 
 The original ZIP archives are retained under `raw/`. This package does not grant redistribution rights beyond the source terms.
 
+## Kaggle-safe upload package
+
+Build an upload-only package without changing `sources.zip`, the extracted source files, or the canonical manifest:
+
+```bash
+python data/newDataset/prepare_kaggle_upload.py
+```
+
+The script writes `data/newDataset/kaggle-upload/`. In that package it replaces apostrophes in ZIP entry paths with underscores and updates only the manifest's `image_path` values. It preserves `sample_id`, transcription labels, and image contents. Upload this folder with the Kaggle CLI; do not upload the original `data/newDataset/` folder for this dataset version.
+
+## CVL-only upload variants
+
+To compare split archives with an extracted directory layout, prepare two CVL-only packages from `cvl-kaggle-upload/`:
+
+```bash
+python scripts/prepare_cvl_kaggle_variants.py
+```
+
+The script writes `cvl-kaggle-upload-10parts/` with ten independent ZIP files and `cvl-kaggle-upload-structured/` with the same `sources/` tree extracted. Both packages include the CVL manifest and dataset metadata. The source ZIP and canonical package are left unchanged. The generated packages are local upload artifacts and are excluded from version control.
+
 ## Kaggle package
 
 The Kaggle upload is named **Lab 3 Handwriting Recognition Collection** and is kept private. Its root contains this README, `metadata.json`, `manifest.csv`, `build_manifest.py`, and `sources.zip`. The ZIP entries start with `sources/`, so extracting it at the destination root creates the same `sources/cvl/`, `sources/cvl_cropped/`, and `sources/washingtondb/` tree shown above. The original archives under `raw/` stay in the local package and are omitted from Kaggle because the extracted files are already included.
