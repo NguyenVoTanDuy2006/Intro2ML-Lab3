@@ -13,7 +13,7 @@ The reference checkout is `external/Fast-Writer-Adaptation/`, audited at commit 
 - `train_FWA.py`: IAM joint training, checkpoint input, optimizer and the code's global-style-only Bridge. The standalone FWA notebook adds the paper's local-style connection (Section 3, Fig. 5, Eqs. 14–20), because the IAM source code omits that paper component.
 - Existing `notebook/HETR/sample-notebook.ipynb`: Kaggle path discovery, strict IAM audit, atomic checkpoints, resumable batch sampler, history logging and session budget handling.
 
-`train-senocr.ipynb` is referenced only for notebook organization and Kaggle workflow patterns. FWA architecture and training settings come from the FAST paper where specified, then the author's `train_FWA.py` when the paper leaves a value open.
+`sample-notebook.ipynb` is referenced only for notebook organization and Kaggle workflow patterns. FWA architecture and training settings come from the FAST paper where specified, then the author's `train_FWA.py` when the paper leaves a value open.
 
 The legacy author train scripts are not imported because the local audit found data-collation, output-directory and adaptation-validation issues. The notebooks adapt the reference while leaving the checkout unchanged. Project choices include OCR ablation switches, the SEN four-convolution topology without BatchNorm, seed 42, checkpoint metric tie-breaks, and the SEN holdout writer filter. The no-BatchNorm choice differs from current upstream WIDNN calls, which pass `batch_norm=True` to ConvBlock; the notebook documents this as an explicit adaptation, not as upstream behavior.
 
