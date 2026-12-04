@@ -6,7 +6,7 @@
 
 ## Summary
 
-Tạo hai notebook Kaggle độc lập để huấn luyện các thí nghiệm IAM tiếng Anh đã chốt: notebook OCR chọn M1/M2/M3 và notebook SEN riêng. Dùng `notebook/train-senocr.ipynb` làm mẫu để chuyển đổi và tái sử dụng các pattern cho kiểm tra dữ liệu, preprocessing, checkpoint/resume và tiện ích train; lấy topology/model behavior từ `external/Fast-Writer-Adaptation/` tại commit đã audit. Giữ checkout tác giả nguyên trạng. Sửa các khác biệt đã xác nhận: bật/tắt HAM và fusion cho ablation OCR, không chia CTC sum theo batch, SEN bốn conv không BatchNorm theo lựa chọn adaptation (upstream WIDNN hiện truyền `batch_norm=True`), validation SEN không augmentation. Chặn train chính thức đến khi model manifest và smoke forward/backward/save-reload đạt.
+Tạo ba notebook Kaggle độc lập: OCR chọn M1/M2/M3, SEN riêng và FWA joint adaptation từ M3 + SEN. Dùng `notebook/train-senocr.ipynb` làm mẫu về cấu trúc notebook và vận hành Kaggle, không lấy cấu hình model/train của notebook đó; cấu hình lấy từ paper, rồi từ code tác giả khi paper không chốt. Lấy topology/model behavior từ `external/Fast-Writer-Adaptation/` tại commit đã audit. Giữ checkout tác giả nguyên trạng. FWA hiện thực style global/local Connection 2 theo paper; code IAM chỉ có global style. Chặn train chính thức đến khi model manifest, strict checkpoint loading và smoke/full-batch preflight đạt.
 
 ## Technical Context
 
@@ -18,15 +18,15 @@ Tạo hai notebook Kaggle độc lập để huấn luyện các thí nghiệm I
 
 **Testing**: Không có test suite cục bộ hiện hành. Dùng preflight cấu trúc, smoke forward/backward trên GPU, CTC feasibility, kiểm tra finite loss/gradient và checkpoint save/reload như acceptance gate của spec; không xem smoke là kết quả thực nghiệm.
 
-**Target Platform**: Kaggle Notebook với T4x2 cho SEN (hai GPU, mỗi GPU 16 GB theo tài liệu nền tảng) và GPU 0 cho OCR mặc định. Phải phát hiện GPU thực tế lúc chạy; không mặc định accelerator/quota khả dụng.
+**Target Platform**: Kaggle Notebook với T4x2 cho SEN (hai GPU, mỗi GPU 16 GB theo tài liệu nền tảng) và GPU 0 cho OCR/FWA. Phải phát hiện GPU thực tế lúc chạy; không mặc định accelerator/quota khả dụng.
 
-**Project Type**: Hai notebook thí nghiệm có thể chạy độc lập. `src/lab3/` hiện là package khởi đầu, chưa có API huấn luyện cần mở rộng.
+**Project Type**: Ba notebook thí nghiệm có thể chạy độc lập; FWA yêu cầu checkpoint OCR M3 và SEN. `src/lab3/` hiện là package khởi đầu, chưa có API huấn luyện cần mở rộng.
 
-**Performance Goals**: Hoàn thành 400 epoch cho mỗi cấu hình bằng các phiên có thể resume; toàn bộ batch SEN đủ cỡ là global 64 (32/GPU). Thời gian một phiên/epoch và đỉnh VRAM được đo trong preflight; không hứa hoàn thành 400 epoch trong một phiên.
+**Performance Goals**: Hoàn thành 400 epoch cho mỗi OCR/SEN/FWA run bằng các phiên có thể resume; batch FWA 20 trên một GPU, batch SEN 64 (32/GPU). Thời gian một phiên/epoch và đỉnh VRAM được đo trong preflight; không hứa hoàn thành 400 epoch trong một phiên.
 
 **Constraints**: Bám các thông số paper đã nêu; gắn nhãn rõ lựa chọn code-derived hoặc reproduction-specific. Validation chọn checkpoint; test chỉ chạy sau khóa checkpoint. M1–M3 dùng cùng split, preprocessing, seed và metric. Repo tác giả không sẵn sàng chạy nguyên trạng, do đó không import script train/loader legacy không đổi.
 
-**Scale/Scope**: IAM HETR tiếng Anh; 3 OCR variants và 1 SEN độc lập. Không có CASIA, M4/joint training hoặc adaptation trong feature này.
+**Scale/Scope**: IAM HETR tiếng Anh; 3 OCR variants, 1 SEN độc lập và 1 joint FWA run từ M3 + SEN. CASIA/HCTR ở feature khác.
 
 ## Constitution Check
 
@@ -54,13 +54,14 @@ specs/001-iam-english-reproduction/
 ```text
 notebook/
 ├── train-ocr.ipynb          # M1/M2/M3; thay cấu hình variant trong một cell
-└── train-sen.ipynb          # SEN độc lập; kế thừa notebook hiện tại
+├── train-sen.ipynb          # SEN độc lập
+└── train-fwa.ipynb          # joint CTC adaptation: M3 + SEN encoder + Bridge
 
 external/Fast-Writer-Adaptation/  # chỉ đọc; mã tác giả và dữ liệu tham chiếu
 src/lab3/                         # entry point hiện tại không đổi trong feature này
 ```
 
-**Structure Decision**: Dùng notebook tự chứa để phù hợp Kaggle và chuyển đổi các pattern từ notebook hiện có mà không yêu cầu Kaggle clone repo hoặc cài package từ mạng. Tạo notebook SEN-only bằng cách chuyển đổi các pattern trong `notebook/train-senocr.ipynb`; tạo `notebook/train-ocr.ipynb` từ các helper data/checkpoint dùng chung và model tham chiếu. Bỏ các nhánh FWA khỏi hai deliverable của feature này, không xóa source upstream. Không đưa toàn bộ training code vào `src/lab3/` vì hiện chưa có thư viện/package interface và notebook là giao diện chạy mà người dùng yêu cầu.
+**Structure Decision**: Dùng notebook tự chứa để phù hợp Kaggle và chuyển đổi pattern IAM/data/checkpoint từ notebook hiện có mà không yêu cầu Kaggle clone repo hoặc cài package từ mạng. `train-senocr.ipynb` chỉ là mẫu cấu trúc; cấu hình FWA được lấy từ paper, rồi từ `train_FWA.py` nếu paper không nêu. FWA yêu cầu M3 + SEN checkpoint train-mode và kiểm tra chung IAM fingerprint/writer map. Notebook FWA dùng paper Connection 2 global/local style; τ=3, boundary replicate, nội suy theo width và các kích thước chưa nêu là reproduction choices. Batch 20 lấy từ paper's “similar strategy” cho IAM; source FWA đặt 16, được ghi thành discrepancy. Optimizer cập nhật recognizer/SEN encoder/Bridge; classifier writer ID không tham gia nhánh adaptation. Không sửa checkout tác giả và không đưa training package vào `src/lab3/`.
 
 ## Implementation Design
 
@@ -70,7 +71,8 @@ src/lab3/                         # entry point hiện tại không đổi trong
 4. Giữ OCR global batch 20 trên một GPU mặc định; SEN global batch 64, `DataParallel` trên hai T4, batch đầy đủ chia 32/32. Xác nhận GPU ID/name, batch được chia như dự kiến và peak allocated VRAM bằng batch thật. Nếu không fit, dừng và báo sai khác; không âm thầm đổi batch của reproduction run.
 5. Dùng atomic best/last checkpoint và resume qua các epoch; không lưu partial batch. Dừng giữa các epoch khi gần hết session budget. Bỏ gradient clipping 5.0 hiện có trong notebook vì không thấy ở script huấn luyện tác giả; giữ FP32, không AMP, không scheduler và không đổi LR trong run. Mỗi checkpoint gắn run contract/config fingerprint để ngăn resume nhầm stage, model variant, split hoặc batch. Tách validation khỏi train; khóa OCR bằng CER/WER trên validation1, SEN bằng top-1 accuracy trên writer holdout.
 6. Ghi epoch/loss/metric/thời gian/VRAM, dataset counts, seed, model manifest, runtime/package versions, GPU topology, checkpoint và nguồn. Dùng các cổng kiểm tra trước 400 epoch theo FR-015; test chỉ được chạy sau khi chọn checkpoint xong.
+7. FWA nạp strict train-mode checkpoint M3 và SEN, xác minh dataset fingerprint, writer map, image/alphabet contract và ghi SHA-256. Dùng global/local Connection 2 theo paper; τ, boundary, width interpolation và phần dimension không được IAM paper/code chốt đều được ghi là reproduction choices. Trainable path gồm recognizer, SEN encoder và Bridge; SEN classifier không nhận CTC gradient. Batch 20 là paper-first theo “similar strategy” ở IAM §4.3, còn source IAM dùng 16 và được ghi thành discrepancy.
 
 ## Complexity Tracking
 
-Không có vi phạm constitution hoặc yêu cầu tạo thêm project/module layer. Hai notebook độc lập là lựa chọn tối thiểu cho hai workflow Kaggle riêng; M4 và framework train tổng quát được giữ ngoài scope.
+Không có vi phạm constitution hoặc yêu cầu tạo thêm project/module layer. Ba notebook độc lập giữ OCR, SEN và FWA checkpoint contracts tách biệt; FWA chỉ bắt đầu khi có M3 và SEN đã chọn.

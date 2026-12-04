@@ -1,0 +1,124 @@
+{
+  "dataset": "nvtd1796/iam-fast-fwa-checkpoints",
+  "folders": [
+    "global",
+    "local"
+  ],
+  "variants": {
+    "global": {
+      "source_run": "iam_fwa_m3_sen_ddp2_global_best119_bncal",
+      "published_folder": "global",
+      "training_status": "target_epochs_reached",
+      "initialized_from_epoch": 119,
+      "completed_epochs": 400,
+      "next_epoch": null,
+      "target_epochs": 400,
+      "best_epoch": 334,
+      "best_validation": {
+        "cer": 4.420070150407229,
+        "char_errors": 1487,
+        "characters": 33642,
+        "loss_per_sample": 15.49590015891329,
+        "samples": 747,
+        "wer": 17.000155110904295,
+        "word_errors": 1096,
+        "words": 6447
+      },
+      "validation_protocol": {
+        "augment": true,
+        "batch_size": 8,
+        "layers": [
+          "recognizer.b0_b1",
+          "recognizer.b1_b1",
+          "recognizer.b1_b2"
+        ],
+        "method": "recalibrate_adapter_batchnorm_v1",
+        "partition": "ocr_train",
+        "samples": 512,
+        "seed": 123
+      },
+      "files": {
+        "best.pt": {
+          "dataset_path": "global/best.pt",
+          "size_bytes": 22266713,
+          "sha256": "60eb25ab391d8cc7b9db9b98e1a465ab5fb4a1f69fe877c7c49ff19ef1cfaebb"
+        },
+        "last.pt": {
+          "dataset_path": "global/last.pt",
+          "size_bytes": 44389901,
+          "sha256": "3b0b5216e26216ef947c3d14759c8539a0f108d020d179efb515f2f6d244f8e7"
+        },
+        "history.json": {
+          "dataset_path": "global/history.json",
+          "size_bytes": 267394,
+          "sha256": "b1395a45c570be8dabc22b40058da74540eb3084a0701286047bfa2f8df3a4c4"
+        },
+        "run_manifest.json": {
+          "dataset_path": "global/run_manifest.json",
+          "size_bytes": 18547,
+          "sha256": "198e08b69be809683656f2955a33ef13c276bf0755b8f753f9b482276235b570"
+        }
+      },
+      "style_variant": "global",
+      "tau": null
+    },
+    "local": {
+      "style_variant": "connection2_tau3",
+      "tau": 3,
+      "source_run": "iam_fwa_m3_sen_ddp2_connection2_tau3_best19_bncal",
+      "source_kaggle_notebook": "vnguynvnanh/iam-fast-fwa-local",
+      "training_status": "session_time_budget",
+      "initialized_from_epoch": 19,
+      "completed_epochs": 288,
+      "next_epoch": 289,
+      "target_epochs": 400,
+      "best_epoch": 258,
+      "best_validation": {
+        "cer": 4.533024195945544,
+        "char_errors": 1525,
+        "characters": 33642,
+        "loss_per_sample": 15.507317040750932,
+        "samples": 747,
+        "wer": 17.124243834341556,
+        "word_errors": 1104,
+        "words": 6447
+      },
+      "published_folder": "local",
+      "validation_protocol": {
+        "augment": true,
+        "batch_size": 8,
+        "layers": [
+          "recognizer.b0_b1",
+          "recognizer.b1_b1",
+          "recognizer.b1_b2"
+        ],
+        "method": "recalibrate_adapter_batchnorm_v1",
+        "partition": "ocr_train",
+        "samples": 512,
+        "seed": 123
+      },
+      "files": {
+        "best.pt": {
+          "dataset_path": "local/best.pt",
+          "size_bytes": 23236305,
+          "sha256": "9ba5999433e2212fdcb1c4fe22138707f877feb30ff059e3a003317aa37a5d0b"
+        },
+        "last.pt": {
+          "dataset_path": "local/last.pt",
+          "size_bytes": 46299701,
+          "sha256": "675af3bb24cf70634f757c26343bda3531ea5806fa41de7f9a483972791ff9a9"
+        },
+        "history.json": {
+          "dataset_path": "local/history.json",
+          "size_bytes": 204172,
+          "sha256": "a214fb54f595054eb8b1df400760ec61efc9813e75443012f50b0a74aa9ca57a"
+        },
+        "run_manifest.json": {
+          "dataset_path": "local/run_manifest.json",
+          "size_bytes": 15281,
+          "sha256": "d798c40b2a4f6ff1a7840204274e4620eb5711828ef1a7e004d681fdc04e5b0c"
+        }
+      }
+    }
+  }
+}

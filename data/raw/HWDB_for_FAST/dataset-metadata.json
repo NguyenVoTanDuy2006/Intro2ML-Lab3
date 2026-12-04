@@ -1,0 +1,11 @@
+{
+  "title": "CASIA-HWDB Offline Handwriting Archives",
+  "id": "nvtd1796/casia-hwdb-offline-archives",
+  "subtitle": "Original GNT and DGRL archives for Chinese handwriting research",
+  "description": "Original CASIA-HWDB offline handwriting archives grouped by dataset and source partition: HWDB1.0–1.2 isolated-character GNT files, HWDB2.0–2.2 text-page DGRL files, and the ICDAR 2013 offline-text competition archive. The original samples are copyrighted by the Institute of Automation, Chinese Academy of Sciences (CASIA), and are subject to CASIA's academic-use agreement. This Kaggle entry does not grant a new license or redistribution rights. Do not make it public or share it outside the authorized research group without permission from CASIA. See README.md for source, inventory, citation, and use conditions.",
+  "licenses": [
+    {
+      "name": "other"
+    }
+  ]
+}
