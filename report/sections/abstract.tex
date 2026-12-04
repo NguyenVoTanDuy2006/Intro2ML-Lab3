@@ -1,5 +1,23 @@
 \begin{abstract}
-This document is a model and instructions for \LaTeX.
-This and the IEEEtran.cls file define the components of your paper [title, text, heads, etc.]. *CRITICAL: Do Not Use Symbols, Special Characters, Footnotes, 
-or Math in Paper Title or Abstract.
+Fast writer adaptation conditions a writer-independent handwritten text
+recognizer on a style representation extracted from the input line, so that no
+transcription or parameter update is needed for a new writer. We study the
+method of Wang and Du and reproduce its English line recognition experiments on
+the IAM database. Because the released code is incomplete, we rebuilt the
+pipeline as self-contained notebooks and trained three recognizer
+configurations, a writer identification network, and two adapted recognizers,
+one using only the global style vector and one that restores the local style
+path described in the paper. We also report a mismatch between training and
+validation behaviour in the adapted network and a recalibration of the affected
+batch normalization statistics. On the 1,480 usable IAM test lines, the
+character error rate falls from 6.54 percent for the baseline to 5.53 percent
+with hybrid attention and visual feature fusion, to 5.49 percent with global
+style adaptation, and to 5.32 percent with global and local style adaptation;
+the corresponding word error rates are 22.24, 18.96, 18.77, and 18.36 percent.
+These values are close to the published ones. A paired bootstrap shows that the
+gains of the two backbone components are much clearer than the gain of style
+adaptation, which is small and cannot be separated from the effect of
+additional fine-tuning. An evaluation protocol on the CVL and Washington
+databases has been prepared, but its recognition results are not included in
+this version.
 \end{abstract}

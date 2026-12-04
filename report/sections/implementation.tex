@@ -1,0 +1,148 @@
+\section{Reproduction Implementation}
+\label{sec:implementation}
+
+\subsection{Audit of the Released Code}
+
+The reference repository was examined statically at commit
+\texttt{5e868b55}. It contains the IAM branch only; no Chinese loader or model,
+no checkpoint, and no locked dependency list is included. Several defects
+prevent it from being run unchanged. The test script contains a syntax error,
+the training scripts write to directories that do not exist, and the batching
+code appears to produce a tensor layout that is inconsistent with the subsequent
+convolution. The adaptation bridge assigns the activation class instead of an
+activation object, so the intended rectification is not applied. The validation
+loop of the adaptation script compares every prediction in a batch with the
+first transcription, which would corrupt checkpoint selection. Random
+augmentation is also enabled on the writer identification validation set.
+Finally, the English bridge uses only the global style vector, and the backbone
+has no switches for the baseline and HAM-only configurations of the published
+comparison. We therefore did not import the original training scripts. They
+serve as a reference for the network topology, data splits, and run settings.
+
+\subsection{Code Organization and Execution Flow}
+
+The English experiments are implemented in standalone notebooks, the main ones
+being listed in Table~\ref{tab:notebooks}. The training notebooks have bounded
+check modes that verify shapes, gradients, and checkpoint loading before a long
+run. A run proceeds as follows. The data audit reads the split lists, line
+transcriptions, form metadata, and writer map, rejects duplicated identifiers,
+and rejects any line or writer shared between the recognition splits. A
+fingerprint of these files is stored in each checkpoint. The three
+writer-independent recognizers are trained first, followed by the independent
+writer classifier. The joint stage loads the selected full recognizer and style
+extractor after checking their fingerprints and hashes. The benchmark notebook
+finally loads the five locked checkpoints with strict key matching and scores
+the test set once per model.
+
+\begin{table}[t]
+\caption{Notebooks of the English Pipeline}
+\label{tab:notebooks}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.43\columnwidth}p{0.51\columnwidth}@{}}
+\toprule
+Notebook & Role and main output \\
+\midrule
+\texttt{train-ocr} & Trains M1, M2, or M3 with CTC; saves \texttt{best.pt} and
+\texttt{history.json} \\
+\texttt{train-sen} & Trains the 283-class writer identification network \\
+\texttt{train-fwa} & Jointly trains recognizer, style encoder, and bridge on
+two GPUs \\
+\texttt{debug-fwa-memory} & Diagnoses host memory use and validation
+instability \\
+\texttt{benchmark-iam-ocr} & Scores five checkpoints on IAM test; saves
+predictions and a summary \\
+\texttt{benchmark-handwriting-} \newline \texttt{collection} & Scores the same
+checkpoints on CVL and Washington \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The main components are as follows. \texttt{audit\_iam} builds the sample
+records and enforces the leakage checks. \texttt{preprocess} and the
+\texttt{IAMLines} data set turn an image into a tensor and return it with its
+text and writer index, and \texttt{collate\_iam} stacks a batch.
+\texttt{OCRModel} implements the recognizer, with \texttt{SELayer} and
+\texttt{simam} forming the hybrid attention module. \texttt{SENModel} returns
+either writer logits or, through \texttt{encode\_sequence}, the hidden sequence
+of the BiLSTM. \texttt{StyleBridge} converts that sequence into three bias
+tensors, and \texttt{FWAJointModel} connects the three parts.
+\texttt{ctc\_objective}, \texttt{decode\_ctc}, and \texttt{edit\_distance}
+implement the loss, greedy decoding, and error counting.
+
+\subsection{Preprocessing and Data Format}
+
+Each line image is converted to grayscale and mapped to $1-g/255$, where $g$ is
+the gray level. It is scaled down, preserving the aspect ratio, only if it
+exceeds $124\times1751$ pixels, and is then centred on a canvas of that size
+with constant padding of value 1. In the inverted representation this value
+corresponds to full ink intensity; all checkpoints and benchmarks share this
+convention. During recognizer training, rotation and shear are applied inside a
+common random gate so that each is applied with probability 0.25 and both with
+probability 0.125. Rotation angles are drawn from $\{\pm0.1,\pm0.3,\pm0.5\}$
+degrees and shear values from $\{-0.5,-0.3,-0.1,0.3,0.5\}$ radians. Validation,
+test, and style pretraining images are not augmented. The recognizer predicts
+81 classes, including the CTC blank and the space.
+
+\subsection{Network Configurations}
+
+The recognizer maps the $1\times124\times1751$ input through a residual
+convolutional trunk with batch normalization before each rectification. The
+resulting feature map is pooled over height into a visual sequence of 222 steps
+with 512 features. A linear layer reduces it to 64 features for two BiLSTM
+layers with 256 units per direction. M1 is the plain recognizer, M2 adds both
+attention mechanisms, and M3 additionally concatenates the visual sequence with
+the contextual output before the classifier. The squeeze-and-excitation
+reduction ratio is 16. The style extractor has four convolutional layers with
+16, 32, 64, and 128 channels, each followed by rectification and max pooling and
+without batch normalization, then a projection to 32 features, one BiLSTM with
+128 units per direction, temporal mean pooling, and a 283-way classifier. The
+number of layers and channels follows the paper and not the six-block variant
+of the released code, and the omission of batch normalization is a further
+departure from that code.
+
+In the adapted recognizers, M4-global and M4-local, the style bridge produces
+biases for the first three convolutional layers, each with 32 channels. The
+biases are added to the convolution output before batch normalization. The
+writer classifier is not used, while the recognizer, style encoder, and bridge
+are all trainable. Model sizes are given in Table~\ref{tab:sizes}.
+
+\begin{table}[t]
+\caption{Model Configurations and Parameter Counts}
+\label{tab:sizes}
+\centering
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Model & Components & Parameters \\
+\midrule
+M1 & Baseline CNN--BiLSTM & 5,018,001 \\
+M2 & M1 + HAM & 5,053,585 \\
+M3 & M2 + visual/context fusion & 5,095,057 \\
+SEN & Style extractor with writer classifier & 339,899 \\
+M4-global & M3 + SEN encoder + global bridge & 5,473,297 \\
+M4-local & M3 + SEN encoder + global--local bridge & 5,715,345 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Differences From the Paper and Released Code}
+
+Our reproduction departs from a literal reading of the sources in the following
+points. The style adapters are linear projections without an activation $f$ in
+\eqref{eq:style_transformation}. The recognizer is updated during joint
+training, as in the released English script, although
+Algorithm~\ref{alg:fast_training} lists only $\Gamma$ and $\Lambda$ for the
+final stage. Joint training uses a batch of 16 split over two GPUs, so each
+replica computes batch normalization statistics from eight lines. Early
+stopping on validation CER with a patience of 60 epochs bounds the training of
+M1--M3. A random seed of 42 is used throughout. These choices are recorded in
+the run manifests that accompany the checkpoints.
+
+\subsection{Chinese Recognition Branch}
+
+The repository also contains a Python package and notebooks for the CASIA
+pipeline, covering data preparation, hidden Markov model alignment, the
+CNN--PHMM recognizer, the style extractor, adaptation, and evaluation. We have
+no full Chinese training or ICDAR 2013 evaluation to report, and therefore make
+no claim about reproducing the HCTR results.

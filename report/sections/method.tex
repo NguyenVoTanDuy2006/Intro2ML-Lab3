@@ -1,4 +1,4 @@
-\section{Fast Writer Adaptation Framework}
+\section{Fast Writer Adaptation Framework}\label{sec:framework}
 
 \subsection{Overall Architecture}
 
@@ -130,7 +130,7 @@ same purpose as writer-independent recognition networks.
 \label{subsec:style_extractor}
 
 The Style Extractor Network (SEN) is a core component
-of the this framework, designed to
+of this framework, designed to
 learn and extract writer-specific style representations
 from input handwritten text images \cite{wang2022fast}.
 As illustrated in Fig.~\ref{fig:fast_architecture},
@@ -490,3 +490,5 @@ $O \gets NN(X,Y\mid\Theta)$
 \State \Return Decoding result based on $O$
 \end{algorithmic}
 \end{algorithm}
+
+\input{sections/paper_results}

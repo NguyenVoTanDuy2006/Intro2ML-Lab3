@@ -1,0 +1,172 @@
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Reproduction of the IAM Comparison}
+
+Table~\ref{tab:main_results} compares our runs with the published values. On
+the test set, our CER differs from the published value by 0.15, 0.26, 0.03, and
+0.02 points for the baseline, HAM, fusion, and global--local adaptation
+configurations, respectively, and the ordering of the four configurations
+agrees with the paper. The closeness of these numbers should be read with the
+filter of Section~\ref{sec:setup} in mind, since the two test sets may not be
+identical.
+
+\subsection{Effect of Each Component}
+
+Fig.~\ref{fig:bootstrap} shows the paired differences on the test set. Adding
+HAM to the baseline lowers CER by 0.65 points, with a 95\% interval of 0.42 to
+0.87, and adding fusion lowers it by a further 0.37 points (0.17 to 0.56).
+Together the two changes cost fewer than 80,000 additional parameters. Global
+style adaptation changes CER by only $-0.04$ points relative to M3, with an
+interval from $-0.22$ to $+0.14$, so no improvement can be claimed for it on
+this test set. The global--local variant changes CER by $-0.21$ points
+($-0.40$ to $-0.03$) and WER by $-0.60$ points ($-1.22$ to $-0.01$) relative to
+M3. These intervals exclude zero only narrowly, and several comparisons are
+shown without correction for multiplicity. The direct difference between
+M4-local and M4-global, $-0.17$ points of CER, has an interval that includes
+zero.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_bootstrap.pdf}
+\caption{Differences in IAM test error rates between model pairs, in percentage
+points, with 95\% paired bootstrap intervals over forms. Negative values favour
+the first model.}
+\label{fig:bootstrap}
+\end{figure}
+
+Validation CER alone would not have identified the variant that is better on
+test: M4-global has the lower validation CER (4.42\% against 4.45\%), while
+M4-local has the lower validation WER and both lower test error rates. We report
+both variants and do not use the test set to choose between them.
+
+\begin{table*}[t]
+\caption{Selected Test Predictions; Numbers in Parentheses Are Character Errors}
+\label{tab:examples}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Line and case & Source & Text \\
+\midrule
+\texttt{m04-024-05} & Reference & \texttt{new world she was entering there might} \\
+(improvement) & M1 (9) & \texttt{mon world shr mus intiring thire might} \\
+ & M3 (6) & \texttt{men world she hus intering thire might} \\
+ & M4-local (2) & \texttt{men world she was entering there might} \\
+\midrule
+\texttt{n06-123-05} & Reference & \texttt{into draws , circling a big mesa by a} \\
+(regression) & M1 (5) & \texttt{into daws , circding a big mbe by a} \\
+ & M3 (1) & \texttt{ainto draws , circling a big mesa by a} \\
+ & M4-local (8) & \texttt{witer daws , aircling a big maa by a} \\
+\midrule
+\texttt{m01-049-08} & Reference & \texttt{his toes . He stretched his arms} \\
+(common failure) & M1 (9) & \texttt{lis 10es . He shielcled his osms} \\
+ & M3 (9) & \texttt{lis 1oes . He stelcled lis uuns} \\
+ & M4-local (10) & \texttt{lis 1oes . He prielcled his ac} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Style Extractor and Training Behaviour}
+
+The style extractor reaches a top-1 accuracy of 76.34\% on the 448 holdout lines
+at epoch 338, in a 283-class problem. This shows that a single line carries
+substantial information about its writer among known writers. It does not by
+itself show that the representation separates unseen writers or that the
+recognizer exploits it.
+
+Fig.~\ref{fig:curves} shows the validation histories. In the global run, 22 of
+the 60 epochs from 60 to 119 had a validation CER above 10\%, with a maximum of
+113.5\%. In the 281 epochs after the restart with recalibration, no epoch
+exceeded 5.35\%. This is consistent with the explanation that stale
+normalization statistics caused the collapse. It is not a controlled
+experiment, however: the restart also loaded earlier weights and reset the
+optimizer, one earlier epoch before the change of parallel execution mode had
+already exceeded 10\%, and the contribution of each factor was not isolated by
+the training runs. The local run showed no comparable collapse in its 19 epochs
+before recalibration, which is too short a period to conclude that it is immune.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_learning_curves.pdf}
+\caption{Validation1 CER per epoch. (a) Writer-independent recognizers, with the
+axis limited to 12\%. (b) Adapted recognizers on a logarithmic axis; dashed
+lines mark the restarts with batch normalization recalibration.}
+\label{fig:curves}
+\end{figure}
+
+The recalibrated runs remain noisy. After recalibration, the median validation
+CER is 4.80\% for M4-global and 4.82\% for M4-local, with minima of 4.42\% and
+4.45\%. For comparison, the median over the last 100 epochs of M3 is 4.93\% and
+its minimum 4.60\%. The differences between M3 and M4 are therefore smaller than
+the range of fluctuation between epochs of a single run, and every selected
+checkpoint benefits from being chosen among a few hundred candidates.
+
+\subsection{Error Analysis}
+
+Table~\ref{tab:error_types} decomposes the test errors along one optimal
+alignment per line. Substitutions are the largest category for all models. The
+reduction from M1 to M4-local comes mainly from substitutions (584 fewer) and
+deletions (201 fewer). The two adapted variants have similar totals but trade
+error types: M4-global makes fewer deletions and more insertions. For M4-local,
+the most frequent substitutions are between visually similar lowercase letters:
+\texttt{o} read as \texttt{a} (70 times) and the reverse (58), \texttt{u} as
+\texttt{n} (44), \texttt{s} as \texttt{n} (40), and \texttt{n} as \texttt{u}
+(37). The space is the most often deleted character, which merges neighbouring
+words and affects WER strongly. The median per-form CER decreases from 5.36\%
+for M1 to 4.68\% for M3 and 4.24\% for M4-local, while that of M4-global is
+4.73\%.
+
+\begin{table}[t]
+\caption{Test Error Decomposition and Exactly Transcribed Lines}
+\label{tab:error_types}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Subst. & Del. & Ins. & Total & Exact lines \\
+\midrule
+M1 & 2,891 & 913 & 417 & 4,221 & 280 (18.9\%) \\
+M2 & 2,583 & 735 & 487 & 3,805 & 301 (20.3\%) \\
+M3 & 2,421 & 717 & 430 & 3,568 & 369 (24.9\%) \\
+M4-global & 2,416 & 628 & 496 & 3,540 & 365 (24.7\%) \\
+M4-local & 2,307 & 712 & 413 & 3,432 & 372 (25.1\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:examples} gives examples chosen to show an improvement, a
+regression, and a failure common to all models; they were selected by their
+error counts and are not a random sample. Line by line, M4-local has fewer
+character errors than M3 on 470 lines, more on 430, and the same number on 580.
+The small aggregate gain is thus the balance of many changes in both
+directions.
+
+\subsection{Evaluation on the Additional Collection}
+
+The benchmark for CVL and Washington described in
+Section~\ref{subsec:cross_dataset_setup} fixes the checkpoints, data snapshot,
+and reference conversion in advance. Its output files were not available when
+this version was written. We therefore report no CVL or Washington error rates
+and draw no conclusion about generalization beyond IAM.
+
+\begin{quote}
+\raggedright\color{red}
+[Pending before submission: run the notebook
+\texttt{benchmark-handwriting-} \texttt{collection} in benchmark mode and insert
+the CER and WER of M1--M4 by source and sample type here.]
+\end{quote}
+
+\subsection{Limitations}
+
+The main limitation concerns attribution. M4 differs from M3 not only by style
+conditioning but also by up to 400 further epochs of joint fine-tuning of the
+recognizer and a second checkpoint selection. No control run continues to train
+M3 without the style bias, and no test replaces the style vector with a constant
+or with that of another line. The results therefore do not establish that the
+gain of M4 over M3 is caused by writer style. Further limitations are that every
+configuration was trained with one seed; the global and local runs have
+different restart histories; M4-local has about 240,000 more parameters than
+M4-global; $\tau$ was not tuned for IAM; and the test set follows our
+segmentation filter. Finally, the style estimate uses a single line, so short
+lines provide little evidence about the writer.

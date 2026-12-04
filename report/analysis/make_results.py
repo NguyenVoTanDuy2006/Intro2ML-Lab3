@@ -1,0 +1,272 @@
+"""Rebuild the report's figures and derived statistics from saved run artifacts.
+
+The input is the ``output/`` directory of the ``train-ocr/sen`` branch, in the
+layout introduced by commit ``c1a05f9``::
+
+    git archive train-ocr/sen output | tar -x -C <empty-dir>
+    python report/analysis/make_results.py <empty-dir>/output
+
+Only saved histories and per-line predictions are read; no model is run.
+Requires Python 3.10+ and matplotlib.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+import statistics
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.ticker
+
+FIGURES = Path(__file__).resolve().parents[1] / "figures"
+RUNS = "checkpoints"
+VARIANTS = ["M1", "M2", "M3", "M4-global", "M4-local"]
+COMPARISONS = [
+    ("M2", "M1"),
+    ("M3", "M2"),
+    ("M4-global", "M3"),
+    ("M4-local", "M3"),
+    ("M4-local", "M4-global"),
+    ("M4-local", "M1"),
+]
+BLUE, ORANGE, AQUA, INK, MUTED = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
+RESAMPLES = 10_000
+PREVIEW: Path | None = None
+SEED = 42
+
+
+def load_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def histories(output: Path) -> dict[str, list[tuple[int, float]]]:
+    """Return ``(epoch, validation1 CER in percent)`` for every recognizer run."""
+    series = {}
+    for name, path in (
+        ("M1", output / "baseline/M1/history.json"),
+        ("M2", output / RUNS / "M2/history.json"),
+        ("M3", output / RUNS / "M3/history.json"),
+    ):
+        series[name] = [(r["epoch"], 100 * r["validation_cer"]) for r in load_json(path)]
+    for name, folder in (("M4-global", "global"), ("M4-local", "local")):
+        rows = load_json(output / RUNS / "M4" / folder / "history.json")
+        series[name] = [(r["epoch"], r["validation"]["cer"]) for r in rows]
+    return series
+
+
+def save(fig, name: str) -> None:
+    fig.savefig(FIGURES / name, metadata={"CreationDate": None})
+    if PREVIEW is not None:
+        fig.savefig(PREVIEW / Path(name).with_suffix(".png"), dpi=200)
+
+
+def style_axis(ax) -> None:
+    ax.grid(True, color="#e4e4e4", linewidth=0.5)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(MUTED)
+    ax.tick_params(colors=MUTED, labelcolor=INK)
+
+
+def plot_learning_curves(series) -> None:
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(3.5, 4.1))
+    for name, color, style in (("M1", BLUE, "-"), ("M2", ORANGE, "--"), ("M3", AQUA, ":")):
+        x, y = zip(*series[name])
+        top.plot(x, y, color=color, linestyle=style, linewidth=1.2, label=name)
+    top.set_ylim(4, 12)
+    top.set_ylabel("Validation1 CER (%)")
+    top.set_title("(a) Writer-independent recognizers", fontsize=8)
+    top.legend(frameon=False, ncol=3)
+
+    for name, color, style in (("M4-global", BLUE, "-"), ("M4-local", ORANGE, "-")):
+        x, y = zip(*series[name])
+        bottom.plot(
+            x, y, color=color, linestyle=style, linewidth=0.9, label=name,
+            alpha=1.0 if name == "M4-global" else 0.85,
+        )
+    bottom.set_yscale("log")
+    bottom.set_yticks([5, 10, 20, 50, 100], ["5", "10", "20", "50", "100"])
+    bottom.set_ylim(4, 140)
+    bottom.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    for epoch, color, label in ((19.5, ORANGE, "local\nrecal."), (119.5, BLUE, "global recal.")):
+        bottom.axvline(epoch, color=color, linestyle="--", linewidth=0.7)
+        bottom.text(epoch + 5, 33 if color == ORANGE else 75, label, fontsize=6, color=INK)
+    bottom.set_ylabel("Validation1 CER (%, log)")
+    bottom.set_xlabel("Epoch")
+    bottom.set_title("(b) Style-adapted recognizers", fontsize=8)
+    bottom.legend(frameon=False, loc="upper right")
+
+    for ax in (top, bottom):
+        style_axis(ax)
+    fig.tight_layout()
+    save(fig, "fig_learning_curves.pdf")
+    plt.close(fig)
+
+
+def read_predictions(output: Path):
+    lines: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
+    with (output / "benchmark/IAM/predictions.csv").open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            lines[row["line_id"]][row["variant"]] = row
+    return lines
+
+
+def form_totals(lines):
+    """Sum error counts per IAM form, the unit resampled by the bootstrap."""
+    keys = ("char_errors", "reference_chars", "word_errors", "reference_words")
+    forms = defaultdict(lambda: {v: [0, 0, 0, 0] for v in VARIANTS})
+    for line_id, by_variant in lines.items():
+        form = "-".join(line_id.split("-")[:2])
+        for variant in VARIANTS:
+            for index, key in enumerate(keys):
+                forms[form][variant][index] += int(by_variant[variant][key])
+    return forms
+
+
+def paired_bootstrap(forms):
+    rng = random.Random(SEED)
+    names = list(forms)
+
+    def rates(sample):
+        result = {}
+        for variant in VARIANTS:
+            ce, rc, we, rw = (sum(forms[f][variant][i] for f in sample) for i in range(4))
+            result[variant] = (100 * ce / rc, 100 * we / rw)
+        return result
+
+    observed = rates(names)
+    draws = {pair: ([], []) for pair in COMPARISONS}
+    for _ in range(RESAMPLES):
+        sampled = rates(rng.choices(names, k=len(names)))
+        for a, b in COMPARISONS:
+            for metric in (0, 1):
+                draws[(a, b)][metric].append(sampled[a][metric] - sampled[b][metric])
+    summary = {}
+    for a, b in COMPARISONS:
+        summary[(a, b)] = []
+        for metric in (0, 1):
+            ordered = sorted(draws[(a, b)][metric])
+            summary[(a, b)].append((
+                observed[a][metric] - observed[b][metric],
+                ordered[int(0.025 * RESAMPLES)],
+                ordered[int(0.975 * RESAMPLES) - 1],
+            ))
+    return summary
+
+
+def plot_bootstrap(summary) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(3.5, 2.3), sharey=True)
+    labels = [f"{a} − {b}" for a, b in COMPARISONS]
+    positions = list(range(len(COMPARISONS)))[::-1]
+    for metric, (ax, title) in enumerate(zip(axes, ("CER", "WER"))):
+        for pair, y in zip(COMPARISONS, positions):
+            point, low, high = summary[pair][metric]
+            ax.plot([low, high], [y, y], color=BLUE, linewidth=2, solid_capstyle="round")
+            ax.plot(point, y, "o", color=BLUE, markersize=4.5, markeredgecolor="white")
+        ax.axvline(0, color=MUTED, linewidth=0.8)
+        ax.set_title(f"Δ {title} (points)", fontsize=8)
+        style_axis(ax)
+    axes[0].set_yticks(positions, labels)
+    fig.tight_layout()
+    save(fig, "fig_bootstrap.pdf")
+    plt.close(fig)
+
+
+def edit_operations(reference: str, hypothesis: str) -> Counter:
+    """Count substitutions, deletions and insertions along one optimal alignment."""
+    n, m = len(reference), len(hypothesis)
+    table = [[i + j if i * j == 0 else 0 for j in range(m + 1)] for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            table[i][j] = min(
+                table[i - 1][j - 1] + (reference[i - 1] != hypothesis[j - 1]),
+                table[i - 1][j] + 1,
+                table[i][j - 1] + 1,
+            )
+    counts: Counter = Counter()
+    i, j = n, m
+    while i or j:
+        if i and j and table[i][j] == table[i - 1][j - 1] + (reference[i - 1] != hypothesis[j - 1]):
+            if reference[i - 1] != hypothesis[j - 1]:
+                counts["S"] += 1
+                counts[f"{reference[i - 1]}->{hypothesis[j - 1]}"] += 1
+            i, j = i - 1, j - 1
+        elif i and table[i][j] == table[i - 1][j] + 1:
+            counts["D"] += 1
+            counts[f"del {reference[i - 1]!r}"] += 1
+            i -= 1
+        else:
+            counts["I"] += 1
+            j -= 1
+    return counts
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("output", type=Path, help="output/ directory of train-ocr/sen")
+    parser.add_argument("--preview", type=Path, help="also write PNG copies of the figures here")
+    arguments = parser.parse_args()
+    output = arguments.output
+    global PREVIEW
+    PREVIEW = arguments.preview
+
+    plt.rcParams.update({
+        "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"],
+        "font.size": 7.5, "pdf.fonttype": 42, "text.color": INK, "axes.labelcolor": INK,
+    })
+    FIGURES.mkdir(exist_ok=True)
+
+    series = histories(output)
+    plot_learning_curves(series)
+    for name, points in series.items():
+        best_epoch, best = min(points, key=lambda p: p[1])
+        print(f"{name}: epochs={len(points)} best={best:.3f}% @ {best_epoch}")
+    for name, spans in (
+        ("M3", [(183, 282)]),
+        ("M4-global", [(1, 59), (60, 119), (120, 400)]),
+        ("M4-local", [(1, 19), (20, 400)]),
+    ):
+        for first, last in spans:
+            values = [v for e, v in series[name] if first <= e <= last]
+            print(
+                f"{name} epochs {first}-{last}: n={len(values)} min={min(values):.3f} "
+                f"median={statistics.median(values):.3f} max={max(values):.3f} "
+                f"above10={sum(v > 10 for v in values)}"
+            )
+
+    lines = read_predictions(output)
+    forms = form_totals(lines)
+    print(f"test lines={len(lines)} forms={len(forms)}")
+    summary = paired_bootstrap(forms)
+    plot_bootstrap(summary)
+    for (a, b), (cer, wer) in summary.items():
+        print(f"{a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
+              f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")
+
+    for variant in VARIANTS:
+        counts: Counter = Counter()
+        exact = 0
+        for by_variant in lines.values():
+            row = by_variant[variant]
+            counts += edit_operations(row["reference_text"], row["prediction_text"])
+            exact += row["reference_text"] == row["prediction_text"]
+        rates = [100 * f[variant][0] / f[variant][1] for f in forms.values()]
+        print(f"{variant}: S={counts['S']} D={counts['D']} I={counts['I']} "
+              f"exact={exact} ({100 * exact / len(lines):.1f}%) "
+              f"median_form_CER={statistics.median(rates):.2f}")
+        if variant == "M4-local":
+            print("top confusions:", [(k, n) for k, n in counts.most_common() if "->" in k][:8])
+
+
+if __name__ == "__main__":
+    main()
