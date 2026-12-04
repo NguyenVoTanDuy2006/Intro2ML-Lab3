@@ -6,7 +6,7 @@
 
 ## Kết luận ngắn
 
-Repo là **một phần triển khai nhánh IAM tiếng Anh (HETR)**, có ảnh IAM, nhãn và split. Nó thể hiện luồng backbone → WID/SEN → adaptation, nhưng **chưa chạy nguyên trạng được** và **không đủ mã để tái tạo cả bốn hàng của Bảng 6**. Chưa có code nhánh CASIA tiếng Trung, checkpoint hay file khóa phiên bản dependency. Nhóm cần xác nhận và sửa các lỗi chặn chạy trước khi huấn luyện dài; mọi thay đổi phải được ghi vào báo cáo.
+Repo là **một phần triển khai nhánh IAM tiếng Anh (HETR)**, có ảnh IAM, nhãn và split. Nó thể hiện luồng backbone → WID/SEN → adaptation, nhưng **chưa chạy nguyên trạng được** và **không đủ mã để tái tạo cả bốn hàng của Bảng 6**. Chưa có code nhánh CASIA tiếng Trung, checkpoint hay file khóa phiên bản dependency. Phần paper–code riêng cho HCTR/CASIA được ghi tại [`CHINESE_TRAINING_AUDIT.md`](CHINESE_TRAINING_AUDIT.md). Nhóm cần xác nhận và sửa các lỗi chặn chạy trước khi huấn luyện dài; mọi thay đổi phải được ghi vào báo cáo.
 
 ## 1. Ánh xạ paper → code
 
@@ -24,7 +24,7 @@ Repo là **một phần triển khai nhánh IAM tiếng Anh (HETR)**, có ảnh 
 | SEN IAM: batch 64, RMSProp 0,0005, 400 epoch (mục 4.3). | `train_WID.py:88–91,103–125` | **Khớp tham số được nêu.** |
 | CER và WER, lỗi thay thế/chèn/xóa chia số ký tự hoặc từ chuẩn (mục 4.1). | `utils.py:5–10`, các hàm `val`/`test` | **Khớp công thức tổng quát.** Code dùng edit distance của NLTK và cộng số lỗi/mẫu chuẩn toàn tập. Có lỗi indexing ở validation của adaptation, xem dưới. |
 | Bảng 6 gồm baseline, `+HAM`, `+HAM +Vis`, `+HAM +Vis +SEN`. | `model/model.py:54–246`, `train_CTC_HAM_Vis_Contex.py`, `train_FWA.py` | **Chưa đủ ablation.** Model backbone đã bật HAM và visual fusion; không có cờ tắt riêng từng thành phần để chạy trực tiếp hai hàng đầu. |
-| Thí nghiệm CASIA-HWDB/ICDAR2013 (mục 4.2). | Không có loader/model/script CASIA trong repo. | **Không được công khai tại repo này.** Không thể tái tạo nhánh tiếng Trung chỉ bằng repo đã clone. |
+| Thí nghiệm CASIA-HWDB/ICDAR2013 (mục 4.2). | Không có loader/model/script CASIA trong repo. | **Không được công khai tại repo này.** Không thể tái tạo nhánh tiếng Trung chỉ bằng repo đã clone; xem [`CHINESE_TRAINING_AUDIT.md`](CHINESE_TRAINING_AUDIT.md) để biết chi tiết protocol và khoảng trống. |
 
 ### Luồng chạy dự kiến từ repo
 

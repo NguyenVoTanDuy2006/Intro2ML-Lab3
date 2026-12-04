@@ -1,0 +1,62 @@
+profile = "full"
+mode = "train"
+scope = "core"
+stage = "pipeline"
+seed = 42
+device = "auto"
+num_workers = 4
+source_root = "."
+data_root = "data"
+artifact_root = "artifacts/chinese"
+input_artifacts = []
+run_id = ""
+resume = "auto"
+allow_full_run = false
+pilot_report = ""
+eval_protocol = "casia_dev"
+
+[budget]
+max_samples = -1
+max_lines = -1
+max_frames = -1
+max_writer_samples = -1
+max_session_seconds = 21600
+max_ram_fraction = 0.8
+max_vram_fraction = 0.8
+min_free_disk_gb = 10.0
+
+[hmm]
+max_em_iterations = 40
+max_mixtures_per_state = 40
+state_tying_chunk_pairs = 32768
+
+[cnn]
+learning_rate = 0.01
+logical_batch_frames = 1000
+physical_batch_frames = 32
+max_train_frames = -1
+max_epochs = 3
+
+[sen]
+learning_rate = 0.1
+logical_batch_images = 64
+physical_batch_images = 16
+decay_unit = "valid_frames_seen"
+lr_decay_interval = 4000000
+lr_decay_factor = 0.92
+early_stopping_patience = 5
+early_stopping_min_delta = 0.0001
+max_epochs = 50
+
+[fast]
+fusion_strategy = "connection_2"
+tau = 3
+local_context = "full_window"
+boundary = "replicate"
+learning_rate = 0.001
+momentum = 0.9
+weight_decay = 0.5
+physical_batch_frames = 16
+gradient_clip_norm = 5.0
+target_epochs = 2
+epochs_this_session = 1
