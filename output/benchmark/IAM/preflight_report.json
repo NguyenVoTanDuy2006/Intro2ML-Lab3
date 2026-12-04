@@ -1,0 +1,135 @@
+{
+  "benchmark_id": "iam-benchmark-20261202T144202294355Z-f6ae650c",
+  "mode": "benchmark",
+  "status": "passed",
+  "models": {
+    "M1": {
+      "variant": "M1",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 533.6995239257812,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    "M2": {
+      "variant": "M2",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 583.119873046875,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    "M3": {
+      "variant": "M3",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 445.18206787109375,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    "M4-global": {
+      "variant": "M4-global",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 482.21502685546875,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": {
+        "sen_style_sequence": [
+          218,
+          1,
+          256
+        ],
+        "adapter_shapes": [
+          [
+            1,
+            32,
+            1,
+            1
+          ],
+          [
+            1,
+            32,
+            1,
+            1
+          ],
+          [
+            1,
+            32,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "M4-local": {
+      "variant": "M4-local",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 690.740234375,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": {
+        "sen_style_sequence": [
+          218,
+          1,
+          256
+        ],
+        "tau": 3,
+        "adapter_shapes": [
+          [
+            1,
+            32,
+            1,
+            1751
+          ],
+          [
+            1,
+            32,
+            1,
+            875
+          ],
+          [
+            1,
+            32,
+            1,
+            875
+          ]
+        ]
+      }
+    }
+  }
+}

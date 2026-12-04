@@ -1,0 +1,169 @@
+{
+  "collection_id": "lab3-new-dataset-original",
+  "collection_name": "Lab 3 Unified Original Dataset",
+  "dataset_role": "original",
+  "dataset_label": "tập gốc",
+  "updated_at": "2026-12-03",
+  "languages": [
+    "English",
+    "German"
+  ],
+  "task": "handwritten text recognition",
+  "packaging": {
+    "type": "one_dataset_package_with_source_preservation",
+    "manifest": "manifest.csv",
+    "manifest_rows": 122135,
+    "paths_relative_to": "data/newDataset/",
+    "original_archives_retained": true,
+    "extracted_sources_preserved": true,
+    "note": "All image samples are catalogued in one manifest; source folders, sample levels, original IDs, and official split protocols remain distinct."
+  },
+  "sample_inventory": {
+    "total_images": 122135,
+    "by_source_and_sample_type": {
+      "CVL-1.1": {
+        "line": 13473,
+        "page": 1604,
+        "word": 99904
+      },
+      "CVL-1.1-cropped": {
+        "cropped_page": 1604
+      },
+      "WashingtonDB-v1.0": {
+        "line": 656,
+        "word": 4894
+      }
+    },
+    "label_status": {
+      "CVL-1.1": {
+        "labeled": 113343,
+        "line_text_missing": 33,
+        "multiple_regions_review": 1,
+        "word_level_annotations": 1604
+      },
+      "CVL-1.1-cropped": {
+        "word_level_annotations": 1604
+      },
+      "WashingtonDB-v1.0": {
+        "labeled": 5550
+      }
+    }
+  },
+  "manifest_schema": {
+    "dataset_label": "Collection label; always tập gốc.",
+    "source_id": "Original dataset/source identity.",
+    "source_subset": "Original subset or cross-validation source.",
+    "official_split": "CVL train/test membership when supplied or paired by page ID.",
+    "sample_type": "page, line, word, or cropped_page.",
+    "sample_id": "Source sample identifier; use image_path as the unique row key.",
+    "parent_id": "Page or line identifier associated with the sample.",
+    "writer_id": "CVL writer ID when present in the source ID.",
+    "image_path": "Image path relative to data/newDataset/.",
+    "transcription": "Source transcription when available; empty for page images and unresolved line labels.",
+    "transcription_format": "plain_text or preserved source token notation.",
+    "label_status": "Indicates whether the sample label is available or requires review.",
+    "annotation_path": "Source annotation/ground-truth path relative to data/newDataset/.",
+    "fold_splits": "JSON map of WashingtonDB cv1..cv4 to train/valid/test; blank for CVL."
+  },
+  "sources": [
+    {
+      "source_id": "CVL-1.1",
+      "dataset_label": "tập gốc",
+      "extracted_path": "sources/cvl/",
+      "archive": "raw/cvl-database-1-1.zip",
+      "archive_inventory": {
+        "compressed_bytes": 4216852947,
+        "expanded_bytes": 5216290999,
+        "files": 116586,
+        "pages": 1604,
+        "line_images": 13473,
+        "word_images": 99904,
+        "page_xml_files": 1604,
+        "trainset": {
+          "pages": 189,
+          "line_images": 1624,
+          "word_images": 12147
+        },
+        "testset": {
+          "pages": 1415,
+          "line_images": 11849,
+          "word_images": 87757
+        }
+      },
+      "annotations": {
+        "format": "PAGE XML with word text and geometry",
+        "line_label_counts": {
+          "labeled": 13439,
+          "multiple_regions_review": 1,
+          "line_text_missing": 33
+        },
+        "word_image_labels": 99904,
+        "xml_encoding_note": "Source XML declares UTF-16 but includes CP1252 text; build_manifest.py parses using a CP1252 fallback."
+      },
+      "split_protocol": "Preserve source trainset and testset folders as official_split train and test.",
+      "data_quality_note": "Two word-image pairs share XML annotation IDs but carry different text in filenames. Keep both rows; image_path is the unique key.",
+      "license_note": "Bundled readme states CC BY-NC 3.0 Unported and non-commercial research use; cite Kleber et al., CVL-Database (ICDAR 2013)."
+    },
+    {
+      "source_id": "CVL-1.1-cropped",
+      "dataset_label": "tập gốc",
+      "extracted_path": "sources/cvl_cropped/pages/",
+      "archive": "raw/cvl-database-cropped-1-1.zip",
+      "archive_inventory": {
+        "compressed_bytes": 1216296328,
+        "expanded_bytes": 1497967706,
+        "cropped_page_images": 1604
+      },
+      "split_protocol": "Paired to CVL train/test by original page ID; the cropped archive has no independent split file.",
+      "annotation_note": "PAGE XML paths point to the paired full CVL page. Geometry coordinates are not adjusted for the cropped image.",
+      "license_note": "The archive has no separate readme; verify that CVL non-commercial terms cover this companion archive before redistribution."
+    },
+    {
+      "source_id": "WashingtonDB-v1.0",
+      "dataset_label": "tập gốc",
+      "extracted_path": "sources/washingtondb/",
+      "archive": "raw/washingtondb-v1.0.zip",
+      "archive_inventory": {
+        "compressed_bytes": 6094716,
+        "expanded_bytes": 5100145,
+        "entries": 5612,
+        "line_images": 656,
+        "word_images": 4894,
+        "line_transcriptions": 656,
+        "word_labels": 4894,
+        "folds": {
+          "cv1": {
+            "train": 325,
+            "valid": 168,
+            "test": 163
+          },
+          "cv2": {
+            "train": 329,
+            "valid": 163,
+            "test": 164
+          },
+          "cv3": {
+            "train": 331,
+            "valid": 164,
+            "test": 161
+          },
+          "cv4": {
+            "train": 327,
+            "valid": 161,
+            "test": 168
+          }
+        }
+      },
+      "split_protocol": "Preserve official sets/cv1..cv4/{train,valid,test}.txt memberships in the manifest fold_splits field; each fold is disjoint.",
+      "label_note": "Character-separated source token notation and historical punctuation tokens are preserved verbatim. Normalize explicitly for a model alphabet.",
+      "license_note": "Bundled readme permits non-commercial research and teaching; cite Fischer et al. (2012)."
+    }
+  ],
+  "build_and_audit": {
+    "manifest_builder": "build_manifest.py",
+    "image_paths_exist": true,
+    "image_paths_unique": true,
+    "collection_label_present_on_every_row": true,
+    "washington_fold_membership_present_for_every_line_and_word": true
+  }
+}

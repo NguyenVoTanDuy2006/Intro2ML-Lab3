@@ -1,0 +1,243 @@
+{
+  "dataset": "IAM English FAST checkpoints",
+  "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+  "folders": [
+    "M1",
+    "M2",
+    "M3",
+    "SEN",
+    "M4"
+  ],
+  "models": {
+    "M1": {
+      "task": "ocr",
+      "best_epoch": 192,
+      "validation": {
+        "loss": 15.986120262299197,
+        "samples": 747,
+        "cer": 0.05451518934665002,
+        "wer": 0.20288506281991625
+      },
+      "files": {
+        "best.pt": {
+          "path": "M1/best.pt",
+          "size_bytes": 20140549,
+          "sha256": "42c60ecffdc06704787d5b032df4adf5fbe0325119e58213cdd675659945035a"
+        },
+        "metadata.json": {
+          "path": "M1/metadata.json",
+          "size_bytes": 2467,
+          "sha256": "d653158ddb392c1b368932d2191f9ede1ce92f90951d5c320e5f0b856ff6d1f7"
+        },
+        "best_selection.json": {
+          "path": "M1/best_selection.json",
+          "size_bytes": 328,
+          "sha256": "b2ed418bd4e64b8c19d34dd27d72d9b2c6c43c5ba933efda131fca752fa70029"
+        },
+        "last.pt": {
+          "path": "M1/last.pt",
+          "size_bytes": 40311005,
+          "sha256": "6e745bad95c66d76cb0f224c7057fb6cf65598388b6d40bb42b2c540ec8a4f50"
+        }
+      },
+      "last_checkpoint_epoch": 252
+    },
+    "M2": {
+      "task": "ocr",
+      "best_epoch": 153,
+      "validation": {
+        "loss": 13.785198441470962,
+        "samples": 747,
+        "cer": 0.047202901135485406,
+        "wer": 0.18178997983558245
+      },
+      "files": {
+        "best.pt": {
+          "path": "M2/best.pt",
+          "size_bytes": 20287153,
+          "sha256": "5a32ada7ae4cbf04e407b445bb4744a9b36a1e015f26ae03097db3f06b87aec4"
+        },
+        "metadata.json": {
+          "path": "M2/metadata.json",
+          "size_bytes": 2529,
+          "sha256": "a7347899babb60cd8394681a94443da799a461d0a003f2f34b5f77edbaf693b8"
+        },
+        "best_selection.json": {
+          "path": "M2/best_selection.json",
+          "size_bytes": 243,
+          "sha256": "3b077b0004ac35f707f26996cdd7385466ea257ad5c24a7dafd8cc48179bdd18"
+        },
+        "history.json": {
+          "path": "M2/history.json",
+          "size_bytes": 89696,
+          "sha256": "ec68a7a65cef313f480948a32ea48b6dec0fdc30a850f6938853d3d80d9476fd"
+        },
+        "run_manifest.json": {
+          "path": "M2/run_manifest.json",
+          "size_bytes": 9302,
+          "sha256": "c0720dab7b6982256202ccb98b744ba8d88e8862e34ca2b3219ae493def94bd0"
+        }
+      }
+    },
+    "M3": {
+      "task": "ocr",
+      "best_epoch": 222,
+      "validation": {
+        "loss": 14.050214611702016,
+        "samples": 747,
+        "cer": 0.04604363593127638,
+        "wer": 0.17636109818520243
+      },
+      "files": {
+        "best.pt": {
+          "path": "M3/best.pt",
+          "size_bytes": 20450993,
+          "sha256": "da001caf65797851e94dcd8b3450fb2f1133f59ced011fb8326e4f37cee5a105"
+        },
+        "metadata.json": {
+          "path": "M3/metadata.json",
+          "size_bytes": 2531,
+          "sha256": "e2e4f92c908df5bd11c126890a85df7fa60bebe084688acfacb8e768d39f4b28"
+        },
+        "best_selection.json": {
+          "path": "M3/best_selection.json",
+          "size_bytes": 328,
+          "sha256": "ea8c111b692efca7e7c6255651c77c317fe2bbc58f2b7d994487aed7cecba3e8"
+        },
+        "history.json": {
+          "path": "M3/history.json",
+          "size_bytes": 118817,
+          "sha256": "5df4c8fab6b16aef0758cc1a088f418d01640098e3d6e6b2329bdc5d7415ad5a"
+        },
+        "run_manifest.json": {
+          "path": "M3/run_manifest.json",
+          "size_bytes": 9300,
+          "sha256": "3f756322f28a5d399ba3b15a45a816959ba11b72b141bee1f976d92073ba919f"
+        }
+      }
+    },
+    "M4": {
+      "global": {
+        "task": "FWA",
+        "style_variant": "global",
+        "completed_epochs": 400,
+        "target_epochs": 400,
+        "training_status": "target_epochs_reached",
+        "best_epoch": 334,
+        "best_validation": {
+          "cer": 4.420070150407229,
+          "char_errors": 1487,
+          "characters": 33642,
+          "loss_per_sample": 15.49590015891329,
+          "samples": 747,
+          "wer": 17.000155110904295,
+          "word_errors": 1096,
+          "words": 6447
+        },
+        "files": {
+          "best.pt": {
+            "path": "M4/global/best.pt",
+            "size_bytes": 22266713,
+            "sha256": "60eb25ab391d8cc7b9db9b98e1a465ab5fb4a1f69fe877c7c49ff19ef1cfaebb"
+          },
+          "last.pt": {
+            "path": "M4/global/last.pt",
+            "size_bytes": 44389901,
+            "sha256": "3b0b5216e26216ef947c3d14759c8539a0f108d020d179efb515f2f6d244f8e7"
+          },
+          "history.json": {
+            "path": "M4/global/history.json",
+            "size_bytes": 267394,
+            "sha256": "b1395a45c570be8dabc22b40058da74540eb3084a0701286047bfa2f8df3a4c4"
+          },
+          "run_manifest.json": {
+            "path": "M4/global/run_manifest.json",
+            "size_bytes": 18547,
+            "sha256": "198e08b69be809683656f2955a33ef13c276bf0755b8f753f9b482276235b570"
+          }
+        }
+      },
+      "local": {
+        "task": "FWA",
+        "style_variant": "connection2_tau3",
+        "completed_epochs": 400,
+        "target_epochs": 400,
+        "training_status": "target_epochs_reached",
+        "best_epoch": 356,
+        "best_validation": {
+          "cer": 4.449794899233101,
+          "char_errors": 1497,
+          "characters": 33642,
+          "loss_per_sample": 16.12786307948666,
+          "samples": 747,
+          "wer": 16.76748875445944,
+          "word_errors": 1081,
+          "words": 6447
+        },
+        "files": {
+          "best.pt": {
+            "path": "M4/local/best.pt",
+            "size_bytes": 23236305,
+            "sha256": "f963003dfad72161e09f30ce5f768f4852b6c6c8158b596eb0d49be2fa8e4bfa"
+          },
+          "last.pt": {
+            "path": "M4/local/last.pt",
+            "size_bytes": 46327797,
+            "sha256": "1076e6e33ae3aadd9e7a5eb912007edffc102e7aaec305ed386e1552a42ae010"
+          },
+          "history.json": {
+            "path": "M4/local/history.json",
+            "size_bytes": 284103,
+            "sha256": "5f4ad9c48ef4cbecd326e529396441723052176c9cb7ec1a92f1b1dd570299d7"
+          },
+          "run_manifest.json": {
+            "path": "M4/local/run_manifest.json",
+            "size_bytes": 18851,
+            "sha256": "962d4994b94fbad5ff5746bdaefadb09d9e6d2719e63907c44bb54b678438668"
+          }
+        }
+      }
+    },
+    "SEN": {
+      "task": "writer_identification",
+      "best_epoch": 338,
+      "validation": {
+        "loss": 0.01550721244088241,
+        "samples": 448,
+        "top1_accuracy": 0.7633928571428571
+      },
+      "files": {
+        "best.pt": {
+          "path": "SEN/best.pt",
+          "size_bytes": 1370492,
+          "sha256": "d7850ddf1d947afc09a1f948ba32d6b904a736e7c4d6c75c32015447f9c6a51c"
+        },
+        "metadata.json": {
+          "path": "SEN/metadata.json",
+          "size_bytes": 6842,
+          "sha256": "f40414bcde1cb16fba711600d9fd6d400d32be67f363f031d00a0fec4e04a5c9"
+        },
+        "best_selection.json": {
+          "path": "SEN/best_selection.json",
+          "size_bytes": 194,
+          "sha256": "ad1abba02631c650c34e9e72889e92e26bf7af348bb674909744675fc2d1d74e"
+        },
+        "history.json": {
+          "path": "SEN/history.json",
+          "size_bytes": 117666,
+          "sha256": "29773f0e1e870aae30e243304b81ef83a12a5188e3ce0a9d700b374c850bef35"
+        },
+        "run_manifest.json": {
+          "path": "SEN/run_manifest.json",
+          "size_bytes": 9737,
+          "sha256": "144f1bde1e908d64c38774d29c8f32698cc90d906f5e2653238dd0bf862deca5"
+        }
+      }
+    }
+  },
+  "source_datasets": [
+    "nvtd1796/iam-fast-english-checkpoints",
+    "nvtd1796/iam-fast-fwa-checkpoints"
+  ],
+  "note": "M3 and SEN are the recognizer and style encoder used by M4."
+}

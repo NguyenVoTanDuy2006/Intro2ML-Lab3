@@ -1,0 +1,58 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.jupyter_cache/
+.cache/
+dist/
+build/
+*.egg-info/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.log
+.coverage
+htmlcov/
+
+# Generated LaTeX build files
+**/.output/
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+
+# Credentials and local environment files
+kaggle.json
+.env
+.env.*
+!.env.example
+
+# Training outputs and downloaded IAM line images
+weights/
+checkpoints/
+# Keep the downloaded checkpoint metadata; weights stay ignored by *.pt
+!/output/checkpoints/
+outputs/
+*.pt
+*.pth
+artifacts/chinese/
+
+# Datasets stay local; only their documentation and manifests are tracked
+/data/**
+!/data/**/
+!/data/raw/**/README.md
+!/data/raw/**/dataset-metadata.json
+!/data/newDataset/README.md
+!/data/newDataset/*.py
+!/data/newDataset/manifest.csv
+!/data/newDataset/metadata.json
+!/data/newDataset/sources/*/readme.txt
+!/data/newDataset/sources/*/README.txt
+external/Fast-Writer-Adaptation/data/IAM/lines/
+/specs/
