@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`src/lab3/` is the local Python package; its current `main()` function is a starter entry point. `external/Fast-Writer-Adaptation/` contains the research implementation used as a reference for the lab. Keep local adaptations in `src/lab3/` where practical, and document any necessary changes to the external code. `requirement/` holds the assignment and paper PDFs. `IEEE_Conference_Template/` holds the report source and assets. Keep project documentation in `docs/`. Read `docs/PLAN.md` for project scope and `docs/PAPER_CODE_AUDIT.md` for known gaps between the paper and imported code.
+`src/lab3/chinese/` holds the Chinese (HCTR) pipeline; the package-level `main()` is still a starter entry point. The English (HETR) work lives in self-contained Kaggle notebooks under `notebook/HETR/`; `notebook/HCTR/` drives the Chinese package. `external/Fast-Writer-Adaptation/` contains the research implementation used as a reference for the lab. Keep local adaptations in `src/lab3/` where practical, and document any necessary changes to the external code. `requirement/` holds the assignment and paper PDFs. The report source is on the `report` branch. `output/` holds result bundles and local checkpoints (see `output/README.md`). Keep project documentation in `docs/` (index: `docs/README.md`). Read `docs/PLAN.md` for project scope and `docs/PAPER_CODE_AUDIT.md` for known gaps between the paper and imported code.
 
 ## Build, Test, and Development Commands
 
@@ -12,6 +12,7 @@ The project requires Python 3.12 or newer and uses `uv_build` in `pyproject.toml
 - `uv run lab3`: run the current package entry point.
 - `uv build`: build a distributable package.
 - `uv run python -m compileall src/lab3`: check local Python files for syntax errors.
+- `uv run python scripts/package_chinese_dataset.py`: build and verify the Chinese Kaggle source bundle in `dist/`.
 
 The imported training and evaluation scripts are not ready to run unchanged; consult `docs/PAPER_CODE_AUDIT.md` before using them. There is no configured test command yet.
 
@@ -25,4 +26,4 @@ There is no local test suite or coverage target yet. Put new automated tests in 
 
 ## Commit & Pull Request Guidelines
 
-The enclosing course repository has no commits, so no commit-message convention is established. Use short, imperative subjects describing the change. In pull requests, summarize the change, link the relevant task, list verification commands, and include experiment settings and results when applicable. Attach report figures or sample predictions when they help reviewers check an output change. Keep new datasets and checkpoints out of commits unless their inclusion is intentional and documented.
+Use short, imperative subjects describing the change. In pull requests, summarize the change, link the relevant task, list verification commands, and include experiment settings and results when applicable. Attach report figures or sample predictions when they help reviewers check an output change. Keep new datasets and checkpoints out of commits unless their inclusion is intentional and documented.

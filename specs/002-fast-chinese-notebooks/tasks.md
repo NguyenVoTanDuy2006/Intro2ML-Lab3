@@ -4,7 +4,7 @@ description: "Dependency-ordered implementation tasks for FAST Chinese notebooks
 
 # Tasks: FAST Chinese notebooks and Kaggle source release
 
-**Input**: Design documents in `specs/002-fast-chinese-notebooks/` and the source specification in `docs/FAST_Chinese_Reproduction_spec.md`.
+**Input**: Design documents in `specs/002-fast-chinese-notebooks/` and the source specification in `docs/chinese/FAST_Chinese_Reproduction_spec.md`.
 
 **Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/notebook-run.md`, and `quickstart.md`.
 
@@ -195,7 +195,7 @@ description: "Dependency-ordered implementation tasks for FAST Chinese notebooks
 - [X] T058 [US7] Implement protocol-aware prediction validation, CER aggregation, and evaluation reports in `src/lab3/chinese/evaluation/evaluate.py`.
 - [X] T059 [US7] Create `notebook/chinese/06_evaluate_chinese.ipynb` for locked-checkpoint evaluation, prediction export, CER tables, and optional style visualization.
 - [X] T060 [US7] Implement deterministic allowlist ZIP construction and `bundle-manifest.json` generation in `scripts/package_chinese_dataset.py`.
-- [X] T061 [US7] Implement `scripts/package_chinese_dataset.py` to write license-validated metadata at `dist/kaggle/fast-chinese-source/dataset-metadata.json` and package `docs/KAGGLE_FAST_CHINESE_SOURCE.md` as archive-root `README.md` with exact Kaggle `source_root` instructions.
+- [X] T061 [US7] Implement `scripts/package_chinese_dataset.py` to write license-validated metadata at `dist/kaggle/fast-chinese-source/dataset-metadata.json` and package `docs/chinese/KAGGLE_FAST_CHINESE_SOURCE.md` as archive-root `README.md` with exact Kaggle `source_root` instructions.
 - [X] T062 [US7] Verify profile `nvtd` maps to owner slug `nvtd1796`, upload or version the private `nvtd1796/fast-chinese-source` dataset, and record the Kaggle version and bundle SHA-256 in `dist/kaggle/fast-chinese-source-release.json`.
 - [X] T063 [US7] Run the released bundle smoke from its mounted/extracted layout and record the result in `dist/kaggle/fast-chinese-source-release.json`.
 

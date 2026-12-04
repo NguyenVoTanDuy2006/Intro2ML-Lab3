@@ -1,6 +1,6 @@
 # Data model và artifact
 
-[Spec](../../docs/FAST_Chinese_Reproduction_spec.md) định nghĩa trường tối thiểu; file này xác định quan hệ và vòng đời. Các identifier và hashes là một phần của contract.
+[Spec](../../docs/chinese/FAST_Chinese_Reproduction_spec.md) định nghĩa trường tối thiểu; file này xác định quan hệ và vòng đời. Các identifier và hashes là một phần của contract.
 
 ## Nguồn và phân hoạch
 

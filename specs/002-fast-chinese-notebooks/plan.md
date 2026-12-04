@@ -2,8 +2,8 @@
 
 - **Branch:** `train-ocr/sen-hctr`
 - **Date:** 2026-11-25
-- **Feature spec:** [FAST Chinese Reproduction v1.2](../../docs/FAST_Chinese_Reproduction_spec.md) ([đầu vào Spec Kit](spec.md))
-- **Tham chiếu notebook:** [SEN tiếng Anh](../../notebook/train-sen.ipynb), [hướng dẫn Kaggle](../../notebook/README.md) và [audit HCTR](../../docs/CHINESE_TRAINING_AUDIT.md).
+- **Feature spec:** [FAST Chinese Reproduction v1.2](../../docs/chinese/FAST_Chinese_Reproduction_spec.md) ([đầu vào Spec Kit](spec.md))
+- **Tham chiếu notebook:** [SEN tiếng Anh](../../notebook/train-sen.ipynb), [hướng dẫn Kaggle](../../notebook/README.md) và [audit HCTR](../../docs/chinese/CHINESE_TRAINING_AUDIT.md).
 
 ## Summary
 

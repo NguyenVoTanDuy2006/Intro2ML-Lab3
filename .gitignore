@@ -36,11 +36,23 @@ kaggle.json
 # Training outputs and downloaded IAM line images
 weights/
 checkpoints/
+# Keep the downloaded checkpoint metadata; weights stay ignored by *.pt
+!/output/checkpoints/
 outputs/
 *.pt
 *.pth
-data/
 artifacts/chinese/
+
+# Datasets stay local; only their documentation and manifests are tracked
+/data/**
+!/data/**/
+!/data/raw/**/README.md
+!/data/raw/**/dataset-metadata.json
+!/data/newDataset/README.md
+!/data/newDataset/build_manifest.py
+!/data/newDataset/manifest.csv
+!/data/newDataset/metadata.json
+!/data/newDataset/sources/*/readme.txt
+!/data/newDataset/sources/*/README.txt
 external/Fast-Writer-Adaptation/data/IAM/lines/
-specs/
 /specs/

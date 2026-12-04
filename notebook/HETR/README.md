@@ -11,9 +11,9 @@ The reference checkout is `external/Fast-Writer-Adaptation/`, audited at commit 
 - `configure/Preprocessing.py`: grayscale normalization, aspect-ratio resize/padding, and rotation/shear transform behavior.
 - `train_CTC_HAM_Vis_Contex.py` and `train_WID.py`: published IAM run settings and loss behavior.
 - `train_FWA.py`: IAM joint training, checkpoint input, optimizer and the code's global-style-only Bridge. The standalone FWA notebook adds the paper's local-style connection (Section 3, Fig. 5, Eqs. 14–20), because the IAM source code omits that paper component.
-- Existing `notebook/HETR/sample-notebook.ipynb`: Kaggle path discovery, strict IAM audit, atomic checkpoints, resumable batch sampler, history logging and session budget handling.
+- `notebook/HETR/sample-notebook.ipynb` (removed; available in Git history at commit `5cdb55c`): Kaggle path discovery, strict IAM audit, atomic checkpoints, resumable batch sampler, history logging and session budget handling.
 
-`sample-notebook.ipynb` is referenced only for notebook organization and Kaggle workflow patterns. FWA architecture and training settings come from the FAST paper where specified, then the author's `train_FWA.py` when the paper leaves a value open.
+That sample notebook is referenced only for notebook organization and Kaggle workflow patterns. FWA architecture and training settings come from the FAST paper where specified, then the author's `train_FWA.py` when the paper leaves a value open.
 
 The legacy author train scripts are not imported because the local audit found data-collation, output-directory and adaptation-validation issues. The notebooks adapt the reference while leaving the checkout unchanged. Project choices include OCR ablation switches, the SEN four-convolution topology without BatchNorm, seed 42, checkpoint metric tie-breaks, and the SEN holdout writer filter. The no-BatchNorm choice differs from current upstream WIDNN calls, which pass `batch_norm=True` to ConvBlock; the notebook documents this as an explicit adaptation, not as upstream behavior.
 
@@ -29,12 +29,20 @@ The legacy author train scripts are not imported because the local audit found d
 
 1. Complete OCR M3 and independent SEN training first. Attach both selected `best.pt` files as Kaggle Inputs. M1 and M2 checkpoints are comparison baselines and are not inputs to FWA.
 2. Attach the private Kaggle dataset `nvtd1796/iam-fast-english-checkpoints` to `train-fwa.ipynb`. It contains M1/M2/M3/SEN selected checkpoints and metadata. The notebook defaults `M3_CHECKPOINT` and `SEN_CHECKPOINT` to the packaged M3/SEN paths; set `IAM_ROOT` only if automatic discovery finds zero or multiple IAM roots. Run separately with `STYLE_VARIANT="global"` and `STYLE_VARIANT="connection2_tau3"`.
-3. Leave `MODE="preflight"` for each variant first. FWA requires both Kaggle GPUs `[0,1]` and uses `torch.nn.DataParallel`; global train batch 16 is split 8/8 and validation batch 4 is split 2/2. Preflight checks both observed shards, strict checkpoint loading, logits, the selected branch's adapter shapes, finite gradients, and memory on both GPUs. After reviewing both outputs, set `MODE="train"`; each Kaggle session runs whole epochs within the time budget and resumes only with the matching run contract and M3/SEN hashes.
+3. Leave `MODE="preflight"` for each variant first. FWA requires both Kaggle GPUs `[0,1]` and uses `DistributedDataParallel` (torchrun); global train batch 16 is split 8/8 and validation batch 4 is split 2/2. Preflight checks both observed shards, strict checkpoint loading, logits, the selected branch's adapter shapes, finite gradients, and memory on both GPUs. After reviewing both outputs, set `MODE="train"`; each Kaggle session runs whole epochs within the time budget and resumes only with the matching run contract and M3/SEN hashes.
 4. Both variants use RMSProp `0.0005`, CTC sum reduction, train batch 16, validation batch 4, and up to 400 epochs. The author IAM Bridge is global-only; `connection2_tau3` adds the paper's Connection 2 local path. τ=3 is reported in the paper's CASIA Table 5, not as an IAM-specific setting. The notebook uses four DataLoader workers from the FWA script.
-   DataParallel's local BatchNorm batch is 8 per device; this can change BatchNorm statistics compared with the author's single-GPU batch-16 implementation. The notebook records this topology and per-GPU peak memory in its run artifacts.
+   Each rank's local BatchNorm batch is 8; this can change BatchNorm statistics compared with the author's single-GPU batch-16 implementation. The notebook records this topology and per-GPU peak memory in its run artifacts.
 5. FWA selects by validation1 CER, then WER, locks the selected checkpoint after 400 epochs, and keeps final test evaluation disabled by default. Set `RUN_FINAL_TEST=True` only after the matching variant's lock exists. Compare with the `+HAM +Vis +SEN` row in Table 6 as a reference, not a guaranteed result.
 
 The notebooks do not install or replace Kaggle's CUDA-enabled PyTorch. They print and record Python, PyTorch, CUDA, NumPy, Pillow, scikit-image and GPU versions for each run. `last.pt` stores model, optimizer, epoch, history, RNG states and the immutable run contract; resume rejects a mismatch in the contract. Do not commit IAM images, weights, or Kaggle output artifacts.
+
+## Known reproducibility gap
+
+The locked M4 checkpoints come from runs `iam_fwa_m3_sen_ddp2_global_best119_bncal` and `iam_fwa_m3_sen_ddp2_connection2_tau3_best19_bncal`. Both initialize from an earlier run (epoch 119 and 19) and recalibrate adapter BatchNorm before validation. `train-fwa.ipynb` does not contain that recalibration step, and the fine-tune notebooks that produced these two runs are not in this repository. Until they are added, the settings are recorded only in each run's `run_manifest.json`.
+
+## Archived notebooks
+
+`archive/debug-fwa-memory.ipynb` holds the FWA memory, quality and BatchNorm diagnostics. It is not part of the reproduction path.
 
 ## CVL + WashingtonDB collection benchmark
 

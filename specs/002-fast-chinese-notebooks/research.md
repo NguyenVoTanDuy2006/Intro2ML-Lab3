@@ -1,6 +1,6 @@
 # Phase 0 — Quyết định thiết kế
 
-Nguồn chính gồm [spec v1.2](../../docs/FAST_Chinese_Reproduction_spec.md), [audit tiếng Trung](../../docs/CHINESE_TRAINING_AUDIT.md), [SEN IAM](../../notebook/train-sen.ipynb) và review v1.2 trong phiên làm việc. Các ngưỡng vận hành bổ sung được xem là R. Tham chiếu P1–P10 được định nghĩa tại §15 của spec.
+Nguồn chính gồm [spec v1.2](../../docs/chinese/FAST_Chinese_Reproduction_spec.md), [audit tiếng Trung](../../docs/chinese/CHINESE_TRAINING_AUDIT.md), [SEN IAM](../../notebook/train-sen.ipynb) và review v1.2 trong phiên làm việc. Các ngưỡng vận hành bổ sung được xem là R. Tham chiếu P1–P10 được định nghĩa tại §15 của spec.
 
 ## Notebook và môi trường
 

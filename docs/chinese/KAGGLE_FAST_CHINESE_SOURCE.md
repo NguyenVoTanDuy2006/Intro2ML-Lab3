@@ -12,12 +12,12 @@ bundle-manifest.json
 fast-chinese-source.zip
 ```
 
-The ZIP expands to `src/lab3/chinese/`, `configs/chinese/`, `notebook/chinese/01`–`06`, `pyproject.toml`, `uv.lock`, and this README at its root. When Kaggle expands the uploaded ZIP automatically, these files can appear under `/kaggle/input/fast-chinese-source/fast-chinese-source/`; the notebook bootstrap searches for that nested layout and also handles an unexpanded ZIP. Notebook 07/M7 writer-code adaptation is not included because it remains optional and unimplemented.
+The ZIP expands to `src/lab3/chinese/`, `configs/chinese/`, `notebook/HCTR/01`–`06`, `pyproject.toml`, `uv.lock`, and this README at its root. When Kaggle expands the uploaded ZIP automatically, these files can appear under `/kaggle/input/fast-chinese-source/fast-chinese-source/`; the notebook bootstrap searches for that nested layout and also handles an unexpanded ZIP. Notebook 07/M7 writer-code adaptation is not included because it remains optional and unimplemented.
 
 ## Use on Kaggle
 
 1. Add this source Dataset and the authorized CASIA Dataset as notebook inputs.
-2. Run a source notebook from `notebook/chinese/`. Its bootstrap detects Kaggle's nested extracted folder or unpacks the ZIP into `/kaggle/working/fast-chinese-source`. Set `LAB3_SOURCE_ROOT` only if you use a different location.
+2. Run a source notebook from `notebook/HCTR/`. Its bootstrap detects Kaggle's nested extracted folder or unpacks the ZIP into `/kaggle/working/fast-chinese-source`. Set `LAB3_SOURCE_ROOT` only if you use a different location.
 3. Set `LAB3_CASIA_ROOT` to the mounted CASIA folder containing `HWDB1.0/` and `HWDB2.0/`; the currently uploaded layout is `/kaggle/input/datasets/nvtd1796/casia-hwdb-offline-archives/raw`. The parser accepts original ZIP archives and extracted `.gnt`/`.dgrl` files. Keep artifacts under `/kaggle/working/chinese/`.
 4. Start with `LAB3_PROFILE=smoke` or `preflight`. Full training remains locked until the CASIA pilot report passes the documented gates.
 
@@ -47,8 +47,9 @@ From the repository root:
 
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/package_chinese_dataset.py
-PYTHONPATH=src .venv/bin/python -m unittest discover -s tests/chinese -p 'test_*.py'
 ```
+
+The Chinese unit tests were removed from the repository in commit `16923cd`.
 
 The release ZIP carries `bundle-manifest.json` with SHA-256 hashes for every packaged file. The package script verifies those hashes and imports representative modules from a clean extraction before release.
 

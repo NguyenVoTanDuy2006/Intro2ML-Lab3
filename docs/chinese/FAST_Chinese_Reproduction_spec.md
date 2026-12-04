@@ -506,7 +506,7 @@ notebooks/chinese/
   08_style_visualization.ipynb
 checkpoints/chinese/
 experiments/chinese/
-docs/CHINESE_TRAINING_AUDIT.md
+docs/chinese/CHINESE_TRAINING_AUDIT.md
 README.md
 ```
 

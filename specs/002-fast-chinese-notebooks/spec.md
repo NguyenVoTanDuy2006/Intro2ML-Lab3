@@ -1,1 +1,1 @@
-../../docs/FAST_Chinese_Reproduction_spec.md
+../../docs/chinese/FAST_Chinese_Reproduction_spec.md

@@ -53,7 +53,7 @@ def allowed_files(repo_root: str | Path) -> list[Path]:
     root = Path(repo_root).resolve()
     paths: set[Path] = set()
     for notebook in NOTEBOOKS:
-        path = root / "notebook" / "chinese" / notebook
+        path = root / "notebook" / "HCTR" / notebook
         if not path.is_file():
             raise BundleError(f"required release notebook is missing: {path.relative_to(root)}")
         paths.add(path)
@@ -71,13 +71,13 @@ def allowed_files(repo_root: str | Path) -> list[Path]:
         if not path.is_file():
             raise BundleError(f"required dependency declaration is missing: {name}")
         paths.add(path)
-    notebook_readme = root / "notebook" / "chinese" / "README.md"
+    notebook_readme = root / "notebook" / "HCTR" / "README.md"
     if not notebook_readme.is_file():
-        raise BundleError("notebook/chinese/README.md is missing")
+        raise BundleError("notebook/HCTR/README.md is missing")
     paths.add(notebook_readme)
-    expected_readme = root / "docs" / "KAGGLE_FAST_CHINESE_SOURCE.md"
+    expected_readme = root / "docs" / "chinese" / "KAGGLE_FAST_CHINESE_SOURCE.md"
     if not expected_readme.is_file():
-        raise BundleError("docs/KAGGLE_FAST_CHINESE_SOURCE.md is missing")
+        raise BundleError("docs/chinese/KAGGLE_FAST_CHINESE_SOURCE.md is missing")
     paths.add(expected_readme)
     return sorted(paths, key=lambda path: path.relative_to(root).as_posix())
 
@@ -98,7 +98,7 @@ def build_bundle(
     manifest_files: dict[str, dict[str, Any]] = {}
     for path in selected:
         relative = path.relative_to(root).as_posix()
-        release_path = "README.md" if relative == "docs/KAGGLE_FAST_CHINESE_SOURCE.md" else relative
+        release_path = "README.md" if relative == "docs/chinese/KAGGLE_FAST_CHINESE_SOURCE.md" else relative
         if release_path.startswith(("data/", "artifacts/", ".aws/")) or path.name in {"kaggle.json", ".env"}:
             raise BundleError(f"blocked path appeared in allowlist: {relative}")
         if path.suffix == ".ipynb":
@@ -126,7 +126,7 @@ def build_bundle(
         ) as archive:
             for path in selected:
                 relative = path.relative_to(root).as_posix()
-                release_path = "README.md" if relative == "docs/KAGGLE_FAST_CHINESE_SOURCE.md" else relative
+                release_path = "README.md" if relative == "docs/chinese/KAGGLE_FAST_CHINESE_SOURCE.md" else relative
                 _write_zip_entry(archive, release_path, path.read_bytes())
             _write_zip_entry(archive, "bundle-manifest.json", manifest_bytes)
         os.replace(temporary, output)
@@ -158,7 +158,7 @@ def create_release_staging(
     root = Path(repo_root).resolve()
     stage = Path(output_dir).resolve()
     stage.mkdir(parents=True, exist_ok=True)
-    readme_source = root / "docs" / "KAGGLE_FAST_CHINESE_SOURCE.md"
+    readme_source = root / "docs" / "chinese" / "KAGGLE_FAST_CHINESE_SOURCE.md"
     readme = stage / "README.md"
     shutil.copyfile(readme_source, readme)
     bundle_result = build_bundle(root, stage / "fast-chinese-source.zip", license_id=license_id)
