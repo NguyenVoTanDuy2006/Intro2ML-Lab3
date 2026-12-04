@@ -49,7 +49,7 @@ artifacts/chinese/
 !/data/raw/**/README.md
 !/data/raw/**/dataset-metadata.json
 !/data/newDataset/README.md
-!/data/newDataset/build_manifest.py
+!/data/newDataset/*.py
 !/data/newDataset/manifest.csv
 !/data/newDataset/metadata.json
 !/data/newDataset/sources/*/readme.txt

@@ -55,7 +55,7 @@ Cách đọc kết quả:
 │   └── HCTR/          # CASIA: notebook 01–06 dùng package src/lab3/chinese
 ├── src/lab3/chinese/  # Pipeline tiếng Trung: dữ liệu, GMM–HMM/PHMM, CNN, SEN, FAST, đánh giá
 ├── configs/chinese/   # Profile smoke, preflight, pilot, full
-├── scripts/           # Đóng gói source tiếng Trung cho Kaggle
+├── scripts/           # Đóng gói source tiếng Trung và dataset CVL cho Kaggle
 ├── data/              # Mô tả và manifest dataset (ảnh không commit)
 ├── output/            # Kết quả benchmark và checkpoint, xem output/README.md
 ├── docs/              # Kế hoạch, audit, đặc tả, xem docs/README.md
