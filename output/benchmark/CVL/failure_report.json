@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "cvl-benchmark-20261205T053651109892Z-ee05f1f6",
+  "mode": "benchmark",
+  "status": "incomplete",
+  "stage": "prediction_reconciliation",
+  "variant": "M4-local",
+  "sample_key": null,
+  "batch_sample_keys": [],
+  "completed_samples_for_current_model": 95494,
+  "error_type": "ValueError",
+  "error": "Reconciliation must produce exactly five overall and twenty group rows",
+  "traceback": "Traceback (most recent call last):\n  File \"/tmp/ipykernel_23/4023336565.py\", line 256, in run_benchmark\n    summary_rows, group_rows, counts = compute_accumulators_from_predictions(\n                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        prediction_partial, eligible, validated,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/tmp/ipykernel_23/3738903826.py\", line 289, in compute_accumulators_from_predictions\n    raise ValueError(\"Reconciliation must produce exactly five overall and twenty group rows\")\nValueError: Reconciliation must produce exactly five overall and twenty group rows\n"
+}
