@@ -1,6 +1,10 @@
 const vi = {
   appName: 'OCR chữ viết tay',
   heading: 'Nhận dạng chữ viết tay tiếng Anh',
+  englishInterface: 'Giao diện tiếng Anh',
+  darkMode: 'Chế độ tối',
+  lightThemeStatus: 'Sáng',
+  darkThemeStatus: 'Tối',
   intro: 'Tải ảnh đã cắt theo từng dòng, rồi rà soát bản chép trước khi xuất văn bản.',
   choose: 'Chọn ảnh',
   drop: 'hoặc kéo thả vào đây',
@@ -35,6 +39,47 @@ const vi = {
   unknown_error: 'Không thể nhận dạng ảnh.',
 };
 
-export function t(key: keyof typeof vi, values: Record<string, string | number> = {}): string {
-  return vi[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
-}
+export type MessageKey = keyof typeof vi;
+
+const en: Record<MessageKey, string> = {
+  appName: 'Handwriting OCR',
+  heading: 'Recognize English handwriting',
+  englishInterface: 'English interface',
+  darkMode: 'Dark mode',
+  lightThemeStatus: 'Light',
+  darkThemeStatus: 'Dark',
+  intro: 'Upload images cropped to one line each, then review the transcripts before exporting.',
+  choose: 'Choose images',
+  drop: 'or drag and drop them here',
+  uploadHint: 'JPG or PNG · Up to 10 images · 25 MB per image',
+  batchLimit: 'Each batch holds up to 10 images. Start a new batch to add more.',
+  transcript: 'Transcript',
+  progress: '{complete}/{total} images transcribed',
+  newBatch: 'Start a new batch',
+  resetConfirm: 'The current batch’s images and transcripts, including edits, will be deleted.',
+  cancel: 'Cancel',
+  copyAll: 'Copy all',
+  download: 'Download TXT',
+  noText: 'There is no text to copy or download yet.',
+  incompleteExport: 'The TXT file leaves a blank line for images that failed or are still being processed.',
+  completeExport: 'The TXT file uses the text shown here and keeps the original image order.',
+  copied: 'Text copied.',
+  copyFailed: 'Could not copy. You can select the text or download the TXT file.',
+  noPreview: 'No preview available',
+  preview: 'Preview of {name}',
+  copy: 'Copy',
+  queued: 'Waiting…',
+  processing: 'Transcribing…',
+  retry: 'Retry this image',
+  sessionOnly: 'Images and transcripts are kept only for this page session.',
+  network_error: 'Could not connect to the transcription service.',
+  image_too_large: 'The image exceeds the 25 MB limit.',
+  unsupported_format: 'Only JPG and PNG images are supported.',
+  invalid_image: 'Could not read the image.',
+  empty_transcript: 'No handwriting was recognized in the image.',
+  model_unavailable: 'The local transcription model is unavailable.',
+  inference_failed: 'Transcription failed. Try this image again.',
+  unknown_error: 'Could not transcribe the image.',
+};
+
+export const messages = { vi, en };

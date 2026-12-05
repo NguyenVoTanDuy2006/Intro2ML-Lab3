@@ -4,7 +4,7 @@
 
 Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions`. Xem [đặc tả](specs/002-english-note-transcription/spec.md) và [hợp đồng API](specs/002-english-note-transcription/contracts/openapi.yaml).
 
-Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
+Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối. Trình duyệt lưu hai tùy chọn này cho lần mở sau. Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
 
 ## Chạy trên máy
 

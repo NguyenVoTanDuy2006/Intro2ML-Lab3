@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { maxImageBytes, transcribe, TranscriptionError } from './api';
 import type { TranscriptionErrorCode } from './api';
-import { t } from './messages';
+import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
 
@@ -21,6 +21,7 @@ type Batch = {
 };
 
 export default function App() {
+  const { t } = usePreferences();
   const [items, setItems] = useState<ImageItem[]>([]);
   const [limitReached, setLimitReached] = useState(false);
   const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
@@ -119,9 +120,14 @@ export default function App() {
 
   return (
     <>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <p className="brand">{t('appName')}</p>
+          <PreferenceControls />
+        </div>
+      </header>
       <main className="main-content">
         <header className="page-heading">
-          <p className="brand">{t('appName')}</p>
           <h1>{t('heading')}</h1>
           <p className="muted">{t('intro')}</p>
         </header>
@@ -135,7 +141,7 @@ export default function App() {
               addFiles(Array.from(event.target.files ?? []));
               event.target.value = '';
             }} />
-          <span className="primary">{t('choose')}</span>
+          <span className="primary"><LocalizedText message="choose" /></span>
           <strong>{t('drop')}</strong>
           <span className="muted" id="upload-hint">{t('uploadHint')}</span>
         </label>
@@ -150,14 +156,14 @@ export default function App() {
               </div>
               <div className="row">
                 <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
-                  {t('newBatch')}
+                  <LocalizedText message="newBatch" />
                 </button>
                 <button className="secondary" disabled={!completed.length}
                   onClick={() => void copy(completed.map((item) => item.text).join('\n'))}>
-                  {t('copyAll')}
+                  <LocalizedText message="copyAll" />
                 </button>
                 <button className="primary" disabled={!completed.length} onClick={download}>
-                  {t('download')}
+                  <LocalizedText message="download" />
                 </button>
               </div>
             </div>
@@ -181,7 +187,7 @@ export default function App() {
                             <input id={'transcript-' + item.id} lang="en" value={item.text}
                               onChange={(event) => updateItem(item.id, { text: event.target.value })} />
                             <button className="secondary" onClick={() => void copy(item.text)}>
-                              {t('copy')}
+                              <LocalizedText message="copy" />
                             </button>
                           </>
                         ) : (
@@ -194,7 +200,7 @@ export default function App() {
                             if (!batch.current) return;
                             updateItem(item.id, { status: 'queued', error: undefined });
                             enqueue(item, batch.current);
-                          }}>{t('retry')}</button>
+                          }}><LocalizedText message="retry" /></button>
                         )}
                       </div>
                     </div>
@@ -211,12 +217,12 @@ export default function App() {
         <p id="reset-description">{t('resetConfirm')}</p>
         <div className="row dialog-actions">
           <button className="secondary" autoFocus onClick={() => resetDialog.current?.close()}>
-            {t('cancel')}
+            <LocalizedText message="cancel" />
           </button>
           <button className="primary danger-button" onClick={() => {
             resetDialog.current?.close();
             reset();
-          }}>{t('newBatch')}</button>
+          }}><LocalizedText message="newBatch" /></button>
         </div>
       </dialog>
     </>
@@ -224,6 +230,7 @@ export default function App() {
 }
 
 function Preview({ url, name }: { url: string; name: string }) {
+  const { t } = usePreferences();
   const [failed, setFailed] = useState(false);
   return failed ? <span className="muted">{t('noPreview')}</span>
     : <img src={url} alt={t('preview', { name })} onError={() => setFailed(true)} />;
