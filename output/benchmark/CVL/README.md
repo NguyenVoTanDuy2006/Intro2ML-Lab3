@@ -1,18 +1,34 @@
-# Kết quả benchmark CVL
+# Benchmark CVL 1.1
 
-Phiên Kaggle `cvl-benchmark-20261205T053651109892Z-ee05f1f6` đánh giá 5 checkpoint huấn luyện trên IAM (dataset checkpoint v13) trên 95.494 ảnh CVL tiếng Anh mỗi model. Tập đánh giá gồm 10.980 ảnh dòng và 84.514 ảnh từ. Phần Faust tiếng Đức đã được loại.
+CVL 1.1 là bộ dữ liệu chữ viết tay của 310 người tham gia. Người viết chép các đoạn văn mẫu. **Phạm vi báo cáo Lab 3 chỉ gồm ảnh dòng tiếng Anh (`line`)**, dùng để đánh giá các checkpoint đã huấn luyện trên IAM khi áp dụng sang CVL.
+
+| Thống kê tập dòng dùng để báo cáo | Số lượng |
+|---|---:|
+| Ảnh dòng tiếng Anh đủ điều kiện | 10.980 |
+| Ảnh từ split CVL `train` | 1.396 |
+| Ảnh từ split CVL `test` | 9.584 |
+| Ký tự tham chiếu | 470.842 |
+| Từ tham chiếu | 84.514 |
+| Dự đoán trên 5 model | 54.900 |
+
+Hai split gốc của CVL đều được dùng để đánh giá. Các checkpoint lấy từ bộ IAM v13 và không được huấn luyện trên các ảnh CVL trong phiên này. Phần *Faust* tiếng Đức được loại. Ảnh được chuyển sang thang xám, thu nhỏ nếu vượt khung và padding về khung rộng 1.751 × cao 124 px.
+
+## Kết quả trên ảnh dòng
 
 | Model | CER (%) | WER (%) |
 |---|---:|---:|
-| M1 | 22,72 | 61,51 |
-| M2 | 30,20 | 71,30 |
-| M3 | 41,45 | 100,30 |
-| M4-global | 38,47 | 95,47 |
-| M4-local | 34,98 | 86,95 |
+| M1 | 18,43 | 55,19 |
+| M2 | 17,52 | 51,92 |
+| M3 | **17,29** | 51,53 |
+| M4-global | 17,37 | 51,79 |
+| M4-local | 17,39 | **51,49** |
 
-Phiên Kaggle đã ghi đủ 477.470 dự đoán nhưng đánh dấu `incomplete` vì bước tổng hợp yêu cầu 20 dòng theo nhóm, trong khi 5 model × 2 nhóm CVL chỉ tạo 10 dòng. Hai bảng dưới đây được khôi phục trên CPU từ dự đoán gốc, không chạy lại inference.
+Dùng [summary_line.csv](summary_line.csv) để trích kết quả báo cáo. Mỗi model được tính trên cùng 10.980 ảnh dòng.
 
-- [summary.csv](summary.csv) chứa 5 dòng tổng thể.
-- [summary_by_group.csv](summary_by_group.csv) chứa 10 dòng theo nhóm `line` và `word`.
-- `predictions.csv.partial.gz`, `coverage.csv.gz` và `eligible_samples.csv.gz` chứa dữ liệu CSV nén. SHA-256 sau giải nén khớp [manifest gốc](run_manifest.json).
-- [failure_report.json](failure_report.json) lưu lỗi của phiên Kaggle. Báo cáo preflight, coverage và chính sách văn bản tham chiếu cũng được lưu cùng thư mục.
+## Lưu vết phiên Kaggle
+
+Phiên `cvl-benchmark-20261205T053651109892Z-ee05f1f6` đã chạy trên cả 10.980 ảnh dòng và 84.514 ảnh từ mỗi model, ghi đủ 477.470 dự đoán. Kaggle đánh dấu phiên `incomplete` vì bước tổng hợp yêu cầu 20 dòng theo nhóm, trong khi 5 model × 2 nhóm chỉ tạo 10 dòng. Các bảng được khôi phục trên CPU từ dự đoán gốc.
+
+- [summary.csv](summary.csv) gộp cả ảnh dòng và ảnh từ. [summary_by_group.csv](summary_by_group.csv) lưu cả hai nhóm để đối chiếu.
+- `predictions.csv.partial.gz`, `coverage.csv.gz` và `eligible_samples.csv.gz` giữ dữ liệu của cả phiên. SHA-256 sau giải nén khớp [manifest gốc](run_manifest.json).
+- [coverage_report.json](coverage_report.json) ghi số lượng mẫu theo nhóm. [failure_report.json](failure_report.json) ghi lỗi của phiên Kaggle.
