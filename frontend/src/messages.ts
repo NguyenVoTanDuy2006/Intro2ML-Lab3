@@ -9,6 +9,8 @@ const vi = {
   transcript: 'Bản chép',
   progress: '{complete}/{total} ảnh đã nhận dạng',
   newBatch: 'Bắt đầu nhóm mới',
+  resetConfirm: 'Ảnh và bản chép của nhóm hiện tại sẽ bị xóa, kể cả các chỉnh sửa.',
+  cancel: 'Hủy',
   copyAll: 'Sao chép tất cả',
   download: 'Tải TXT',
   noText: 'Chưa có văn bản để sao chép hoặc tải.',

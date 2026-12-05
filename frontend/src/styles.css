@@ -116,6 +116,20 @@ h2 { margin: 0; font-size: 23px; }
 }
 footer { margin-top: 24px; }
 
+.confirm-card {
+  width: min(460px, calc(100% - 32px));
+  padding: 24px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.confirm-card::backdrop { background: rgb(15 23 42 / 65%); }
+.confirm-card p { line-height: 1.6; }
+.dialog-actions { justify-content: flex-end; }
+.danger-button { background: var(--danger); }
+.danger-button:hover:not(:disabled) { background: var(--danger-hover); }
+
 @media (max-width: 680px) {
   .main-content { padding-block: 24px; }
   .workspace-grid { grid-template-columns: minmax(0, 1fr); }

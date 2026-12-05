@@ -26,6 +26,7 @@ export default function App() {
   const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
   const batch = useRef<Batch | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const resetDialog = useRef<HTMLDialogElement>(null);
 
   function clearBatch() {
     const previous = batch.current;
@@ -40,6 +41,7 @@ export default function App() {
       setItems([]);
       setLimitReached(false);
       setFeedback(undefined);
+      resetDialog.current?.close();
     }
     window.addEventListener('pagehide', onPageHide);
     return () => {
@@ -147,7 +149,7 @@ export default function App() {
                 <p className="muted">{t('progress', { complete: completed.length, total: items.length })}</p>
               </div>
               <div className="row">
-                <button className="quiet" onClick={reset}>
+                <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
                   {t('newBatch')}
                 </button>
                 <button className="secondary" disabled={!completed.length}
@@ -204,6 +206,19 @@ export default function App() {
         )}
         <footer className="muted">{t('sessionOnly')}</footer>
       </main>
+      <dialog ref={resetDialog} className="confirm-card" aria-labelledby="reset-title" aria-describedby="reset-description">
+        <h2 id="reset-title">{t('newBatch')}</h2>
+        <p id="reset-description">{t('resetConfirm')}</p>
+        <div className="row dialog-actions">
+          <button className="secondary" autoFocus onClick={() => resetDialog.current?.close()}>
+            {t('cancel')}
+          </button>
+          <button className="primary danger-button" onClick={() => {
+            resetDialog.current?.close();
+            reset();
+          }}>{t('newBatch')}</button>
+        </div>
+      </dialog>
     </>
   );
 }
