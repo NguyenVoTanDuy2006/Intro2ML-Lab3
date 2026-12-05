@@ -187,6 +187,13 @@ export default function App() {
                             {t(item.status === 'error' ? item.error ?? 'unknown_error' : item.status)}
                           </p>
                         )}
+                        {item.status === 'error' && (
+                          <button className="secondary" onClick={() => {
+                            if (!batch.current) return;
+                            updateItem(item.id, { status: 'queued', error: undefined });
+                            enqueue(item, batch.current);
+                          }}>{t('retry')}</button>
+                        )}
                       </div>
                     </div>
                   </article>

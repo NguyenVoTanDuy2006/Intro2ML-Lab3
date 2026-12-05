@@ -21,6 +21,7 @@ const vi = {
   copy: 'Sao chép',
   queued: 'Đang chờ xử lý…',
   processing: 'Đang nhận dạng…',
+  retry: 'Thử lại ảnh này',
   sessionOnly: 'Ảnh và bản chép chỉ được giữ trong phiên trang này.',
   network_error: 'Không kết nối được với dịch vụ nhận dạng.',
   image_too_large: 'Ảnh vượt quá giới hạn 25 MB.',
