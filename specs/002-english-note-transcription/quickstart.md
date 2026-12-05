@@ -2,17 +2,18 @@
 
 ## Prerequisites
 
-- Python 3.12 or newer and uv.
-- The implementation must add the planned FastAPI, Uvicorn, multipart, image-decoding, and test dependencies to the project environment.
-- A runnable local HTR source tree and approved checkpoint are required for successful recognition. They are not present in the current checkout. Do not configure a third-party OCR key or endpoint.
+- Python 3.12 or newer, uv and Node.js.
+- For successful recognition, use a local `best.pt` from a train-mode OCR run of `notebook/train-ocr.ipynb`. The checkout does not include trained weights.
 
 ## Start the local application
 
 From the repository root in PowerShell:
 
-    uv sync
-    $env:LAB3_HTR_CHECKPOINT = 'D:\models\approved-local-htr-checkpoint.pth'
-    uv run uvicorn lab3.app:app --host 127.0.0.1 --port 8000
+    uv sync --extra ocr
+    npm.cmd --prefix frontend ci
+    npm.cmd --prefix frontend run build
+    $env:LAB3_HTR_CHECKPOINT = 'D:\models\best.pt'
+    uv run --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8000
 
 Open `http://127.0.0.1:8000`. If the local checkpoint is absent or cannot load, uploads should show a per-image model-unavailable error; the UI itself should remain available.
 
@@ -28,10 +29,11 @@ Open `http://127.0.0.1:8000`. If the local checkpoint is absent or cannot load, 
 8. Leave the page or refresh while results exist. Confirm the restored page is empty and no image/transcript can be recovered.
 9. Verify the service makes no recognition request to a third-party host and writes no image or transcript to durable storage or logs.
 
-## Automated checks to add during implementation
+## Automated checks
 
-- Run `uv run pytest` for image-size/format validation, per-image API responses, structured error mapping, item isolation, and no-persistence behavior.
-- Run a separately marked local-model smoke test only when `LAB3_HTR_CHECKPOINT` points to an approved checkpoint. Record model source, checkpoint identity, device, and sample image; do not treat a fake transcriber test as OCR validation.
+- Run `uv run pytest` for image-size and format validation, OCR response handling with a fake transcriber, and isolation between requests.
+- Run `npm.cmd --prefix frontend run typecheck` and `npm.cmd --prefix frontend run build` to check the frontend.
+- To validate real OCR, repeat the browser scenarios with a trained local checkpoint and record the checkpoint, device and sample image.
 
 ## Expected result
 
