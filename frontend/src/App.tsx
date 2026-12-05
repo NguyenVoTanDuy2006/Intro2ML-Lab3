@@ -23,6 +23,7 @@ type Batch = {
 export default function App() {
   const [items, setItems] = useState<ImageItem[]>([]);
   const [limitReached, setLimitReached] = useState(false);
+  const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
   const batch = useRef<Batch | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -38,6 +39,7 @@ export default function App() {
       clearBatch();
       setItems([]);
       setLimitReached(false);
+      setFeedback(undefined);
     }
     window.addEventListener('pagehide', onPageHide);
     return () => {
@@ -87,7 +89,28 @@ export default function App() {
     clearBatch();
     setItems([]);
     setLimitReached(false);
+    setFeedback(undefined);
     input.current?.focus();
+  }
+
+  async function copy(text: string) {
+    const activeBatch = batch.current;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (batch.current === activeBatch) setFeedback('copied');
+    } catch {
+      if (batch.current === activeBatch) setFeedback('copyFailed');
+    }
+  }
+
+  function download() {
+    const lines = items.map((item) => item.status === 'complete' ? item.text : '');
+    const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ban-chep-lab3.txt';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   const completed = items.filter((item) => item.status === 'complete');
@@ -127,8 +150,18 @@ export default function App() {
                 <button className="quiet" onClick={reset}>
                   {t('newBatch')}
                 </button>
+                <button className="secondary" disabled={!completed.length}
+                  onClick={() => void copy(completed.map((item) => item.text).join('\n'))}>
+                  {t('copyAll')}
+                </button>
+                <button className="primary" disabled={!completed.length} onClick={download}>
+                  {t('download')}
+                </button>
               </div>
             </div>
+            <p className="muted">{t(!completed.length ? 'noText'
+              : completed.length < items.length ? 'incompleteExport' : 'completeExport')}</p>
+            <p className="feedback" role="status">{feedback && t(feedback)}</p>
             <ol className="transcriptions">
               {items.map((item) => (
                 <li key={item.id}>
@@ -141,7 +174,14 @@ export default function App() {
                       </div>
                       <div className="result-panel">
                         {item.status === 'complete' ? (
-                          <p lang="en">{item.text}</p>
+                          <>
+                            <label htmlFor={'transcript-' + item.id}>{t('transcript')}</label>
+                            <input id={'transcript-' + item.id} lang="en" value={item.text}
+                              onChange={(event) => updateItem(item.id, { text: event.target.value })} />
+                            <button className="secondary" onClick={() => void copy(item.text)}>
+                              {t('copy')}
+                            </button>
+                          </>
                         ) : (
                           <p className={item.status === 'error' ? 'alert' : 'muted'} role="status">
                             {t(item.status === 'error' ? item.error ?? 'unknown_error' : item.status)}
