@@ -1,0 +1,6 @@
+{
+  "id": "cvl-plain-text-v1",
+  "transcription": "Use the CVL plain_text manifest value verbatim; preserve case, punctuation and diacritics.",
+  "language_filter": "Exclude source text code 6 (Faust) as identified by CVL source sample IDs.",
+  "sha256": "8c4adde977aa7584248bfeb6482753c55077904f52658961cf6829d032011624"
+}
