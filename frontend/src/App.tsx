@@ -4,6 +4,19 @@ import type { TranscriptionErrorCode } from './api';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
+const demoLines = [
+  'The quick brown fox jumps over the lazy dog.',
+  'Pack my box with five dozen liquor jugs.',
+  'A quiet morning is a good time to write.',
+  'Every notebook tells a different story.',
+  'The train arrived just before sunset.',
+  'Please leave the window open.',
+  'I wrote a letter to an old friend.',
+  'The last page is still blank.',
+  'A small bird landed on the fence.',
+  'We will meet again on Monday.',
+];
+
 type ImageItem = {
   id: number;
   file: File;
@@ -20,7 +33,7 @@ type Batch = {
   queue: Promise<void>;
 };
 
-type CopyTarget = 'all' | `transcript-${number}`;
+type CopyTarget = 'all' | `transcript-${number}` | `sample-${number}`;
 
 export default function App() {
   const { t } = usePreferences();
@@ -28,6 +41,7 @@ export default function App() {
   const [submitted, setSubmitted] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
   const [previewItem, setPreviewItem] = useState<ImageItem | null>(null);
+  const [samples, setSamples] = useState<Record<number, string>>({});
   const [omittedCount, setOmittedCount] = useState(0);
   const [feedback, setFeedback] = useState<{ target: CopyTarget; result: 'copied' | 'copyFailed' }>();
   const batch = useRef<Batch | null>(null);
@@ -51,6 +65,7 @@ export default function App() {
       setSubmitted(false);
       setPageIndex(0);
       setPreviewItem(null);
+      setSamples({});
       setOmittedCount(0);
       setFeedback(undefined);
       resetDialog.current?.close();
@@ -88,6 +103,11 @@ export default function App() {
         if (signal.aborted) return;
         const code = error instanceof TranscriptionError ? error.code
           : error instanceof TypeError ? 'network_error' : 'unknown_error';
+        if (code === 'model_unavailable') {
+          setSamples((current) => current[item.id] !== undefined ? current : {
+            ...current, [item.id]: demoLines[(item.id - 1) % demoLines.length],
+          });
+        }
         updateItem(item.id, { status: 'error', error: code });
       }
     });
@@ -137,6 +157,7 @@ export default function App() {
     setSubmitted(false);
     setPageIndex(0);
     setPreviewItem(null);
+    setSamples({});
     setOmittedCount(0);
     setFeedback(undefined);
   }
@@ -152,11 +173,16 @@ export default function App() {
   }
 
   const completedCount = items.filter((item) => item.status === 'complete').length;
+  const sampleCount = Object.keys(samples).length;
+  const useDemoCopy = completedCount === 0 && sampleCount > 0;
+  const copyPageCount = useDemoCopy ? sampleCount : completedCount;
   const copiedTarget = feedback?.result === 'copied' ? feedback.target : undefined;
   const currentItem = items[pageIndex];
+  const currentSample = currentItem && samples[currentItem.id];
 
   function copyAll() {
     const lines = items.map((item) => {
+      if (useDemoCopy) return samples[item.id] ?? '';
       return item.status === 'complete' ? item.text : '';
     });
     void copy(lines.join('\n'), 'all');
@@ -240,13 +266,14 @@ export default function App() {
                 <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
                   <LocalizedText message="newBatch" />
                 </button>
-                <button className="primary copy-all" disabled={!completedCount} onClick={copyAll}>
+                <button className="primary copy-all" disabled={!copyPageCount} onClick={copyAll}>
                   <LocalizedText message={copiedTarget === 'all' ? 'copiedButton' : 'copyAll'} />
                 </button>
               </div>
             </div>
-            {!completedCount && <p className="muted"><LocalizedText message="noText" /></p>}
-            {completedCount > 0 && completedCount < items.length
+            {useDemoCopy ? <p className="notice"><LocalizedText message="demoCopyAll" /></p>
+              : !completedCount && <p className="muted"><LocalizedText message="noText" /></p>}
+            {copyPageCount > 0 && copyPageCount < items.length
               && <p className="muted"><LocalizedText message="emptyCopyPages" /></p>}
             <p className={feedback?.result === 'copyFailed' ? 'feedback' : 'sr-only'} role="status">
               {feedback && <LocalizedText message={feedback.result} />}
@@ -297,6 +324,23 @@ export default function App() {
                           updateItem(currentItem.id, { status: 'queued', error: undefined });
                           enqueue(currentItem, batch.current);
                         }}><LocalizedText message="retry" /></button>
+                      )}
+                      {currentItem.status !== 'complete' && currentSample !== undefined && (
+                        <div className="sample-editor">
+                          <div className="text-box">
+                            <div className="text-box-toolbar">
+                              <label htmlFor="sample-text"><LocalizedText message="sampleText" /></label>
+                              <CopyButton copied={copiedTarget === `sample-${currentItem.id}`}
+                                onClick={() => void copy(currentSample, `sample-${currentItem.id}`)} />
+                            </div>
+                            <input id="sample-text" lang="en" aria-describedby="sample-help" value={currentSample}
+                              onChange={(event) => {
+                                const text = event.currentTarget.value;
+                                setSamples((current) => ({ ...current, [currentItem.id]: text }));
+                              }} />
+                          </div>
+                          <p id="sample-help" className="muted"><LocalizedText message="sampleHelp" /></p>
+                        </div>
                       )}
                     </div>
                   </div>

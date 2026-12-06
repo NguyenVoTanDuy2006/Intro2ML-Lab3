@@ -8,7 +8,7 @@ Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao d
 
 Chọn ảnh và bấm vào ảnh trong panel để xem lớn. Dùng nút **×** trên từng ảnh để bỏ ảnh đó trước khi nhấn **Hoàn tất**. Nếu chọn vượt giới hạn 10 ảnh, app báo số ảnh bị bỏ qua. Mỗi trang OCR hiển thị một ảnh và bản chép hoặc trạng thái của ảnh đó.
 
-Nút **Sao chép** nằm trong ô văn bản. **Sao chép toàn bộ** giữ thứ tự ảnh, mỗi trang một dòng, và để trống dòng chưa có nội dung. Các nút hiển thị **Đã sao chép** sau khi lưu thành công vào clipboard.
+Nút **Sao chép** nằm trong ô văn bản. **Sao chép toàn bộ** giữ thứ tự ảnh, mỗi trang một dòng, và để trống dòng chưa có nội dung. Khi chưa có mô hình khả dụng, các trang gặp lỗi thiếu mô hình có văn bản mẫu có thể sửa. Nếu chưa có bản chép OCR nào, nút **Sao chép toàn bộ** dùng các đoạn mẫu để demo. Các nút hiển thị **Đã sao chép** sau khi lưu thành công vào clipboard.
 
 ## Chạy trên máy
 

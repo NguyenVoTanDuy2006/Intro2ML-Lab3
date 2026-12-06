@@ -242,8 +242,9 @@ h2 { margin: 0; font-size: 23px; }
 .result-heading, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .result-heading { justify-content: space-between; }
 .result-heading p { margin: 4px 0; }
-.upload-warning, .alert { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+.upload-warning, .notice, .alert { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
 .upload-warning { background: var(--warning-bg); color: var(--warning-text); }
+.notice { background: var(--accent); color: var(--accent-text); }
 .alert { background: var(--error-bg); color: var(--error-text); }
 .feedback { color: var(--brand); font-size: 14px; }
 .copy-all { min-inline-size: 146px; }
@@ -332,6 +333,8 @@ h2 { margin: 0; font-size: 23px; }
   color: inherit;
 }
 .text-box input:focus-visible { outline-offset: -3px; }
+.sample-editor { width: 100%; margin-top: 8px; }
+.sample-editor p { margin: 8px 0 0; }
 footer { margin-top: 24px; }
 
 .confirm-card {
