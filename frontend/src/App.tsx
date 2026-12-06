@@ -20,13 +20,16 @@ type Batch = {
   queue: Promise<void>;
 };
 
+type CopyTarget = 'all' | `transcript-${number}`;
+
 export default function App() {
   const { t } = usePreferences();
   const [items, setItems] = useState<ImageItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
   const [previewItem, setPreviewItem] = useState<ImageItem | null>(null);
   const [omittedCount, setOmittedCount] = useState(0);
-  const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
+  const [feedback, setFeedback] = useState<{ target: CopyTarget; result: 'copied' | 'copyFailed' }>();
   const batch = useRef<Batch | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
@@ -46,6 +49,7 @@ export default function App() {
       clearBatch();
       setItems([]);
       setSubmitted(false);
+      setPageIndex(0);
       setPreviewItem(null);
       setOmittedCount(0);
       setFeedback(undefined);
@@ -61,6 +65,12 @@ export default function App() {
   useEffect(() => {
     stepHeading.current?.focus();
   }, [submitted]);
+
+  useEffect(() => {
+    if (feedback?.result !== 'copied') return;
+    const timer = window.setTimeout(() => setFeedback(undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
 
   function updateItem(id: number, patch: Partial<ImageItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
@@ -125,32 +135,32 @@ export default function App() {
     clearBatch();
     setItems([]);
     setSubmitted(false);
+    setPageIndex(0);
     setPreviewItem(null);
     setOmittedCount(0);
     setFeedback(undefined);
   }
 
-  async function copy(text: string) {
+  async function copy(text: string, target: CopyTarget) {
     const activeBatch = batch.current;
     try {
       await navigator.clipboard.writeText(text);
-      if (batch.current === activeBatch) setFeedback('copied');
+      if (batch.current === activeBatch) setFeedback({ target, result: 'copied' });
     } catch {
-      if (batch.current === activeBatch) setFeedback('copyFailed');
+      if (batch.current === activeBatch) setFeedback({ target, result: 'copyFailed' });
     }
   }
 
-  function download() {
-    const lines = items.map((item) => item.status === 'complete' ? item.text : '');
-    const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'ban-chep-lab3.txt';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  const completedCount = items.filter((item) => item.status === 'complete').length;
+  const copiedTarget = feedback?.result === 'copied' ? feedback.target : undefined;
+  const currentItem = items[pageIndex];
 
-  const completed = items.filter((item) => item.status === 'complete');
+  function copyAll() {
+    const lines = items.map((item) => {
+      return item.status === 'complete' ? item.text : '';
+    });
+    void copy(lines.join('\n'), 'all');
+  }
 
   return (
     <>
@@ -223,66 +233,76 @@ export default function App() {
               <div>
                 <h2 id="results-title"><LocalizedText message="transcript" /></h2>
                 <p className="muted">
-                  <LocalizedText message="progress" values={{ complete: completed.length, total: items.length }} />
+                  <LocalizedText message="progress" values={{ complete: completedCount, total: items.length }} />
                 </p>
               </div>
               <div className="row">
                 <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
                   <LocalizedText message="newBatch" />
                 </button>
-                <button className="secondary" disabled={!completed.length}
-                  onClick={() => void copy(completed.map((item) => item.text).join('\n'))}>
-                  <LocalizedText message="copyAll" />
-                </button>
-                <button className="primary" disabled={!completed.length} onClick={download}>
-                  <LocalizedText message="download" />
+                <button className="primary copy-all" disabled={!completedCount} onClick={copyAll}>
+                  <LocalizedText message={copiedTarget === 'all' ? 'copiedButton' : 'copyAll'} />
                 </button>
               </div>
             </div>
-            <p className="muted">
-              <LocalizedText message={!completed.length ? 'noText'
-                : completed.length < items.length ? 'incompleteExport' : 'completeExport'} />
+            {!completedCount && <p className="muted"><LocalizedText message="noText" /></p>}
+            {completedCount > 0 && completedCount < items.length
+              && <p className="muted"><LocalizedText message="emptyCopyPages" /></p>}
+            <p className={feedback?.result === 'copyFailed' ? 'feedback' : 'sr-only'} role="status">
+              {feedback && <LocalizedText message={feedback.result} />}
             </p>
-            <p className="feedback" role="status">{feedback && <LocalizedText message={feedback} />}</p>
-            <ol className="transcriptions">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <article className="transcription">
-                    <h3>{item.file.name}</h3>
-                    <div className="workspace-grid">
-                      <div className="source-panel">
-                        {item.preview ? <Preview key={item.preview} url={item.preview} name={item.file.name}
-                          onOpen={() => setPreviewItem(item)} />
-                          : <span className="muted"><LocalizedText message="noPreview" /></span>}
-                      </div>
-                      <div className="result-panel">
-                        {item.status === 'complete' ? (
-                          <>
-                            <label htmlFor={'transcript-' + item.id}><LocalizedText message="transcript" /></label>
-                            <input id={'transcript-' + item.id} lang="en" value={item.text}
-                              onChange={(event) => updateItem(item.id, { text: event.target.value })} />
-                            <button className="secondary" onClick={() => void copy(item.text)}>
-                              <LocalizedText message="copy" />
-                            </button>
-                          </>
-                        ) : (
-                          <p className={item.status === 'error' ? 'alert' : 'muted'} role="status">
-                            <LocalizedText message={item.status === 'error' ? item.error ?? 'unknown_error' : item.status} />
-                          </p>
-                        )}
-                        {item.status === 'error' && (
-                          <button className="secondary" onClick={() => {
-                            if (!batch.current) return;
-                            updateItem(item.id, { status: 'queued', error: undefined });
-                            enqueue(item, batch.current);
-                          }}><LocalizedText message="retry" /></button>
-                        )}
-                      </div>
+            {currentItem && (
+              <>
+                <nav className="row ocr-pagination" aria-label={t('ocrPages')}>
+                  <button className="secondary" disabled={pageIndex === 0}
+                    onClick={() => setPageIndex((index) => Math.max(index - 1, 0))}>
+                    <LocalizedText message="previousImage" />
+                  </button>
+                  <span role="status">
+                    <LocalizedText message="imagePage" values={{ current: pageIndex + 1, total: items.length }} />
+                  </span>
+                  <button className="secondary" disabled={pageIndex === items.length - 1}
+                    onClick={() => setPageIndex((index) => Math.min(index + 1, items.length - 1))}>
+                    <LocalizedText message="nextImage" />
+                  </button>
+                </nav>
+                <article className="transcription ocr-page" key={currentItem.id}>
+                  <h3>{currentItem.file.name}</h3>
+                  <div className="workspace-grid">
+                    <div className="source-panel">
+                      {currentItem.preview ? <Preview url={currentItem.preview} name={currentItem.file.name}
+                        onOpen={() => setPreviewItem(currentItem)} />
+                        : <span className="muted"><LocalizedText message="noPreview" /></span>}
                     </div>
-                  </article>
-                </li>
-              ))}
-            </ol>
+                    <div className="result-panel">
+                      {currentItem.status === 'complete' ? (
+                        <div className="text-box">
+                          <div className="text-box-toolbar">
+                            <label htmlFor="ocr-transcript"><LocalizedText message="transcript" /></label>
+                            <CopyButton copied={copiedTarget === `transcript-${currentItem.id}`}
+                              onClick={() => void copy(currentItem.text, `transcript-${currentItem.id}`)} />
+                          </div>
+                          <input id="ocr-transcript" lang="en" value={currentItem.text}
+                            onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
+                        </div>
+                      ) : (
+                        <p className={currentItem.status === 'error' ? 'alert' : 'muted'} role="status">
+                          <LocalizedText message={currentItem.status === 'error'
+                            ? currentItem.error ?? 'unknown_error' : currentItem.status} />
+                        </p>
+                      )}
+                      {currentItem.status === 'error' && (
+                        <button className="secondary" onClick={() => {
+                          if (!batch.current) return;
+                          updateItem(currentItem.id, { status: 'queued', error: undefined });
+                          enqueue(currentItem, batch.current);
+                        }}><LocalizedText message="retry" /></button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              </>
+            )}
           </section>
         )}
         <footer className="muted"><LocalizedText message="sessionOnly" /></footer>
@@ -303,6 +323,13 @@ export default function App() {
       {previewItem && <ImageDialog item={previewItem} onClose={() => setPreviewItem(null)} />}
     </>
   );
+}
+
+function CopyButton({ copied, onClick }: { copied: boolean; onClick: () => void }) {
+  return <button type="button" className="quiet text-copy" onClick={onClick}>
+    <span className="copy-icon" aria-hidden="true" />
+    <LocalizedText message={copied ? 'copiedButton' : 'copy'} />
+  </button>;
 }
 
 function Preview({ url, name, onOpen }: { url: string; name: string; onOpen: () => void }) {

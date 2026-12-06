@@ -246,9 +246,9 @@ h2 { margin: 0; font-size: 23px; }
 .upload-warning { background: var(--warning-bg); color: var(--warning-text); }
 .alert { background: var(--error-bg); color: var(--error-text); }
 .feedback { color: var(--brand); font-size: 14px; }
-.feedback:empty { margin: 0; }
-.transcriptions { display: grid; gap: 12px; padding-left: 28px; }
-.transcriptions li::marker { color: var(--muted); font-weight: 650; }
+.copy-all { min-inline-size: 146px; }
+.ocr-pagination { margin-block: 16px 12px; }
+.ocr-pagination [role="status"] { text-align: center; }
 .transcription {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -278,18 +278,60 @@ h2 { margin: 0; font-size: 23px; }
   background: transparent;
   cursor: zoom-in;
 }
+.ocr-page .source-panel { min-height: 150px; }
+.ocr-page .source-panel img { max-height: 300px; }
 .result-panel { display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0; }
 .result-panel p { margin: 0; }
-.result-panel label { font-weight: 650; font-size: 14px; }
-.result-panel input {
+.text-box {
   width: 100%;
-  min-width: 0;
-  padding: 9px 12px;
-  border-radius: 7px;
-  border: 1px solid var(--control-border);
   background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+}
+.text-box-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.text-box-toolbar label { font-weight: 650; font-size: 14px; }
+.text-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 116px;
+  justify-content: center;
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.copy-icon {
+  position: relative;
+  width: 17px;
+  height: 17px;
+}
+.copy-icon::before, .copy-icon::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.copy-icon::before { inset: 0 auto auto 0; }
+.copy-icon::after { inset: auto 0 0 auto; background: var(--surface); }
+.text-box input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0 0 7px 7px;
+  background: transparent;
   color: inherit;
 }
+.text-box input:focus-visible { outline-offset: -3px; }
 footer { margin-top: 24px; }
 
 .confirm-card {
@@ -337,5 +379,4 @@ footer { margin-top: 24px; }
 @media (max-width: 680px) {
   .main-content { padding-block: 24px; }
   .workspace-grid { grid-template-columns: minmax(0, 1fr); }
-  .transcriptions { padding-left: 21px; }
 }
