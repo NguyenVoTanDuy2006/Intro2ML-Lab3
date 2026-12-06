@@ -1,4 +1,4 @@
-"""Inference architecture and preprocessing from notebook/train-ocr.ipynb."""
+"""CPU inference for checkpoints exported by the IAM training notebooks."""
 
 from pathlib import Path
 
@@ -11,6 +11,8 @@ from torch.nn import functional as F
 
 ALPHABET = "_!#&" + chr(92) + "()*+,-.'" + chr(34) + "/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz "
 IMAGE_SIZE = (124, 1751)
+SEN_ARCHITECTURE = "iam_hetr_4conv_16_32_64_128_v2"
+StyleBiases = tuple[torch.Tensor, torch.Tensor, torch.Tensor]
 
 class SELayer(nn.Module):
 
@@ -31,10 +33,14 @@ def simam(x):
 
 class OCRModel(nn.Module):
 
-    def __init__(self, classes=81, use_ham=True, use_visual_context=True):
+    def __init__(
+        self, classes: int = 81, use_ham: bool = True, use_visual_context: bool = True,
+        *, context_first: bool = False,
+    ) -> None:
         super().__init__()
         self.use_ham = use_ham
         self.use_visual_context = use_visual_context
+        self.context_first = context_first
         self.b0_c1 = nn.Conv2d(1, 32, 3, 1, 1)
         self.b0_b1 = nn.BatchNorm2d(32)
         self.b0_p = nn.MaxPool2d(3, 2)
@@ -87,14 +93,23 @@ class OCRModel(nn.Module):
     def att(self, x):
         return simam(x) if self.use_ham else x
 
-    def forward(self, x):
-        o = self.att(F.relu(self.b0_b1(self.b0_c1(x))))
+    def forward(self, x: torch.Tensor, style_biases: StyleBiases | None = None) -> torch.Tensor:
+        o = self.b0_c1(x)
+        if style_biases is not None:
+            o = o + style_biases[0]
+        o = self.att(F.relu(self.b0_b1(o)))
         if self.use_ham:
             o = self.b0_se(o)
         o = self.b0_p(o)
         ident = o
-        r = self.att(F.relu(self.b1_b1(self.b1_c1(o))))
-        r = self.b1_b2(self.b1_c2(r))
+        r = self.b1_c1(o)
+        if style_biases is not None:
+            r = r + style_biases[1]
+        r = self.att(F.relu(self.b1_b1(r)))
+        r = self.b1_c2(r)
+        if style_biases is not None:
+            r = r + style_biases[2]
+        r = self.b1_b2(r)
         o = self.att(F.relu(ident + r))
         if self.use_ham:
             o = self.b1_se(o)
@@ -131,22 +146,88 @@ class OCRModel(nn.Module):
         vis = F.adaptive_avg_pool2d(o, (1, w)).view(b, c, w).permute(2, 0, 1)
         ctx, _ = self.rnn1(self.map2seq(vis))
         ctx, _ = self.rnn2(ctx)
-        feats = torch.cat((vis, ctx), 2) if self.use_visual_context else ctx
-        return self.dense(feats)
+        if not self.use_visual_context:
+            return self.dense(ctx)
+        features = (ctx, vis) if self.context_first else (vis, ctx)
+        return self.dense(torch.cat(features, dim=2))
 
 
-def preprocess(image: Image.Image) -> np.ndarray:
-    """Mirror the notebook's validation transform without train augmentation."""
+class ConvBlock(nn.Module):
+    def __init__(self, in_channels: int, out_channels: int) -> None:
+        super().__init__()
+        self.conv = nn.Conv2d(in_channels, out_channels, 3, padding=1)
+        self.bn = nn.BatchNorm2d(out_channels)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.relu(self.bn(self.conv(x)))
+
+
+class StyleEncoder(nn.Module):
+    """Extract the global style vector from the notebook's writer classifier."""
+
+    def __init__(self, writer_count: int) -> None:
+        super().__init__()
+        self.cnn = nn.Sequential(
+            ConvBlock(1, 16), nn.MaxPool2d(3, 2),
+            ConvBlock(16, 32), nn.MaxPool2d(2, 2),
+            ConvBlock(32, 64), nn.MaxPool2d(2, 2),
+            ConvBlock(64, 128), nn.MaxPool2d((2, 1)),
+        )
+        self.map2seq = nn.Linear(128, 32)
+        self.rnn1 = nn.LSTM(32, 128, bidirectional=True)
+        # The classifier is part of the saved state. FWA uses the vector before it.
+        self.dense = nn.Linear(256, writer_count)
+
+    def forward(self, image: torch.Tensor) -> torch.Tensor:
+        features = self.cnn(image)
+        sequence = F.adaptive_avg_pool2d(features, (1, features.shape[3])).squeeze(2)
+        sequence = sequence.permute(2, 0, 1)
+        context, _ = self.rnn1(self.map2seq(sequence))
+        pooled = F.adaptive_avg_pool2d(context.transpose(0, 1), (1, context.shape[2]))
+        return pooled.squeeze(1)
+
+
+class Bridge(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.global_dense1 = nn.Linear(256, 256)
+        self.global_dense2 = nn.Linear(256, 128)
+        self.ada_trans0 = nn.Linear(128, 32)
+        self.ada_trans11 = nn.Linear(128, 32)
+        self.ada_trans12 = nn.Linear(128, 32)
+
+    def forward(self, style: torch.Tensor) -> StyleBiases:
+        features = F.relu(self.global_dense2(F.relu(self.global_dense1(style))))
+        return (
+            self.ada_trans0(features)[:, :, None, None],
+            self.ada_trans11(features)[:, :, None, None],
+            self.ada_trans12(features)[:, :, None, None],
+        )
+
+
+def preprocess(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
+    """Apply the validation transform used by the checkpoint's notebook."""
     pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
     height, width = IMAGE_SIZE
-    scale = min(height / pixels.shape[0], width / pixels.shape[1], 1.0)
-    if scale < 1:
-        resized_height = max(1, min(height, int(scale * pixels.shape[0])))
-        resized_width = max(1, min(width, int(scale * pixels.shape[1])))
-        pixels = resize(
-            pixels, (resized_height, resized_width),
-            order=1, preserve_range=True, anti_aliasing=True,
-        ).astype(np.float32)
+    source_height, source_width = pixels.shape
+    if source_height > height or source_width > width:
+        height_scale = height / source_height
+        width_scale = width / source_width
+        if senocr:
+            if height_scale * source_width <= width:
+                target = (height, max(1, int(height_scale * source_width)))
+            else:
+                target = (max(1, int(width_scale * source_height)), width)
+            pixels = resize(pixels, target).astype(np.float32)
+        else:
+            scale = min(height_scale, width_scale)
+            target = (
+                max(1, min(height, int(scale * source_height))),
+                max(1, min(width, int(scale * source_width))),
+            )
+            pixels = resize(
+                pixels, target, order=1, preserve_range=True, anti_aliasing=True,
+            ).astype(np.float32)
 
     pad_height, pad_width = height - pixels.shape[0], width - pixels.shape[1]
     top, left = pad_height // 2, pad_width // 2
@@ -160,6 +241,15 @@ def preprocess(image: Image.Image) -> np.ndarray:
 class NotebookOCR:
     def __init__(self, checkpoint: Path) -> None:
         payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        self.senocr = "metadata" in payload and "models" in payload
+        self.style_encoder: StyleEncoder | None = None
+        self.bridge: Bridge | None = None
+        if self.senocr:
+            self._load_senocr(payload)
+        else:
+            self._load_ocr(payload)
+
+    def _load_ocr(self, payload: dict) -> None:
         contract = payload["contract"]
         if (
             contract.get("task") != "ocr"
@@ -174,10 +264,42 @@ class NotebookOCR:
         self.model.load_state_dict(payload["model"], strict=True)
         self.model.eval()
 
-    def __call__(self, image: Image.Image) -> str:
-        tensor = torch.from_numpy(preprocess(image))[None, None]
+    def _load_senocr(self, payload: dict) -> None:
+        metadata = payload["metadata"]
+        stage = metadata.get("stage")
+        if (
+            stage not in ("ocr", "fwa")
+            or metadata.get("mode") != "train"
+            or metadata.get("alphabet") != ALPHABET
+            or tuple(metadata.get("image_size", ())) != IMAGE_SIZE
+        ):
+            raise ValueError("Checkpoint must match the train-senocr.ipynb OCR or FWA inference contract")
+
+        states = payload["models"]
+        self.model = OCRModel(len(ALPHABET), context_first=True)
+        self.model.load_state_dict(states["recognizer"], strict=True)
+        self.model.eval()
+
+        if stage == "fwa":
+            writers = metadata.get("writer_to_idx")
+            if metadata.get("sen_architecture") != SEN_ARCHITECTURE or not isinstance(writers, dict) or not writers:
+                raise ValueError("Checkpoint must specify the IAM SEN architecture and writer mapping")
+            self.style_encoder = StyleEncoder(len(writers))
+            self.style_encoder.load_state_dict(states["sen"], strict=True)
+            self.style_encoder.eval()
+            self.bridge = Bridge()
+            self.bridge.load_state_dict(states["bridge"], strict=True)
+            self.bridge.eval()
+
+    def predict_logits(self, tensor: torch.Tensor) -> torch.Tensor:
         with torch.inference_mode():
-            path = self.model(tensor).argmax(dim=2)[:, 0].tolist()
+            if self.style_encoder is not None and self.bridge is not None:
+                return self.model(tensor, self.bridge(self.style_encoder(tensor)))
+            return self.model(tensor)
+
+    def __call__(self, image: Image.Image) -> str:
+        tensor = torch.from_numpy(preprocess(image, senocr=self.senocr))[None, None]
+        path = self.predict_logits(tensor).argmax(dim=2)[:, 0].tolist()
 
         letters = []
         previous = None
