@@ -1,6 +1,7 @@
 const vi = {
   appName: 'OCR chữ viết tay',
   heading: 'Nhận dạng chữ viết tay tiếng Anh',
+  languageName: 'Tiếng Việt',
   englishInterface: 'Giao diện tiếng Anh',
   darkMode: 'Chế độ tối',
   lightThemeStatus: 'Sáng',
@@ -44,6 +45,7 @@ export type MessageKey = keyof typeof vi;
 const en: Record<MessageKey, string> = {
   appName: 'Handwriting OCR',
   heading: 'Recognize English handwriting',
+  languageName: 'English',
   englishInterface: 'English interface',
   darkMode: 'Dark mode',
   lightThemeStatus: 'Light',

@@ -5,7 +5,8 @@ import type { MessageKey } from './messages';
 
 type Language = 'vi' | 'en';
 type Theme = 'light' | 'dark';
-type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
+type MessageValues = Record<string, string | number>;
+type Translate = (key: MessageKey, values?: MessageValues) => string;
 type Preferences = { language: Language; theme: Theme };
 
 const storageKey = 'lab3.preferences.v1';
@@ -54,10 +55,10 @@ export function usePreferences() {
   return context;
 }
 
-export function LocalizedText({ message }: { message: MessageKey }) {
+export function LocalizedText({ message, values }: { message: MessageKey; values?: MessageValues }) {
   return <span className="localized-size">
-    <span lang="vi">{messages.vi[message]}</span>
-    <span lang="en">{messages.en[message]}</span>
+    <span lang="vi">{translators.vi(message, values)}</span>
+    <span lang="en">{translators.en(message, values)}</span>
   </span>;
 }
 
@@ -84,10 +85,10 @@ export function PreferenceControls() {
   const darkMode = preferences.theme === 'dark';
   return <div className="preferences">
     <PreferenceSwitch label={t('englishInterface')} checked={english} onChange={checked => updatePreferences({ language: checked ? 'en' : 'vi' })}>
-      <span lang={preferences.language}>{english ? 'English' : 'Tiếng Việt'}</span>
+      <LocalizedText message="languageName" />
     </PreferenceSwitch>
     <PreferenceSwitch label={t('darkMode')} checked={darkMode} onChange={checked => updatePreferences({ theme: checked ? 'dark' : 'light' })}>
-      {t(darkMode ? 'darkThemeStatus' : 'lightThemeStatus')}
+      <LocalizedText message={darkMode ? 'darkThemeStatus' : 'lightThemeStatus'} />
     </PreferenceSwitch>
   </div>;
 }

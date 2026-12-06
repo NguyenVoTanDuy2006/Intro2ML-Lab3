@@ -115,8 +115,15 @@ h2 { margin: 0; font-size: 23px; }
 .secondary:hover:not(:disabled), .quiet:hover { background: var(--hover); }
 .quiet { background: transparent; color: var(--brand); }
 
-.localized-size { display: inline-grid; max-width: 100%; }
-.localized-size > span { grid-area: 1 / 1; }
+.localized-size {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 100%;
+}
+.localized-size > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
 :root[lang="vi"] .localized-size > [lang="en"],
 :root[lang="en"] .localized-size > [lang="vi"] {
   visibility: hidden;
