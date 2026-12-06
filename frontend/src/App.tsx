@@ -21,7 +21,6 @@ type Batch = {
 };
 
 export default function App() {
-  const { t } = usePreferences();
   const [items, setItems] = useState<ImageItem[]>([]);
   const [limitReached, setLimitReached] = useState(false);
   const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
@@ -122,14 +121,14 @@ export default function App() {
     <>
       <header className="site-header">
         <div className="site-header-inner">
-          <p className="brand">{t('appName')}</p>
+          <p className="brand"><LocalizedText message="appName" /></p>
           <PreferenceControls />
         </div>
       </header>
       <main className="main-content">
         <header className="page-heading">
-          <h1>{t('heading')}</h1>
-          <p className="muted">{t('intro')}</p>
+          <h1><LocalizedText message="heading" /></h1>
+          <p className="muted"><LocalizedText message="intro" /></p>
         </header>
 
         <label className="dropzone"
@@ -142,17 +141,19 @@ export default function App() {
               event.target.value = '';
             }} />
           <span className="primary"><LocalizedText message="choose" /></span>
-          <strong>{t('drop')}</strong>
-          <span className="muted" id="upload-hint">{t('uploadHint')}</span>
+          <strong><LocalizedText message="drop" /></strong>
+          <span className="muted" id="upload-hint"><LocalizedText message="uploadHint" /></span>
         </label>
-        {limitReached && <p className="notice" role="alert">{t('batchLimit')}</p>}
+        {limitReached && <p className="notice" role="alert"><LocalizedText message="batchLimit" /></p>}
 
         {items.length > 0 && (
           <section className="results" aria-labelledby="results-title">
             <div className="result-heading">
               <div>
-                <h2 id="results-title">{t('transcript')}</h2>
-                <p className="muted">{t('progress', { complete: completed.length, total: items.length })}</p>
+                <h2 id="results-title"><LocalizedText message="transcript" /></h2>
+                <p className="muted">
+                  <LocalizedText message="progress" values={{ complete: completed.length, total: items.length }} />
+                </p>
               </div>
               <div className="row">
                 <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
@@ -167,9 +168,11 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <p className="muted">{t(!completed.length ? 'noText'
-              : completed.length < items.length ? 'incompleteExport' : 'completeExport')}</p>
-            <p className="feedback" role="status">{feedback && t(feedback)}</p>
+            <p className="muted">
+              <LocalizedText message={!completed.length ? 'noText'
+                : completed.length < items.length ? 'incompleteExport' : 'completeExport'} />
+            </p>
+            <p className="feedback" role="status">{feedback && <LocalizedText message={feedback} />}</p>
             <ol className="transcriptions">
               {items.map((item) => (
                 <li key={item.id}>
@@ -178,12 +181,12 @@ export default function App() {
                     <div className="workspace-grid">
                       <div className="source-panel">
                         {item.preview ? <Preview key={item.preview} url={item.preview} name={item.file.name} />
-                          : <span className="muted">{t('noPreview')}</span>}
+                          : <span className="muted"><LocalizedText message="noPreview" /></span>}
                       </div>
                       <div className="result-panel">
                         {item.status === 'complete' ? (
                           <>
-                            <label htmlFor={'transcript-' + item.id}>{t('transcript')}</label>
+                            <label htmlFor={'transcript-' + item.id}><LocalizedText message="transcript" /></label>
                             <input id={'transcript-' + item.id} lang="en" value={item.text}
                               onChange={(event) => updateItem(item.id, { text: event.target.value })} />
                             <button className="secondary" onClick={() => void copy(item.text)}>
@@ -192,7 +195,7 @@ export default function App() {
                           </>
                         ) : (
                           <p className={item.status === 'error' ? 'alert' : 'muted'} role="status">
-                            {t(item.status === 'error' ? item.error ?? 'unknown_error' : item.status)}
+                            <LocalizedText message={item.status === 'error' ? item.error ?? 'unknown_error' : item.status} />
                           </p>
                         )}
                         {item.status === 'error' && (
@@ -210,11 +213,11 @@ export default function App() {
             </ol>
           </section>
         )}
-        <footer className="muted">{t('sessionOnly')}</footer>
+        <footer className="muted"><LocalizedText message="sessionOnly" /></footer>
       </main>
       <dialog ref={resetDialog} className="confirm-card" aria-labelledby="reset-title" aria-describedby="reset-description">
-        <h2 id="reset-title">{t('newBatch')}</h2>
-        <p id="reset-description">{t('resetConfirm')}</p>
+        <h2 id="reset-title"><LocalizedText message="newBatch" /></h2>
+        <p id="reset-description"><LocalizedText message="resetConfirm" /></p>
         <div className="row dialog-actions">
           <button className="secondary" autoFocus onClick={() => resetDialog.current?.close()}>
             <LocalizedText message="cancel" />
@@ -232,6 +235,6 @@ export default function App() {
 function Preview({ url, name }: { url: string; name: string }) {
   const { t } = usePreferences();
   const [failed, setFailed] = useState(false);
-  return failed ? <span className="muted">{t('noPreview')}</span>
+  return failed ? <span className="muted"><LocalizedText message="noPreview" /></span>
     : <img src={url} alt={t('preview', { name })} onError={() => setFailed(true)} />;
 }
