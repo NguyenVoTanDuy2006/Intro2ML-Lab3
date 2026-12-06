@@ -1,36 +1,26 @@
-\subsection{Evaluation Reported in the Original Study}
+\subsection{Đánh giá trong bài báo gốc}
 \label{subsec:original_results}
 
-\textit{Datasets and settings.} For HCTR, the authors train on the CASIA
-offline isolated character sets HWDB1.0--1.2 and the training text sets
-HWDB2.0--2.2~\cite{liu2011casia} and evaluate on the ICDAR 2013 competition set,
-which contains 3,432 text lines from 60 writers outside the training data. The
-character inventory has 7,360 classes. For HETR, they use IAM, with 9,862 lines
-from 500 writers divided into one training, two validation, and one test
-set~\cite{marti2002iam}. The IAM recognizer receives line images of height 124
-and width 1751, is augmented with random rotation and shear, and is trained
-with batch size 20 and RMSProp with initial learning rate 0.0005 for 400
-epochs. The IAM style extractor uses batch size 64, the same optimizer and
-learning rate, 400 epochs, and a verification set of 500 lines taken from the
-training set. The experiments were implemented with Kaldi and PyTorch.
+\textit{Dữ liệu và thiết lập.} Với tiếng Trung, bài báo huấn luyện trên CASIA
+HWDB~\cite{liu2011casia} và đánh giá trên ICDAR 2013 (3,432 dòng, 60 người viết,
+7,360 class). Với tiếng Anh, bài báo dùng IAM~\cite{marti2002iam}: 9,862 dòng của
+500 người viết, chia thành một tập training, hai tập validation và một tập test.
+Recognizer nhận ảnh cao 124 và rộng 1751, augmentation bằng rotation và shear, huấn
+luyện với RMSProp, learning rate 0.0005, batch size 20, 400 epoch. Style
+extractor dùng batch size 64 và 500 dòng verification lấy từ tập training. Bài
+báo nêu Kaldi và PyTorch, không nêu phần cứng cụ thể.
 
-\textit{Findings.} The character error rate (CER) and, for English, the word
-error rate (WER) are the reported metrics. On ICDAR 2013, the baseline reaches
-a CER of 9.17\%. Connecting separately transformed global and local style
-information gives 8.71\% when the local range is $\tau=3$, and a second epoch of
-joint training lowers this to 8.51\%. Writer-code adaptation using a single
-sentence gives 9.53\% and needs about 40 lines of adaptation data to reach a
-comparable level, while also requiring additional decoding passes. On IAM, the
-test CER falls from 6.39\% for the baseline to 5.64\% with HAM, 5.50\% after
-adding visual features, and 5.30\% after adding SEN; the test WER falls from
-22.03\% to 20.39\%, 19.50\%, and 18.50\%. A t-SNE projection in the paper shows
-that style vectors of the same writer tend to cluster.
+\textit{Metric và kết quả.} Bài báo báo cáo character error rate (CER) và, với
+tiếng Anh, word error rate (WER); định nghĩa ở Mục~\ref{sec:setup}. Trên ICDAR
+2013, CER giảm từ 9.17\% (baseline) xuống 8.71\% khi dùng global--local style
+với $\tau=3$, và 8.51\% sau một epoch joint training thứ hai.
+Trên IAM, test CER giảm từ 6.39\% (baseline) xuống 5.64\% với HAM, 5.50\% khi thêm
+visual feature và 5.30\% khi thêm SEN; test WER giảm từ 22.03\% xuống 20.39\%,
+19.50\% và 18.50\%. Cách dùng writer code với một câu cho CER 9.53\% trên ICDAR
+2013 và cần khoảng 40 dòng để đạt mức tương đương.
 
-\textit{Strengths, limitations, and open problems.} The main strength is that
-adaptation is performed on the line being decoded, with no pseudo-labels or
-per-writer optimization. On the other hand, the style estimate is limited to the
-information in one line. The authors state this and propose a memory mechanism
-that accumulates style information over a writer's data as future work. We also
-note that the IAM comparison does not report repeated runs and that the
-treatment of the recognizer parameters during joint training is described less
-explicitly for IAM than for the Chinese experiments.
+\textit{Điểm mạnh và hạn chế.} Adaptation được thực hiện trên chính dòng đang
+decode, không cần pseudo-label hay tối ưu theo người viết. Mặt khác, style chỉ
+được ước lượng từ một dòng; các tác giả đề xuất cơ chế memory tích lũy style
+theo người viết như hướng phát triển. Phép so sánh trên IAM không báo cáo nhiều
+lần chạy lặp.

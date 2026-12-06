@@ -1,148 +1,100 @@
-\section{Reproduction Implementation}
+\section{Cài đặt tái lập}
 \label{sec:implementation}
 
-\subsection{Audit of the Released Code}
+\subsection{Audit mã công bố}
 
-The reference repository was examined statically at commit
-\texttt{5e868b55}. It contains the IAM branch only; no Chinese loader or model,
-no checkpoint, and no locked dependency list is included. Several defects
-prevent it from being run unchanged. The test script contains a syntax error,
-the training scripts write to directories that do not exist, and the batching
-code appears to produce a tensor layout that is inconsistent with the subsequent
-convolution. The adaptation bridge assigns the activation class instead of an
-activation object, so the intended rectification is not applied. The validation
-loop of the adaptation script compares every prediction in a batch with the
-first transcription, which would corrupt checkpoint selection. Random
-augmentation is also enabled on the writer identification validation set.
-Finally, the English bridge uses only the global style vector, and the backbone
-has no switches for the baseline and HAM-only configurations of the published
-comparison. We therefore did not import the original training scripts. They
-serve as a reference for the network topology, data splits, and run settings.
+Repository tham chiếu (commit \texttt{5e868b55}) chỉ có nhánh IAM, không có
+checkpoint hay danh sách dependency, và có nhiều lỗi khiến không chạy được
+nguyên trạng: script test sai cú pháp; script training ghi vào thư mục không tồn
+tại; adaptation bridge gán class activation thay vì object nên ReLU không được
+áp dụng; vòng validation so mọi dự đoán với transcription đầu tiên; augmentation
+bị bật trên tập validation của writer identification. Ngoài ra bridge chỉ dùng
+global style, và backbone không có công tắc cho cấu hình baseline và HAM-only.
+Vì vậy chúng tôi viết lại pipeline và chỉ dùng mã gốc làm tham chiếu cho
+topology, cách chia dữ liệu và thiết lập chạy.
 
-\subsection{Code Organization and Execution Flow}
+\subsection{Cấu trúc mã và luồng thực thi}
 
-The English experiments are implemented in standalone notebooks, the main ones
-being listed in Table~\ref{tab:notebooks}. The training notebooks have bounded
-check modes that verify shapes, gradients, and checkpoint loading before a long
-run. A run proceeds as follows. The data audit reads the split lists, line
-transcriptions, form metadata, and writer map, rejects duplicated identifiers,
-and rejects any line or writer shared between the recognition splits. A
-fingerprint of these files is stored in each checkpoint. The three
-writer-independent recognizers are trained first, followed by the independent
-writer classifier. The joint stage loads the selected full recognizer and style
-extractor after checking their fingerprints and hashes. The benchmark notebook
-finally loads the five locked checkpoints with strict key matching and scores
-the test set once per model.
+Pipeline tiếng Anh gồm các notebook độc lập (Bảng~\ref{tab:notebooks}). Luồng
+chạy như sau: (1) \emph{data audit} đọc danh sách split, transcription, metadata
+form và bảng người viết, từ chối định danh trùng và mọi dòng hoặc người viết
+xuất hiện ở nhiều split; (2) huấn luyện M1, M2, M3; (3) huấn luyện SEN; (4) joint
+training M4 từ M3 và SEN đã chọn; (5) benchmark năm checkpoint trên tập test, mỗi
+mô hình một lần. Mỗi checkpoint lưu fingerprint dữ liệu và hash để các bước sau
+kiểm tra được.
 
 \begin{table}[t]
-\caption{Notebooks of the English Pipeline}
+\caption{Các notebook của pipeline tiếng Anh}
 \label{tab:notebooks}
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.43\columnwidth}p{0.51\columnwidth}@{}}
+\begin{tabular}{@{}p{0.4\columnwidth}p{0.54\columnwidth}@{}}
 \toprule
-Notebook & Role and main output \\
+Notebook & Vai trò \\
 \midrule
-\texttt{train-ocr} & Trains M1, M2, or M3 with CTC; saves \texttt{best.pt} and
-\texttt{history.json} \\
-\texttt{train-sen} & Trains the 283-class writer identification network \\
-\texttt{train-fwa} & Jointly trains recognizer, style encoder, and bridge on
-two GPUs \\
-\texttt{debug-fwa-memory} & Diagnoses host memory use and validation
-instability \\
-\texttt{benchmark-iam-ocr} & Scores five checkpoints on IAM test; saves
-predictions and a summary \\
-\texttt{benchmark-handwriting-} \newline \texttt{collection} & Scores the same
-checkpoints on CVL and Washington \\
+\texttt{train-ocr} & Train M1, M2 hoặc M3 với CTC \\
+\texttt{train-sen} & Train mạng writer identification 283 class \\
+\texttt{train-fwa} & Joint training recognizer, style encoder và bridge \\
+\texttt{benchmark-iam-ocr} & Chấm năm checkpoint trên IAM test \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The main components are as follows. \texttt{audit\_iam} builds the sample
-records and enforces the leakage checks. \texttt{preprocess} and the
-\texttt{IAMLines} data set turn an image into a tensor and return it with its
-text and writer index, and \texttt{collate\_iam} stacks a batch.
-\texttt{OCRModel} implements the recognizer, with \texttt{SELayer} and
-\texttt{simam} forming the hybrid attention module. \texttt{SENModel} returns
-either writer logits or, through \texttt{encode\_sequence}, the hidden sequence
-of the BiLSTM. \texttt{StyleBridge} converts that sequence into three bias
-tensors, and \texttt{FWAJointModel} connects the three parts.
-\texttt{ctc\_objective}, \texttt{decode\_ctc}, and \texttt{edit\_distance}
-implement the loss, greedy decoding, and error counting.
+Các thành phần chính trong mã: \texttt{audit\_iam} dựng bản ghi mẫu và kiểm tra
+rò rỉ; \texttt{IAMLines} và \texttt{collate\_iam} nạp và ghép batch;
+\texttt{OCRModel} là recognizer (gồm \texttt{SELayer} và \texttt{simam} cho HAM);
+\texttt{SENModel} trả logit người viết hoặc chuỗi hidden state của BiLSTM;
+\texttt{StyleBridge} biến chuỗi đó thành ba tensor bias; \texttt{FWAJointModel}
+ghép ba phần; \texttt{ctc\_objective}, \texttt{decode\_ctc} và
+\texttt{edit\_distance} lo loss, greedy decoding và đếm lỗi.
 
-\subsection{Preprocessing and Data Format}
+\subsection{Dữ liệu và tiền xử lý}
 
-Each line image is converted to grayscale and mapped to $1-g/255$, where $g$ is
-the gray level. It is scaled down, preserving the aspect ratio, only if it
-exceeds $124\times1751$ pixels, and is then centred on a canvas of that size
-with constant padding of value 1. In the inverted representation this value
-corresponds to full ink intensity; all checkpoints and benchmarks share this
-convention. During recognizer training, rotation and shear are applied inside a
-common random gate so that each is applied with probability 0.25 and both with
-probability 0.125. Rotation angles are drawn from $\{\pm0.1,\pm0.3,\pm0.5\}$
-degrees and shear values from $\{-0.5,-0.3,-0.1,0.3,0.5\}$ radians. Validation,
-test, and style pretraining images are not augmented. The recognizer predicts
-81 classes, including the CTC blank and the space.
+Mỗi ảnh dòng được chuyển sang grayscale và ánh xạ thành $1-g/255$. Ảnh chỉ bị
+thu nhỏ (giữ tỉ lệ) khi vượt $124\times1751$ pixel, rồi được đặt giữa canvas
+kích thước này với padding bằng 1 (tức mực tối đa sau khi đảo màu). Khi
+training recognizer, rotation và shear được áp dụng ngẫu nhiên (mỗi phép xác
+suất 0.25, cả hai 0.125); ảnh validation, test và ảnh pretrain style không
+augmentation. Recognizer dự đoán 81 class, gồm CTC blank và dấu cách.
 
-\subsection{Network Configurations}
+\subsection{Cấu hình mô hình}
 
-The recognizer maps the $1\times124\times1751$ input through a residual
-convolutional trunk with batch normalization before each rectification. The
-resulting feature map is pooled over height into a visual sequence of 222 steps
-with 512 features. A linear layer reduces it to 64 features for two BiLSTM
-layers with 256 units per direction. M1 is the plain recognizer, M2 adds both
-attention mechanisms, and M3 additionally concatenates the visual sequence with
-the contextual output before the classifier. The squeeze-and-excitation
-reduction ratio is 16. The style extractor has four convolutional layers with
-16, 32, 64, and 128 channels, each followed by rectification and max pooling and
-without batch normalization, then a projection to 32 features, one BiLSTM with
-128 units per direction, temporal mean pooling, and a 283-way classifier. The
-number of layers and channels follows the paper and not the six-block variant
-of the released code, and the omission of batch normalization is a further
-departure from that code.
-
-In the adapted recognizers, M4-global and M4-local, the style bridge produces
-biases for the first three convolutional layers, each with 32 channels. The
-biases are added to the convolution output before batch normalization. The
-writer classifier is not used, while the recognizer, style encoder, and bridge
-are all trainable. Model sizes are given in Table~\ref{tab:sizes}.
+Recognizer là thân convolution dạng residual có batch normalization, pooling
+theo chiều cao thành chuỗi 222 bước với 512 feature, giảm xuống 64 feature rồi
+qua hai lớp BiLSTM (256 unit mỗi chiều). M1 là recognizer thuần, M2 thêm HAM, M3
+thêm phép nối visual và contextual feature. SEN có bốn lớp convolution (16, 32,
+64, 128 channel, không batch normalization), một BiLSTM 128 unit mỗi chiều,
+temporal mean pooling và classifier 283 class. Ở M4, style bridge sinh bias cho ba
+lớp convolution đầu (mỗi lớp 32 channel), cộng vào đầu ra convolution trước
+batch normalization; recognizer, style encoder và bridge đều được huấn luyện.
+Kích thước mô hình ở Bảng~\ref{tab:sizes}.
 
 \begin{table}[t]
-\caption{Model Configurations and Parameter Counts}
+\caption{Cấu hình mô hình và số tham số}
 \label{tab:sizes}
 \centering
 \footnotesize
 \begin{tabular}{@{}llr@{}}
 \toprule
-Model & Components & Parameters \\
+Mô hình & Thành phần & Số tham số \\
 \midrule
 M1 & Baseline CNN--BiLSTM & 5,018,001 \\
 M2 & M1 + HAM & 5,053,585 \\
 M3 & M2 + visual/context fusion & 5,095,057 \\
-SEN & Style extractor with writer classifier & 339,899 \\
+SEN & Style extractor + writer classifier & 339,899 \\
 M4-global & M3 + SEN encoder + global bridge & 5,473,297 \\
 M4-local & M3 + SEN encoder + global--local bridge & 5,715,345 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Differences From the Paper and Released Code}
+\subsection{Khác biệt so với bài báo và mã công bố}
 
-Our reproduction departs from a literal reading of the sources in the following
-points. The style adapters are linear projections without an activation $f$ in
-\eqref{eq:style_transformation}. The recognizer is updated during joint
-training, as in the released English script, although
-Algorithm~\ref{alg:fast_training} lists only $\Gamma$ and $\Lambda$ for the
-final stage. Joint training uses a batch of 16 split over two GPUs, so each
-replica computes batch normalization statistics from eight lines. Early
-stopping on validation CER with a patience of 60 epochs bounds the training of
-M1--M3. A random seed of 42 is used throughout. These choices are recorded in
-the run manifests that accompany the checkpoints.
-
-\subsection{Chinese Recognition Branch}
-
-The repository also contains a Python package and notebooks for the CASIA
-pipeline, covering data preparation, hidden Markov model alignment, the
-CNN--PHMM recognizer, the style extractor, adaptation, and evaluation. We have
-no full Chinese training or ICDAR 2013 evaluation to report, and therefore make
-no claim about reproducing the HCTR results.
+Các adapter là phép chiếu linear, không có activation $f$ trong
+\eqref{eq:style_transformation}. SEN bỏ batch normalization và dùng bốn lớp
+convolution theo bài báo, khác biến thể sáu block của mã công bố. Joint training
+cập nhật cả recognizer, như script tiếng Anh công bố, dù giai đoạn (3) của bài
+báo chỉ nêu $\Gamma$ và $\Lambda$. Batch 16 được chia trên hai GPU, nên mỗi
+replica tính thống kê batch normalization từ tám dòng. Nhánh tiếng Trung
+(CASIA) của repository mới có mã, chưa được huấn luyện nên chúng tôi không tái
+lập HCTR.

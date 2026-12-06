@@ -1,63 +1,52 @@
-\section{Proposed Modifications}
+\section{Các cải tiến đề xuất}
 \label{sec:modifications}
 
-We follow the model improvement direction of the project. Two limitations were
-identified, the first from the code audit and the second from our training
-logs.
+Từ việc audit mã và theo dõi log training, chúng tôi xác định hai vấn đề:
+bridge tiếng Anh công bố chỉ dùng global style, và mạng adaptation mất ổn định
+khi validation.
 
-\subsection{Restoring the Local Style Path}
+\subsection{Khôi phục nhánh local style}
 
-The released English bridge applies one style vector to all horizontal
-positions. Our hypothesis is that a position-dependent component can follow
-variations of writing within a line, as the paper reports for Chinese. The
-global branch transforms the mean hidden state $\bar h$ with two fully
-connected layers of sizes 256 and 128, as in
-\eqref{eq:global_style_transform}. The paper leaves details of the construction
-of $h_{t\pm\tau}$ open, and we define it as the concatenation of three states,
+\emph{Giả thuyết:} một thành phần phụ thuộc vị trí có thể bám theo biến thiên
+nét viết trong cùng một dòng, như bài báo ghi nhận với tiếng Trung. Nhánh global
+dùng hai lớp fully connected 256 và 128 như
+\eqref{eq:global_style_transform}. Bài báo không nêu chi tiết $h_{t\pm\tau}$,
+nên chúng tôi định nghĩa nó là phép nối ba state,
 \begin{equation}
 h_{t\pm\tau} = h_{\max(t-\tau,1)} \oplus h_{t} \oplus h_{\min(t+\tau,T)},
 \label{eq:three_point}
 \end{equation}
-with $\tau=3$ and replicated boundaries. This 768-dimensional input passes
-through a second pair of layers of sizes 256 and 128. The global and local
-outputs are concatenated and projected by three linear adapters to 32 channels.
-The resulting sequences of $T=218$ style steps are linearly interpolated to the
-widths of the three target feature maps (1751, 875, and 875) and repeated over
-height. The value $\tau=3$ is taken from the Chinese experiments of the paper,
-where performance saturated at that range; it was not tuned on IAM. This change
-restores a component of the published method that the released English code
-lacks; it is not a new architecture.
+với $\tau=3$ và lặp giá trị ở biên. Đầu vào 768 chiều này đi qua cặp lớp thứ hai
+(256 và 128); đầu ra global và local được nối rồi chiếu xuống 32 channel, nội
+suy theo chiều rộng của ba feature map đích và lặp theo chiều cao. Giá trị
+$\tau=3$ lấy từ thí nghiệm tiếng Trung của bài báo và không được tinh chỉnh trên
+IAM. Đây là khôi phục một thành phần của phương pháp đã công bố mà mã tiếng Anh
+thiếu, không phải kiến trúc mới.
 
-\subsection{Recalibrating Adapter Batch Normalization}
+\subsection{Recalibration batch normalization}
 
-During an early stage of global joint training, the training loss stayed low
-while the validation CER rose repeatedly and exceeded 100\% in the worst epoch.
-In evaluation mode, batch normalization replaces batch statistics with running
-averages~\cite{ioffe2015batchnorm}. The style bias enters immediately before
-three such layers and changes while the style encoder is being trained. We
-therefore hypothesized that the running averages of these layers no longer
-described the biased activations. A diagnostic notebook was written to test
-checkpoints with exchanged or re-estimated normalization buffers.
+\emph{Vấn đề:} trong giai đoạn đầu joint training của biến thể global, training
+loss thấp nhưng validation CER nhiều lần tăng vọt, cao nhất vượt 100\%.
+\emph{Giả thuyết:} ở chế độ evaluation, batch normalization dùng running
+average~\cite{ioffe2015batchnorm}. Style bias được cộng ngay trước ba lớp như
+vậy và đổi theo khi style encoder được huấn luyện, nên running average có thể
+không còn khớp với activation đã cộng bias. Một notebook chẩn đoán được viết để
+thử giả thuyết này.
 
-The adopted step, applied for validation, resets the running mean and variance
-of only the three layers that follow the adapted convolutions and re-estimates
-them as cumulative averages over $K$ forward batches without updating any
-learned weight,
+\emph{Cách làm:} trước khi validation, reset running mean và variance của riêng
+ba lớp đó và ước lượng lại bằng trung bình trên $K$ batch forward, không cập nhật
+trọng số học được:
 \begin{equation}
 \hat\mu = \frac{1}{K}\sum_{k=1}^{K}\mu_k,\qquad
-\hat\sigma^{2} = \frac{1}{K}\sum_{k=1}^{K}\sigma_k^{2},
+\hat\sigma^{2} = \frac{1}{K}\sum_{k=1}^{K}\sigma_k^{2}.
 \label{eq:bn_recalibration}
 \end{equation}
-where $\mu_k$ and $\sigma_k^2$ are the statistics of batch $k$. We use 512
-augmented lines from the recognizer training set, a batch size of 8, and seed
-123, so that $K=64$. No validation or test image is used for the estimate. The
-benchmark uses the buffers stored in the selected checkpoint without further
-recalibration.
+Chúng tôi dùng 512 dòng augmentation từ tập training, batch size 8, seed 123
+($K=64$); không ảnh validation hay test nào được dùng.
 
-The recalibration was introduced in the middle of training. The global run was
-restarted from its best weights at epoch 119, and the local run from its best
-weights at epoch 19, in both cases with a new optimizer and random state. The
-global run had previously been moved from data-parallel to distributed
-data-parallel execution after epoch 59; the local run was distributed from the
-start. The two histories are therefore not identical in procedure, which we
-take into account when comparing them.
+\emph{Lưu ý quan trọng:} bước này được đưa vào cùng lúc với việc khởi động lại
+từ trọng số tốt nhất (epoch 119 cho lần chạy global, epoch 19 cho local) và reset
+optimizer. Vì vậy chúng tôi chỉ quan sát được hành vi của cả gói thay đổi, chưa
+đo riêng tác dụng của recalibration. Đối chứng cần thiết là đánh giá cùng một
+checkpoint M4-global trước và sau recalibration trên Validation1, giữ nguyên
+trọng số và mọi điều kiện khác; thí nghiệm này chưa được thực hiện.

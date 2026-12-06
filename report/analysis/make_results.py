@@ -1,7 +1,7 @@
 """Rebuild the report's figures and derived statistics from saved run artifacts.
 
 The input is the ``output/`` directory of the ``train-ocr/sen`` branch, in the
-layout introduced by commit ``c1a05f9``::
+layout introduced by commit ``c1a05f9`` (CVL results: ``45f8694``)::
 
     git archive train-ocr/sen output | tar -x -C <empty-dir>
     python report/analysis/make_results.py <empty-dir>/output
@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import random
+import re
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -84,8 +86,8 @@ def plot_learning_curves(series) -> None:
         x, y = zip(*series[name])
         top.plot(x, y, color=color, linestyle=style, linewidth=1.2, label=name)
     top.set_ylim(4, 12)
-    top.set_ylabel("Validation1 CER (%)")
-    top.set_title("(a) Writer-independent recognizers", fontsize=8)
+    top.set_ylabel("CER trên validation1 (%)")
+    top.set_title("(a) Các recognizer writer-independent", fontsize=8)
     top.legend(frameon=False, ncol=3)
 
     for name, color, style in (("M4-global", BLUE, "-"), ("M4-local", ORANGE, "-")):
@@ -98,12 +100,12 @@ def plot_learning_curves(series) -> None:
     bottom.set_yticks([5, 10, 20, 50, 100], ["5", "10", "20", "50", "100"])
     bottom.set_ylim(4, 140)
     bottom.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-    for epoch, color, label in ((19.5, ORANGE, "local\nrecal."), (119.5, BLUE, "global recal.")):
+    for epoch, color, label in ((19.5, ORANGE, "recal.\nlocal"), (119.5, BLUE, "recal. global")):
         bottom.axvline(epoch, color=color, linestyle="--", linewidth=0.7)
         bottom.text(epoch + 5, 33 if color == ORANGE else 75, label, fontsize=6, color=INK)
-    bottom.set_ylabel("Validation1 CER (%, log)")
+    bottom.set_ylabel("CER trên validation1 (%, log)")
     bottom.set_xlabel("Epoch")
-    bottom.set_title("(b) Style-adapted recognizers", fontsize=8)
+    bottom.set_title("(b) Các recognizer có style adaptation", fontsize=8)
     bottom.legend(frameon=False, loc="upper right")
 
     for ax in (top, bottom):
@@ -121,12 +123,20 @@ def read_predictions(output: Path):
     return lines
 
 
-def form_totals(lines):
-    """Sum error counts per IAM form, the unit resampled by the bootstrap."""
+def iam_form(line_id: str) -> str:
+    return "-".join(line_id.split("-")[:2])
+
+
+def cvl_writer(sample_key: str) -> str:
+    return sample_key.rsplit("/", 1)[-1].split("-")[0]
+
+
+def unit_totals(lines, unit):
+    """Sum error counts per resampling unit (IAM form or CVL writer)."""
     keys = ("char_errors", "reference_chars", "word_errors", "reference_words")
     forms = defaultdict(lambda: {v: [0, 0, 0, 0] for v in VARIANTS})
     for line_id, by_variant in lines.items():
-        form = "-".join(line_id.split("-")[:2])
+        form = unit(line_id)
         for variant in VARIANTS:
             for index, key in enumerate(keys):
                 forms[form][variant][index] += int(by_variant[variant][key])
@@ -174,7 +184,7 @@ def plot_bootstrap(summary) -> None:
             ax.plot([low, high], [y, y], color=BLUE, linewidth=2, solid_capstyle="round")
             ax.plot(point, y, "o", color=BLUE, markersize=4.5, markeredgecolor="white")
         ax.axvline(0, color=MUTED, linewidth=0.8)
-        ax.set_title(f"Δ {title} (points)", fontsize=8)
+        ax.set_title(f"Δ {title} (điểm %)", fontsize=8)
         style_axis(ax)
     axes[0].set_yticks(positions, labels)
     fig.tight_layout()
@@ -211,6 +221,77 @@ def edit_operations(reference: str, hypothesis: str) -> Counter:
     return counts
 
 
+def distance(a, b) -> int:
+    """Levenshtein distance between two sequences."""
+    previous = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        current = [i]
+        for j, y in enumerate(b, 1):
+            current.append(min(previous[j - 1] + (x != y), previous[j] + 1, current[-1] + 1))
+        previous = current
+    return previous[-1]
+
+
+def without_punctuation(text: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]|_", " ", text).split())
+
+
+def analyse_cvl(output: Path) -> None:
+    """Report line results, a writer bootstrap and two diagnostics for CVL."""
+    lines: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
+    words: dict[str, Counter] = defaultdict(Counter)
+    csv.field_size_limit(10**7)
+    path = output / "benchmark/CVL/predictions.csv.partial.gz"
+    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            if row["sample_type"] == "line":
+                lines[row["sample_key"]][row["variant"]] = row
+                continue
+            total = words[row["variant"]]
+            for key in ("char_errors", "reference_chars", "word_errors", "reference_words"):
+                total[key] += int(row[key])
+            total["count"] += 1
+            total["prediction_chars"] += len(row["prediction_text"])
+            total["punctuated"] += bool(re.search(r"[^\w\s]", row["prediction_text"]))
+
+    writers = unit_totals(lines, cvl_writer)
+    print(f"CVL lines={len(lines)} writers={len(writers)}")
+    for variant in VARIANTS:
+        counts: Counter = Counter()
+        for by_variant in lines.values():
+            row = by_variant[variant]
+            reference, prediction = row["reference_text"], row["prediction_text"]
+            errors = distance(reference, prediction)
+            word_errors = distance(reference.split(), prediction.split())
+            assert (errors, word_errors) == (int(row["char_errors"]), int(row["word_errors"]))
+            counts["ce"] += errors
+            counts["rc"] += len(reference)
+            counts["we"] += word_errors
+            counts["rw"] += len(reference.split())
+            bare_reference, bare_prediction = map(without_punctuation, (reference, prediction))
+            counts["bce"] += distance(bare_reference, bare_prediction)
+            counts["brc"] += len(bare_reference)
+            counts["bwe"] += distance(bare_reference.split(), bare_prediction.split())
+            counts["brw"] += len(bare_reference.split())
+            counts["reference_punctuated"] += bool(re.search(r"[^\w\s]", reference))
+            counts["prediction_punctuated"] += bool(re.search(r"[^\w\s]", prediction))
+        w = words[variant]
+        print(
+            f"CVL {variant}: line CER={100 * counts['ce'] / counts['rc']:.2f} "
+            f"WER={100 * counts['we'] / counts['rw']:.2f} | without punctuation "
+            f"CER={100 * counts['bce'] / counts['brc']:.2f} WER={100 * counts['bwe'] / counts['brw']:.2f} | "
+            f"lines with punctuation: reference={100 * counts['reference_punctuated'] / len(lines):.1f}% "
+            f"prediction={100 * counts['prediction_punctuated'] / len(lines):.1f}% | "
+            f"words n={w['count']} CER={100 * w['char_errors'] / w['reference_chars']:.2f} "
+            f"WER={100 * w['word_errors'] / w['reference_words']:.2f} "
+            f"length_ratio={w['prediction_chars'] / w['reference_chars']:.2f} "
+            f"punctuated={100 * w['punctuated'] / w['count']:.1f}%"
+        )
+    for (a, b), (cer, wer) in paired_bootstrap(writers).items():
+        print(f"CVL {a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
+              f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", type=Path, help="output/ directory of train-ocr/sen")
@@ -245,7 +326,7 @@ def main() -> None:
             )
 
     lines = read_predictions(output)
-    forms = form_totals(lines)
+    forms = unit_totals(lines, iam_form)
     print(f"test lines={len(lines)} forms={len(forms)}")
     summary = paired_bootstrap(forms)
     plot_bootstrap(summary)
@@ -266,6 +347,8 @@ def main() -> None:
               f"median_form_CER={statistics.median(rates):.2f}")
         if variant == "M4-local":
             print("top confusions:", [(k, n) for k, n in counts.most_common() if "->" in k][:8])
+
+    analyse_cvl(output)
 
 
 if __name__ == "__main__":

@@ -1,24 +1,21 @@
-\section{Conclusion}
+\section{Kết luận}
 \label{sec:conclusion}
 
-We reproduced the English experiments of fast writer adaptation with a style
-extractor network. A rebuilt pipeline obtains test error rates close to the
-published ones for the baseline, the backbone ablations, and the adapted model
-with global and local style, which reaches 5.32\% CER and 18.36\% WER. The
-largest and most reliable gains come from hybrid attention and visual feature
-fusion. Restoring the local style path gave the best test result, but its
-advantage over the unadapted backbone is small, its advantage over global-only
-adaptation is not resolved by our test set, and neither can yet be separated
-from the effect of longer training. We also found that biases injected before
-batch normalization can be accompanied by severe validation instability, and
-that re-estimating the affected statistics from training data, together with a
-restart, was followed by stable validation behaviour.
+Chúng tôi đã tái lập các thí nghiệm tiếng Anh của fast writer adaptation bằng
+pipeline tự cài đặt. Trên IAM, CER test giảm từ 6.54\% (baseline) xuống 5.53\%
+nhờ hybrid attention và visual feature fusion, và xuống 5.32\% (WER 18.36\%) khi
+thêm global--local style; các giá trị này gần số công bố nhưng đo trên hai
+protocol khác nhau. Cải thiện lớn và đáng tin cậy nhất đến từ HAM và fusion,
+chúng cũng còn hiệu quả trên CVL. Lợi thế của style adaptation thì nhỏ trên IAM,
+không phân biệt được với biến thể chỉ dùng global style, lẫn với tác động của
+việc fine-tune thêm, và không xuất hiện trên 310 người viết của CVL. Chúng tôi
+không có bằng chứng rằng style adaptation huấn luyện ở đây giúp ích cho người
+viết thuộc dataset khác.
 
-The immediate next steps are to complete the CVL and Washington evaluation; to
-train a control that fine-tunes M3 for the same budget without style input; to
-evaluate shuffled or constant style vectors; to repeat the key runs with several
-seeds and identical restart histories; and to test whether recalibration alone,
-or a normalization layer placed before the injected bias, removes the
-instability from the start. In the longer term, accumulating style information
-over several lines of a writer, as suggested by the original authors, is a
-natural extension.
+Bước recalibration batch normalization được theo sau bởi validation ổn định,
+nhưng vì được đưa vào cùng việc nạp lại trọng số và reset optimizer nên tác dụng
+riêng của nó chưa được đo. Các bước tiếp theo ưu tiên: (1) đánh giá cùng một
+checkpoint M4-global trước và sau recalibration trên Validation1; (2) fine-tune M3
+với cùng ngân sách nhưng không có style, và thử style vector hằng số hoặc bị
+xáo trộn; (3) lặp lại với nhiều seed; (4) kiểm tra quy ước dấu câu của CVL trên
+ảnh và ảnh hưởng của padding với ảnh từ.

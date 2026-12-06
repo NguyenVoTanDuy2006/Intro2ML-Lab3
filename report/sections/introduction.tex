@@ -1,23 +1,50 @@
-\section{Introduction}
+\section{Giới thiệu}
 
-Handwritten Text Recognition (HTR) is an important task in pattern recognition and machine learning, aiming to convert images containing handwritten text into machine-readable representations. HTR has numerous practical applications, particularly in the digitization, archiving, and preservation of historical documents~\cite{garrido2026survey}. In recent years, deep learning methods~\cite{lecun2015deep} have brought significant improvements to handwritten text recognition~\cite{fujisawa2008forty}. However, developing a robust recognition system capable of effectively recognizing handwriting from different individuals remains a major challenge due to substantial variations in writing styles. Furthermore, morphological variations within characters, writing orientations, and ligatures between characters make text recognition considerably more challenging than isolated character recognition~\cite{wang2022fast}.
+\subsection{Bài toán và vì sao dùng machine learning}
 
-A common approach to addressing this problem is to develop a writer-independent recognizer trained on large-scale annotated datasets collected from multiple writers~\cite{wang2022fast}. However, collecting, annotating, and training on such datasets require considerable time and resources, while still being unable to capture the full diversity of handwriting styles. On the other hand, during inference, unlabeled handwriting samples from previously unseen writers may be available. By leveraging these samples to extract writer-specific style information and using it to guide a writer-independent recognizer, recognition performance can potentially be improved. This approach is commonly referred to as unsupervised writer adaptation.
+Handwritten Text Recognition (HTR) chuyển ảnh chữ viết tay thành văn bản máy đọc
+được, phục vụ các việc như số hóa và lưu trữ tài liệu~\cite{garrido2026survey}.
+Khó khăn chính là phong cách viết khác nhau rất nhiều giữa các người viết:
+hình dạng ký tự, độ nghiêng, khoảng cách và nét nối đều thay đổi~\cite{wang2022fast}.
 
-Previous unsupervised writer adaptation methods often rely on additional complex procedures, such as multiple-pass decoding to generate pseudo-labels for adaptation~\cite{wang2020writeraware}, or Style Transfer Mapping (STM) to transform writer-dependent features into a style-free feature space~\cite{zhang2013stm}. However, multiple-pass decoding increases computational costs and processing time, while STM encounters difficulties in defining appropriate source and target feature spaces for text recognition tasks. These limitations highlight the need for a more efficient adaptation approach capable of exploiting handwriting style information without requiring complex optimization procedures for each new writer.
+Bài toán của chúng tôi là \emph{offline handwritten text line recognition}: đầu
+vào là ảnh grayscale của một dòng chữ, đầu ra là chuỗi ký tự trong dòng đó. Ta
+không thể viết luật thủ công cho mọi biến thể chữ viết, nhưng các biến thể này
+có thể được học từ ví dụ đã có transcription, nên machine learning là hướng phù
+hợp. Về learning setting, recognizer học theo kiểu supervised từ các cặp (ảnh
+dòng, transcription), không cần vị trí từng ký tự. Style extractor được
+pretrain supervised bằng nhãn định danh người viết. Việc thích nghi với người
+viết mới là unsupervised, vì không cần transcription hay nhãn của người đó.
 
-Writer adaptation approaches can be broadly categorized into two groups according to where adaptation parameters are applied: feature-space adaptation and model-space adaptation. The former focuses on transforming writer-dependent features into writer-independent representations. Representative methods include Incremental Linear Discriminant Analysis (ILDA)~\cite{huang2009ilda}, Incremental Modified Quadratic Discriminant Function (IMQDF)~\cite{ding2010imqdf}, and STM~\cite{zhang2013stm}. In contrast, model-space adaptation aims to transform a writer-independent recognition model into a writer-dependent one by utilizing data from a specific writer. A common strategy involves re-estimating the parameters of recognition systems, such as Gaussian Mixture Model–Hidden Markov Model (GMM–HMM) systems~\cite{young2002htk} and Deep Neural Network (DNN)-based approaches~\cite{wang2018nnhmm}.
+Một recognizer writer-independent huấn luyện trên nhiều người viết vẫn gặp khó
+với người viết chưa từng thấy. Các cách thích nghi trước đây thường tốn kém, ví
+dụ multiple-pass decoding để sinh pseudo-label~\cite{wang2020writeraware} hoặc
+Style Transfer Mapping~\cite{zhang2013stm}.
 
-To address the limitations of previous adaptation methods, Wang and Du~\cite{wang2022fast} proposed a fast writer adaptation approach based on a Style Extractor Network (SEN). The SEN is trained to learn writer-specific handwriting characteristics and aggregate them into a style representation that can be integrated into a writer-independent recognizer. Consequently, during inference, the system can directly extract style information from the input handwriting image to guide recognition without requiring ground-truth transcriptions or additional model parameter updates for each new writer. The proposed method was evaluated on Chinese and English handwritten text recognition tasks, demonstrating improvements in recognition accuracy.
+\subsection{Bài báo được chọn}
 
-Building upon the work of Wang and Du~\cite{wang2022fast}, this study analyzes and reproduces the essential components of the Fast Writer Adaptation framework. Specifically, we investigate the architecture of the Style Extractor Network, the mechanism for integrating handwriting style information into the recognition network, and the associated training and inference procedures. We reproduce the English line recognition experiments of the original study, examine the effect of the local style path, and prepare an evaluation on handwriting collections that were not used in that study. Through these experiments, we seek to analyze the effectiveness and limitations of style-based writer adaptation.
+Chúng tôi chọn bài ``Fast writer adaptation with style extractor network for
+handwritten text recognition'' của Z.-R. Wang và J. Du, \textit{Neural Networks},
+tập 147, trang 42--52, 2022, DOI 10.1016/j.neunet.2021.12.002~\cite{wang2022fast}.
+Tạp chí được SCImago xếp hạng Q1. Ý tưởng chính là dùng một Style Extractor
+Network (SEN) trích style của người viết từ chính dòng đang nhận dạng, rồi đưa
+style đó vào recognizer; khi inference không cần transcription hay cập nhật tham
+số cho từng người viết. Chúng tôi chọn bài này vì ba lý do: nó giải quyết một
+điểm yếu thực tế của recognizer writer-independent; bước adaptation chỉ cần một
+lượt forward nên rẻ; và một phần cài đặt tiếng Anh được công khai, cho phép đối
+chiếu bài báo với mã.
 
-\subsection{Problem Setting and Selected Paper}
+\subsection{Đóng góp của nhóm}
 
-The task is offline handwritten text line recognition: given a grayscale image of one line, the system outputs the character sequence written in it. Hand-crafted rules cannot cover the variation of shapes, slants, spacing, and ligatures across writers, whereas this variation can be learned from transcribed examples, which makes machine learning a suitable approach. Recognition is learned in a supervised setting from pairs of line images and transcriptions, without character positions. The style extractor is additionally pretrained with writer identity labels. Adaptation to a new writer is unsupervised, since neither transcriptions nor identity labels of that writer are required.
-
-The selected paper is ``Fast writer adaptation with style extractor network for handwritten text recognition'' by Z.-R. Wang and J. Du, published in 2022 in \textit{Neural Networks}, volume 147, pages 42--52, with DOI 10.1016/j.neunet.2021.12.002~\cite{wang2022fast}. The journal is ranked in the first quartile by SCImago. We chose this paper for three reasons. It addresses a practical weakness of writer-independent recognizers; its adaptation step works on the current line alone and is therefore inexpensive at inference time; and part of the English implementation is public, which allows the paper and the code to be compared directly.
-
-\subsection{Contributions and Organization}
-
-Our contributions are the following. First, we audit the released code against the paper and provide a self-contained reimplementation of the English pipeline with explicit data contracts, resumable training, and checkpoint hashes. Second, we reproduce the four model configurations of the IAM comparison in the original study. Third, we implement the local style path, which is described in the paper but absent from the released English code, and compare it with the global-only variant. Fourth, we document an instability of the adapted network related to batch normalization and apply a recalibration step against it. Section~\ref{sec:related} reviews related work, Section~\ref{sec:framework} describes the method, Sections~\ref{sec:implementation} and~\ref{sec:modifications} present our implementation and modifications, Section~\ref{sec:setup} defines the experiments, Section~\ref{sec:results} reports and discusses the results, and Section~\ref{sec:conclusion} concludes.
+Nhóm đi theo hướng cải tiến mô hình (Option 2). Các đóng góp của nhóm là:
+\begin{itemize}
+\item Audit mã công bố và cài đặt lại pipeline tiếng Anh, có data audit chống rò
+rỉ dữ liệu, training resume được và hash cho checkpoint.
+\item Tái lập bốn cấu hình trong phép so sánh trên IAM của bài báo (M1--M4).
+\item Cài nhánh local style, có trong bài báo nhưng thiếu trong mã công bố, và so
+sánh với biến thể chỉ dùng global style.
+\item Thử một bước recalibration batch normalization cho mạng adaptation (đóng
+góp riêng của nhóm); tác dụng riêng của bước này chưa được đo.
+\item Đánh giá năm checkpoint trên bộ CVL, một dataset ngoài bài báo, và phân
+tích kết quả.
+\end{itemize}
