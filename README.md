@@ -2,7 +2,7 @@
 
 Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG đã cắt theo từng dòng. Mỗi nhóm có tối đa 10 ảnh, 25 MB mỗi ảnh. Bạn có thể sửa và sao chép từng bản chép, tải TXT theo thứ tự ảnh hoặc thử lại riêng ảnh lỗi. Ảnh và bản chép chỉ tồn tại trong phiên trang hiện tại. Mô hình chạy cục bộ, không cần tài khoản.
 
-Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions`. Xem [đặc tả](specs/002-english-note-transcription/spec.md) và [hợp đồng API](specs/002-english-note-transcription/contracts/openapi.yaml).
+Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions`. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
 
 Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối. Trình duyệt lưu hai tùy chọn này cho lần mở sau. Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
 
@@ -30,4 +30,4 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run build
 ```
 
-Test API dùng bộ nhận dạng giả để kiểm tra luồng gửi ảnh và xử lý lỗi. Hướng dẫn kiểm tra thủ công nằm trong [quickstart](specs/002-english-note-transcription/quickstart.md).
+Test API dùng bộ nhận dạng giả để kiểm tra luồng gửi ảnh và xử lý lỗi.
