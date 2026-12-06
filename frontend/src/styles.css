@@ -21,6 +21,8 @@
   --preview: #f1f5f9;
   --error-bg: #fff1f0;
   --error-text: #922b21;
+  --warning-bg: #fff4dd;
+  --warning-text: #774800;
   --danger: #b42318;
   --danger-hover: #922b21;
   --focus: #5869ce;
@@ -46,6 +48,8 @@
   --preview: #202c3c;
   --error-bg: #3c252c;
   --error-text: #ffc0ba;
+  --warning-bg: #42321c;
+  --warning-text: #ffdb91;
   --danger: #a9232d;
   --danger-hover: #bd303b;
   --focus: #adbbff;
@@ -101,6 +105,60 @@ h2 { margin: 0; font-size: 23px; }
 }
 .dropzone:hover { background: var(--drop-hover); }
 .dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.upload-gallery {
+  margin-top: 16px;
+  padding: 16px;
+  min-height: 156px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.gallery-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gallery-empty { margin: 22px 0 0; }
+.selected-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.selected-image { position: relative; min-width: 0; }
+.selected-name { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.remove-image {
+  position: absolute;
+  inset: -7px -7px auto auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.remove-image span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: #252525;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1;
+}
+.selected-image .source-panel { min-height: 106px; }
+.selected-image .source-panel img { height: 84px; }
+.upload-actions { justify-content: flex-end; margin-top: 16px; }
 
 .primary, .secondary, .quiet {
   border: 1px solid transparent;
@@ -184,8 +242,8 @@ h2 { margin: 0; font-size: 23px; }
 .result-heading, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .result-heading { justify-content: space-between; }
 .result-heading p { margin: 4px 0; }
-.notice, .alert { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
-.notice { background: var(--accent); color: var(--accent-text); }
+.upload-warning, .alert { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+.upload-warning { background: var(--warning-bg); color: var(--warning-text); }
 .alert { background: var(--error-bg); color: var(--error-text); }
 .feedback { color: var(--brand); font-size: 14px; }
 .feedback:empty { margin: 0; }
@@ -209,6 +267,17 @@ h2 { margin: 0; font-size: 23px; }
   border-radius: 8px;
 }
 .source-panel img { width: 100%; max-height: 150px; object-fit: contain; }
+.preview-button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: zoom-in;
+}
 .result-panel { display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0; }
 .result-panel p { margin: 0; }
 .result-panel label { font-weight: 650; font-size: 14px; }
@@ -236,6 +305,34 @@ footer { margin-top: 24px; }
 .dialog-actions { justify-content: flex-end; }
 .danger-button { background: var(--danger); }
 .danger-button:hover:not(:disabled) { background: var(--danger-hover); }
+
+.preview-dialog {
+  width: min(920px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+.preview-dialog::backdrop { background: rgb(15 23 42 / 72%); }
+.preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.preview-heading h2 { overflow-wrap: anywhere; }
+.preview-heading button { flex: none; }
+.preview-dialog img {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  background: var(--preview);
+  border-radius: 8px;
+}
 
 @media (max-width: 680px) {
   .main-content { padding-block: 24px; }

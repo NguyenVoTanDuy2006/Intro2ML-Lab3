@@ -6,6 +6,8 @@ Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject
 
 Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối. Trình duyệt lưu hai tùy chọn này cho lần mở sau. Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
 
+Chọn ảnh và bấm vào ảnh trong panel để xem lớn. Dùng nút **×** trên từng ảnh để bỏ ảnh đó trước khi nhấn **Hoàn tất**. Nếu chọn vượt giới hạn 10 ảnh, app báo số ảnh bị bỏ qua.
+
 ## Chạy trên máy
 
 Cần Python 3.12+, uv và Node.js. Từ thư mục gốc của repo, chạy trong PowerShell:

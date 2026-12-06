@@ -4,7 +4,6 @@ import type { TranscriptionErrorCode } from './api';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
-
 type ImageItem = {
   id: number;
   file: File;
@@ -16,30 +15,39 @@ type ImageItem = {
 
 type Batch = {
   controller: AbortController;
-  previews: string[];
+  previews: Map<number, string>;
+  nextId: number;
   queue: Promise<void>;
 };
 
 export default function App() {
+  const { t } = usePreferences();
   const [items, setItems] = useState<ImageItem[]>([]);
-  const [limitReached, setLimitReached] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [previewItem, setPreviewItem] = useState<ImageItem | null>(null);
+  const [omittedCount, setOmittedCount] = useState(0);
   const [feedback, setFeedback] = useState<'copied' | 'copyFailed'>();
   const batch = useRef<Batch | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
   const resetDialog = useRef<HTMLDialogElement>(null);
 
   function clearBatch() {
     const previous = batch.current;
     batch.current = null;
     previous?.controller.abort();
-    previous?.previews.filter(Boolean).forEach((url) => URL.revokeObjectURL(url));
+    previous?.previews.forEach((url) => {
+      if (url) URL.revokeObjectURL(url);
+    });
   }
 
   useEffect(() => {
     function onPageHide() {
       clearBatch();
       setItems([]);
-      setLimitReached(false);
+      setSubmitted(false);
+      setPreviewItem(null);
+      setOmittedCount(0);
       setFeedback(undefined);
       resetDialog.current?.close();
     }
@@ -49,6 +57,10 @@ export default function App() {
       clearBatch();
     };
   }, []);
+
+  useEffect(() => {
+    stepHeading.current?.focus();
+  }, [submitted]);
 
   function updateItem(id: number, patch: Partial<ImageItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
@@ -64,35 +76,58 @@ export default function App() {
         if (!signal.aborted) updateItem(item.id, { status: 'complete', text });
       } catch (error) {
         if (signal.aborted) return;
-        updateItem(item.id, {
-          status: 'error',
-          error: error instanceof TranscriptionError ? error.code
-            : error instanceof TypeError ? 'network_error' : 'unknown_error',
-        });
+        const code = error instanceof TranscriptionError ? error.code
+          : error instanceof TypeError ? 'network_error' : 'unknown_error';
+        updateItem(item.id, { status: 'error', error: code });
       }
     });
   }
 
   function addFiles(files: File[]) {
-    if (!files.length) return;
-    const activeBatch = batch.current ??= { controller: new AbortController(), previews: [], queue: Promise.resolve() };
-    const available = maxItems - activeBatch.previews.length;
-    setLimitReached(files.length > available);
+    if (submitted || !files.length) return;
+    const activeBatch = batch.current ??= {
+      controller: new AbortController(), previews: new Map(), nextId: 1, queue: Promise.resolve(),
+    };
+    const available = maxItems - activeBatch.previews.size;
+    setOmittedCount(Math.max(0, files.length - available));
     const added = files.slice(0, available).map((file): ImageItem => {
       const preview = file.size <= maxImageBytes ? URL.createObjectURL(file) : '';
-      const id = activeBatch.previews.push(preview);
+      const id = activeBatch.nextId++;
+      activeBatch.previews.set(id, preview);
       return { id, file, preview, status: 'queued', text: '' };
     });
     setItems((current) => [...current, ...added]);
-    added.forEach((item) => enqueue(item, activeBatch));
+  }
+
+  function removeImage(id: number) {
+    const activeBatch = batch.current;
+    if (submitted || !activeBatch?.previews.has(id)) return;
+    const preview = activeBatch.previews.get(id);
+    if (preview) URL.revokeObjectURL(preview);
+    activeBatch.previews.delete(id);
+
+    const index = items.findIndex((item) => item.id === id);
+    const neighbor = items[index + 1] ?? items[index - 1];
+    const nextFocus = neighbor ? document.getElementById('remove-image-' + neighbor.id) : filePicker.current;
+    nextFocus?.focus();
+    setItems((current) => current.filter((item) => item.id !== id));
+    setOmittedCount(0);
+  }
+
+  function startOcr() {
+    const activeBatch = batch.current;
+    if (submitted || !activeBatch || !items.length) return;
+    setSubmitted(true);
+    items.forEach((item) => enqueue(item, activeBatch));
   }
 
   function reset() {
     clearBatch();
     setItems([]);
-    setLimitReached(false);
+    setSubmitted(false);
+    setPreviewItem(null);
+    setOmittedCount(0);
     setFeedback(undefined);
-    input.current?.focus();
   }
 
   async function copy(text: string) {
@@ -127,26 +162,62 @@ export default function App() {
       </header>
       <main className="main-content">
         <header className="page-heading">
-          <h1><LocalizedText message="heading" /></h1>
-          <p className="muted"><LocalizedText message="intro" /></p>
+          <h1 ref={stepHeading} tabIndex={-1}><LocalizedText message={submitted ? 'ocrHeading' : 'heading'} /></h1>
+          {!submitted && <p className="muted"><LocalizedText message="intro" /></p>}
         </header>
 
-        <label className="dropzone"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => { event.preventDefault(); addFiles(Array.from(event.dataTransfer.files)); }}>
-          <input ref={input} type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-            aria-describedby="upload-hint"
-            onChange={(event) => {
-              addFiles(Array.from(event.target.files ?? []));
-              event.target.value = '';
-            }} />
-          <span className="primary"><LocalizedText message="choose" /></span>
-          <strong><LocalizedText message="drop" /></strong>
-          <span className="muted" id="upload-hint"><LocalizedText message="uploadHint" /></span>
-        </label>
-        {limitReached && <p className="notice" role="alert"><LocalizedText message="batchLimit" /></p>}
-
-        {items.length > 0 && (
+        {!submitted ? (
+          <>
+            <label className="dropzone"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => { event.preventDefault(); addFiles(Array.from(event.dataTransfer.files)); }}>
+              <input ref={filePicker} type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                aria-describedby="upload-hint"
+                onChange={(event) => {
+                  addFiles(Array.from(event.target.files ?? []));
+                  event.target.value = '';
+                }} />
+              <span className="primary"><LocalizedText message="choose" /></span>
+              <strong><LocalizedText message="drop" /></strong>
+              <span className="muted" id="upload-hint"><LocalizedText message="uploadHint" /></span>
+            </label>
+            {omittedCount > 0 && <p className="upload-warning" role="alert">
+              <LocalizedText message="batchLimit" values={{ count: omittedCount, limit: maxItems }} />
+            </p>}
+            <section className="upload-gallery" aria-labelledby="selected-title">
+              <div className="gallery-heading">
+                <h2 id="selected-title"><LocalizedText message="selectedImages" /></h2>
+                <span className="muted">{items.length}/{maxItems}</span>
+              </div>
+              {items.length ? (
+                <ol className="selected-images" role="list">
+                  {items.map((item) => (
+                    <li key={item.id} className="selected-image">
+                      <div className="source-panel">
+                        {item.preview ? <Preview url={item.preview} name={item.file.name}
+                          onOpen={() => setPreviewItem(item)} />
+                          : <span className="muted"><LocalizedText message="image_too_large" /></span>}
+                      </div>
+                      <button id={'remove-image-' + item.id} type="button" className="remove-image"
+                        aria-label={t('removeImage', { name: item.file.name })} onClick={() => removeImage(item.id)}>
+                        <span aria-hidden="true">×</span>
+                      </button>
+                      <p className="selected-name">{item.file.name}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="gallery-empty muted"><LocalizedText message="noSelectedImages" /></p>}
+            </section>
+            <div className="row upload-actions">
+              {items.length > 0 && <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
+                <LocalizedText message="newBatch" />
+              </button>}
+              <button className="primary" disabled={!items.length} onClick={startOcr}>
+                <LocalizedText message="finishUpload" />
+              </button>
+            </div>
+          </>
+        ) : (
           <section className="results" aria-labelledby="results-title">
             <div className="result-heading">
               <div>
@@ -180,7 +251,8 @@ export default function App() {
                     <h3>{item.file.name}</h3>
                     <div className="workspace-grid">
                       <div className="source-panel">
-                        {item.preview ? <Preview key={item.preview} url={item.preview} name={item.file.name} />
+                        {item.preview ? <Preview key={item.preview} url={item.preview} name={item.file.name}
+                          onOpen={() => setPreviewItem(item)} />
                           : <span className="muted"><LocalizedText message="noPreview" /></span>}
                       </div>
                       <div className="result-panel">
@@ -228,13 +300,34 @@ export default function App() {
           }}><LocalizedText message="newBatch" /></button>
         </div>
       </dialog>
+      {previewItem && <ImageDialog item={previewItem} onClose={() => setPreviewItem(null)} />}
     </>
   );
 }
 
-function Preview({ url, name }: { url: string; name: string }) {
+function Preview({ url, name, onOpen }: { url: string; name: string; onOpen: () => void }) {
   const { t } = usePreferences();
   const [failed, setFailed] = useState(false);
   return failed ? <span className="muted"><LocalizedText message="noPreview" /></span>
-    : <img src={url} alt={t('preview', { name })} onError={() => setFailed(true)} />;
+    : <button type="button" className="preview-button" aria-label={t('preview', { name })} onClick={onOpen}>
+      <img src={url} alt="" onError={() => setFailed(true)} />
+    </button>;
+}
+
+function ImageDialog({ item, onClose }: { item: ImageItem; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  return <dialog ref={dialog} className="preview-dialog" aria-labelledby="preview-title" onClose={onClose}>
+    <div className="preview-heading">
+      <h2 id="preview-title">{item.file.name}</h2>
+      <button type="button" className="secondary" autoFocus onClick={() => dialog.current?.close()}>
+        <LocalizedText message="closePreview" />
+      </button>
+    </div>
+    <img src={item.preview} alt={item.file.name} />
+  </dialog>;
 }
