@@ -258,6 +258,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pillow" },
     { name = "python-multipart" },
     { name = "uvicorn" },
@@ -271,13 +272,13 @@ ocr = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.116" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "pillow", specifier = ">=11,<13" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "scikit-image", marker = "extra == 'ocr'", specifier = ">=0.25" },
@@ -287,10 +288,7 @@ requires-dist = [
 provides-extras = ["ocr"]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "pytest", specifier = ">=8" },
-]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "lazy-loader"

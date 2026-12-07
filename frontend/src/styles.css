@@ -84,9 +84,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   padding: 6px clamp(16px, 5vw, 64px);
 }
 .page-heading { margin-bottom: 24px; }
-.model-picker { margin-top: 14px; }
-.model-picker label { font-weight: 650; }
-.model-picker select {
+.ocr-picker { margin-top: 14px; }
+.ocr-picker label { font-weight: 650; }
+.ocr-picker select {
   min-height: 40px;
   max-width: 100%;
   padding: 6px 10px;
@@ -334,7 +334,7 @@ h2 { margin: 0; font-size: 23px; }
 }
 .copy-icon::before { inset: 0 auto auto 0; }
 .copy-icon::after { inset: auto 0 0 auto; background: var(--surface); }
-.text-box input {
+.text-box :is(input, textarea) {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -343,7 +343,8 @@ h2 { margin: 0; font-size: 23px; }
   background: transparent;
   color: inherit;
 }
-.text-box input:focus-visible { outline-offset: -3px; }
+.text-box textarea { font: inherit; resize: vertical; }
+.text-box :is(input, textarea):focus-visible { outline-offset: -3px; }
 .sample-editor { width: 100%; margin-top: 8px; }
 .sample-editor p { margin: 8px 0 0; }
 footer { margin-top: 24px; }

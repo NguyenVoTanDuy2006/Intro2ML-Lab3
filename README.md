@@ -1,14 +1,14 @@
 # OCR chữ viết tay
 
-Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG đã cắt theo từng dòng. Mỗi nhóm có tối đa 10 ảnh, 25 MB mỗi ảnh. Bạn có thể sửa và sao chép từng bản chép, sao chép toàn bộ theo thứ tự đã chọn hoặc bấm **Thử lại ảnh này** bên dưới nội dung để nhận dạng lại ảnh đang xem. Ảnh và bản chép chỉ tồn tại trong phiên trang hiện tại. Mô hình chạy cục bộ, không cần tài khoản.
+Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG. Chọn **Ảnh một dòng** (mặc định) cho ảnh đã cắt hoặc **Ảnh nguyên trang** cho một trang một cột. Mỗi nhóm dùng cùng một loại ảnh và nhận tối đa 10 ảnh, 25 MB mỗi ảnh. Ứng dụng giữ ảnh và bản chép trong bộ nhớ của phiên trang hiện tại. Các model nhận dạng chạy cục bộ.
 
-Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions`. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
+Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions` hoặc `POST /api/page-transcriptions` tùy theo loại ảnh. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
 
 Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối. Trình duyệt lưu hai tùy chọn này cho lần mở sau. Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
 
 Chọn ảnh và bấm vào ảnh trong panel để xem lớn. Dùng nút **×** trên từng ảnh để bỏ ảnh đó trước khi nhấn **Hoàn tất**. Nếu chọn vượt giới hạn 10 ảnh, app báo số ảnh bị bỏ qua. Mỗi trang OCR hiển thị một ảnh và bản chép hoặc trạng thái của ảnh đó.
 
-Nút **Sao chép** nằm trong ô văn bản. **Sao chép toàn bộ** giữ thứ tự ảnh, mỗi trang một dòng, và để trống dòng chưa có nội dung. Khi chưa có mô hình khả dụng, các trang gặp lỗi thiếu mô hình có văn bản mẫu có thể sửa. Nếu chưa có bản chép OCR nào, nút **Sao chép toàn bộ** dùng các đoạn mẫu để demo. Các nút hiển thị **Đã sao chép** sau khi lưu thành công vào clipboard.
+Nút **Sao chép** nằm trong ô bản chép có thể chỉnh sửa. **Sao chép toàn bộ** giữ thứ tự ảnh và các dấu xuống dòng trong từng bản chép, chèn một dấu xuống dòng giữa hai ảnh và để trống vị trí ảnh chưa có nội dung. Ở chế độ **Ảnh một dòng**, khi chưa có mô hình khả dụng, ứng dụng hiển thị văn bản mẫu có thể sửa để thử sao chép.
 
 ## Chạy web app trên Windows
 
@@ -51,8 +51,9 @@ Khi PowerShell báo `Uvicorn running`, mở [web app tại cổng 8001](http://1
 ### 4. Chọn model và nhận dạng ảnh
 
 1. Chọn model ở mục **Model OCR** đầu trang. App tự tìm file ở các đường dẫn trong bảng và chọn M3 nếu có file M3 và chưa đặt model mặc định riêng.
-2. Tải ảnh JPG hoặc PNG chứa **một dòng chữ viết tay tiếng Anh**, rồi bấm **Hoàn tất**. Nếu ảnh có nhiều dòng, cắt thành từng ảnh trước khi tải lên.
-3. Để so sánh trên cùng một ảnh, chọn model khác rồi bấm **Thử lại ảnh này**. Xem tên model đã tạo ra kết quả ngay dưới bản chép.
+2. Chọn **Ảnh một dòng** cho ảnh chứa một dòng chữ viết tay tiếng Anh hoặc **Ảnh nguyên trang** cho trang một cột có các dòng tương đối tách biệt. Tải JPG hoặc PNG rồi bấm **Hoàn tất**. Với ảnh nguyên trang, ứng dụng tự căn nghiêng nhẹ, cắt các dòng từ ảnh gốc và nhận dạng từ trên xuống bằng model đã chọn.
+3. Sửa hoặc sao chép bản chép ngay trong ô văn bản. Ảnh nguyên trang có một dòng văn bản cho mỗi dòng được phát hiện, với dấu `[Dòng n: không nhận dạng được]` tại vị trí lỗi.
+4. Bấm **Thử lại ảnh này** để chạy lại ảnh đang xem bằng model đang chọn. Ở chế độ ảnh nguyên trang, thao tác này chạy lại cả bước tách dòng. Nếu cả lần thử thất bại, ứng dụng giữ bản chép trước đó cùng các chỉnh sửa. Nếu một phần thành công, ứng dụng hiển thị kết quả mới cùng các vị trí dòng lỗi. Tên model đã tạo ra bản chép nằm ngay dưới ô văn bản.
 
 ### Đặt model mặc định hoặc dùng checkpoint ở vị trí khác
 
@@ -70,13 +71,47 @@ Mở một cửa sổ PowerShell khác. Thay đường dẫn ảnh và mã model
 
 ```powershell
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\line.png' 'http://127.0.0.1:8001/api/transcriptions?model=m3'
+curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3'
 ```
 
-`HTTP 200` kèm trường `transcript` xác nhận model đã trả bản chép. Với `HTTP 503` và `model_unavailable`, kiểm tra mã model và vị trí checkpoint. Xem danh sách model mà app tìm thấy qua [API danh sách model](http://127.0.0.1:8001/api/models).
+API ảnh một dòng trả trường `transcript` khi nhận dạng thành công. API ảnh nguyên trang trả `lines` theo thứ tự đọc. Mỗi mục có `number` bắt đầu từ 1, `box` theo dạng `[trái, trên, phải, dưới]` tính bằng pixel trên ảnh gốc trước khi căn nghiêng hoặc áp dụng hướng EXIF, và `transcript` hoặc `error` (`empty_transcript` hay `inference_failed`). Cạnh phải và dưới là mốc ngoài vùng cắt. Với ảnh nghiêng, `box` bao vùng cắt đã chiếu về ảnh gốc. Khi không phát hiện dòng nào, API trả `HTTP 422` với mã `no_lines`.
+
+Với `HTTP 503` và `model_unavailable`, kiểm tra mã model và vị trí checkpoint. Danh sách checkpoint khả dụng và model mặc định cho ảnh nguyên trang có tại [API danh sách model](http://127.0.0.1:8001/api/models).
+
+### Bật tách dòng bằng Azure
+
+Bộ tách dòng cục bộ là mặc định. Để thêm lựa chọn Azure cho **Ảnh nguyên trang**, tạo tài nguyên Azure Document Intelligence. Trong thư mục dự án, tạo `.env` từ file mẫu nếu chưa có.
+
+```powershell
+if (-not (Test-Path -LiteralPath '.env')) { Copy-Item -LiteralPath '.env.example' -Destination '.env' }
+```
+
+Điền endpoint và API key vào `.env`. Lấy cả hai giá trị từ **Keys and Endpoint** của cùng một tài nguyên Azure. Git bỏ qua `.env`.
+
+```dotenv
+AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://your-resource.cognitiveservices.azure.com
+AZURE_DOCUMENT_INTELLIGENCE_KEY=your-key
+```
+
+Chạy FastAPI với `--env-file` để đọc cấu hình. Nếu server đang chạy, dừng bằng `Ctrl+C` rồi chạy lại lệnh này.
+
+```powershell
+uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
+```
+
+Sau khi khởi động lại backend, chọn **Azure Document Intelligence** ở mục **Bộ tách dòng**. FastAPI gửi một bản JPEG dưới 4 MB đến Azure Read, quy đổi đa giác Azure trả về ảnh gốc, căn nghiêng và chừa lề khi cắt từng dòng. Model Lab 3 đã chọn tạo bản chép từ các vùng cắt ở độ phân giải gốc. Nếu Azure lỗi hoặc hết hạn mức, chọn **Cục bộ** rồi bấm **Thử lại ảnh này**.
+
+```powershell
+curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=azure'
+```
+
+`GET /api/page-segmenters` liệt kê các bộ tách dòng đã cấu hình. Khóa Azure được giữ phía FastAPI. Ảnh và bản chép trong giao diện vẫn thuộc phiên trang hiện tại. Thông tin giới hạn của Azure có trong [tài liệu gói F0](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits?view=doc-intel-4.0.0).
+
+Microsoft nêu rằng Azure lưu tạm ảnh được gửi và kết quả phân tích trong 24 giờ sau khi tác vụ hoàn tất. [Chính sách dữ liệu Azure Document Intelligence](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security)
 
 ### Chạy demo hoặc phát triển giao diện
 
-- **Demo giao diện khi chưa có checkpoint.** Chạy bước 1 và bước 3. Khi tải ảnh, app hiển thị văn bản mẫu để thử chỉnh sửa và sao chép.
+- **Demo giao diện khi chưa có checkpoint.** Chạy bước 1 và bước 3. Dùng chế độ **Ảnh một dòng** để thử chỉnh sửa và sao chép văn bản mẫu.
 - **Phát triển giao diện.** Giữ backend chạy ở cổng 8001. Trong cửa sổ PowerShell khác, đặt `$env:VITE_API_TARGET = 'http://127.0.0.1:8001'` rồi chạy `npm.cmd --prefix frontend run dev`. Mở địa chỉ Vite in ra.
 
 ## Kiểm tra
@@ -88,3 +123,10 @@ npm.cmd --prefix frontend run build
 ```
 
 Các test checkpoint tạo trọng số kiểm thử từ định nghĩa model trong notebook, đối chiếu kết quả suy luận và gửi ảnh qua API. Các test này chạy cục bộ với `--extra ocr`.
+
+### Kết quả kiểm tra ảnh nguyên trang
+
+- **Tách dòng.** Trang thử ghép từ ba dòng chữ dạng viết tay cho kết quả 3/3 dòng theo đúng thứ tự trên ảnh thẳng, ảnh xoay 4° và ảnh có ô kẻ nhạt. Ảnh trắng trả `no_lines`. Với ô kẻ đậm, bộ tách gộp cả trang vào một vùng. Với nét nối giữa hai dòng, bộ tách gộp hai dòng đó.
+- **Nhận dạng.** Cả năm checkpoint trả bản chép cho ba vùng trên mẫu thẳng. Kết quả có lỗi ký tự, khoảng trắng và dấu câu. Ví dụ M4 Global trả `Every notebook tells a different story .` cho câu `Every notebook tells a different story.`. Đây là phép thử tích hợp bằng trang ghép, chưa đo độ chính xác trên tập ảnh chụp trang viết tay.
+
+Chế độ ảnh nguyên trang phù hợp với chữ tối trên nền sáng đều, bố cục một cột và khoảng cách rõ giữa các dòng. Ô kẻ đậm, nét chạm giữa các dòng, nhiều cột, bóng đổ hoặc ảnh méo phối cảnh có thể làm sai vùng cắt.

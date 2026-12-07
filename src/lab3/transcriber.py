@@ -3,7 +3,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from PIL import Image
 
@@ -57,7 +57,7 @@ def checkpoint_catalog() -> tuple[dict[str, Path], str | None]:
     return models, "m3" if "m3" in models else next(iter(models), None)
 
 
-def transcribe_image(image: Image.Image, *, model_id: str | None = None) -> str:
+def get_transcriber(model_id: str | None = None) -> Callable[[Image.Image], str]:
     if model_id is None:
         checkpoint = configured_checkpoint()
     else:
@@ -65,4 +65,8 @@ def transcribe_image(image: Image.Image, *, model_id: str | None = None) -> str:
         checkpoint = models.get(model_id)
     if checkpoint is None:
         raise ModelUnavailable("The requested OCR checkpoint is unavailable")
-    return load_model(checkpoint)(image)
+    return load_model(checkpoint)
+
+
+def transcribe_image(image: Image.Image, *, model_id: str | None = None) -> str:
+    return get_transcriber(model_id)(image)

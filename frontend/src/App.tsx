@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchModels, maxImageBytes, transcribe, TranscriptionError } from './api';
-import type { ModelCatalog, TranscriptionErrorCode } from './api';
+import { fetchAzureAvailability, fetchModels, maxImageBytes, transcribe, transcribePage, TranscriptionError } from './api';
+import type { ImageMode, ModelCatalog, PageSegmenter, TranscriptionErrorCode } from './api';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
@@ -26,7 +26,9 @@ type ImageItem = {
   preview: string;
   status: 'queued' | 'processing' | 'complete' | 'error';
   text?: string;
+  hasRecognizedText?: boolean;
   resultModel?: string;
+  resultSegmenter?: PageSegmenter;
   error?: TranscriptionErrorCode;
 };
 
@@ -43,6 +45,9 @@ export default function App() {
   const { t } = usePreferences();
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const [selectedModel, setSelectedModel] = useState<string>();
+  const [mode, setMode] = useState<ImageMode>('line');
+  const [azureAvailable, setAzureAvailable] = useState(false);
+  const [segmenter, setSegmenter] = useState<PageSegmenter>('local');
   const [items, setItems] = useState<ImageItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
@@ -68,6 +73,8 @@ export default function App() {
     function onPageHide() {
       clearBatch();
       setItems([]);
+      setMode('line');
+      setSegmenter('local');
       setSubmitted(false);
       setPageIndex(0);
       setPreviewItem(null);
@@ -98,6 +105,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (mode !== 'page') return;
+    const controller = new AbortController();
+    fetchAzureAvailability(controller.signal).then((available) => {
+      if (!controller.signal.aborted) setAzureAvailable(available);
+    }).catch(() => {
+      if (!controller.signal.aborted) setAzureAvailable(false);
+    });
+    return () => controller.abort();
+  }, [mode]);
+
+  useEffect(() => {
     if (feedback?.result !== 'copied') return;
     const timer = window.setTimeout(() => setFeedback(undefined), 2500);
     return () => window.clearTimeout(timer);
@@ -107,19 +125,38 @@ export default function App() {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
   }
 
-  function enqueue(item: ImageItem, activeBatch: Batch, model?: string) {
+  function enqueue(
+    item: ImageItem, activeBatch: Batch, imageMode: ImageMode, pageSegmenter: PageSegmenter, model?: string,
+  ) {
     const { signal } = activeBatch.controller;
     activeBatch.queue = activeBatch.queue.then(async () => {
       if (signal.aborted) return;
       updateItem(item.id, { status: 'processing' });
       try {
-        const text = await transcribe(item.file, signal, model);
-        if (!signal.aborted) updateItem(item.id, { status: 'complete', text, resultModel: model });
+        if (imageMode === 'page') {
+          const lines = await transcribePage(item.file, signal, model, pageSegmenter);
+          if (signal.aborted) return;
+          const text = lines.map((line) => line.transcript ?? t('failedLine', { number: line.number })).join('\n');
+          if (lines.every((line) => line.error)) {
+            updateItem(item.id, item.text === undefined
+              ? { status: 'error', error: 'inference_failed', text }
+              : { status: 'error', error: 'inference_failed' });
+            return;
+          }
+          updateItem(item.id, {
+            status: 'complete', text, hasRecognizedText: true, resultModel: model, resultSegmenter: pageSegmenter,
+          });
+        } else {
+          const text = await transcribe(item.file, signal, model);
+          if (!signal.aborted) {
+            updateItem(item.id, { status: 'complete', text, hasRecognizedText: true, resultModel: model });
+          }
+        }
       } catch (error) {
         if (signal.aborted) return;
         const code = error instanceof TranscriptionError ? error.code
           : error instanceof TypeError ? 'network_error' : 'unknown_error';
-        if (code === 'model_unavailable') {
+        if (code === 'model_unavailable' && imageMode === 'line') {
           setSamples((current) => current[item.id] !== undefined ? current : {
             ...current, [item.id]: demoLines[(item.id - 1) % demoLines.length],
           });
@@ -164,7 +201,7 @@ export default function App() {
     const activeBatch = batch.current;
     if (submitted || !activeBatch || !items.length || !catalog) return;
     setSubmitted(true);
-    items.forEach((item) => enqueue(item, activeBatch, activeModel));
+    items.forEach((item) => enqueue(item, activeBatch, mode, activeSegmenter, activeModel));
   }
 
   function retryOcr(item: ImageItem) {
@@ -172,12 +209,14 @@ export default function App() {
     if (!activeBatch || item.status === 'queued' || item.status === 'processing') return;
     setFeedback(undefined);
     updateItem(item.id, { status: 'queued', error: undefined });
-    enqueue(item, activeBatch, activeModel);
+    enqueue(item, activeBatch, mode, activeSegmenter, activeModel);
   }
 
   function reset() {
     clearBatch();
     setItems([]);
+    setMode('line');
+    setSegmenter('local');
     setSubmitted(false);
     setPageIndex(0);
     setPreviewItem(null);
@@ -196,16 +235,18 @@ export default function App() {
     }
   }
 
-  const completedCount = items.filter((item) => item.text !== undefined).length;
+  const completedCount = items.filter((item) => item.hasRecognizedText).length;
+  const editableCount = items.filter((item) => item.text !== undefined).length;
   const sampleCount = Object.keys(samples).length;
-  const useDemoCopy = completedCount === 0 && sampleCount > 0;
-  const copyPageCount = useDemoCopy ? sampleCount : completedCount;
+  const useDemoCopy = editableCount === 0 && sampleCount > 0;
+  const copyPageCount = useDemoCopy ? sampleCount : editableCount;
   const copiedTarget = feedback?.result === 'copied' ? feedback.target : undefined;
   const currentItem = items[pageIndex];
   const currentSample = currentItem && samples[currentItem.id];
   const currentText = currentItem?.text;
   const isCurrentItemBusy = currentItem?.status === 'queued' || currentItem?.status === 'processing';
   const activeModel = selectedModel ?? catalog?.default_model ?? undefined;
+  const activeSegmenter = azureAvailable ? segmenter : 'local';
   const showModelHint = submitted && (catalog?.models.length ?? 0) > 1;
 
   function modelName(model: string) {
@@ -231,8 +272,36 @@ export default function App() {
       <main className="main-content">
         <header className="page-heading">
           <h1 ref={stepHeading} tabIndex={-1}><LocalizedText message={submitted ? 'ocrHeading' : 'heading'} /></h1>
-          {!submitted && <p className="muted"><LocalizedText message="intro" /></p>}
-          <div className="row model-picker">
+          {!submitted && (
+            <>
+              <p className="muted"><LocalizedText message={mode === 'page' ? 'pageIntro' : 'intro'} /></p>
+              <div className="row ocr-picker">
+                <label htmlFor="image-mode"><LocalizedText message="imageMode" /></label>
+                <select id="image-mode" value={mode}
+                  onChange={(event) => setMode(event.currentTarget.value === 'page' ? 'page' : 'line')}>
+                  <option value="line">{t('lineImage')}</option>
+                  <option value="page">{t('pageImage')}</option>
+                </select>
+              </div>
+            </>
+          )}
+          {mode === 'page' && azureAvailable && (
+            <>
+              <div className="row ocr-picker">
+                <label htmlFor="page-segmenter"><LocalizedText message="segmenterLabel" /></label>
+                <select id="page-segmenter" value={activeSegmenter}
+                  aria-describedby={activeSegmenter === 'azure' ? 'azure-upload-hint' : undefined}
+                  onChange={(event) => setSegmenter(event.currentTarget.value === 'azure' ? 'azure' : 'local')}>
+                  <option value="local">{t('localSegmenter')}</option>
+                  <option value="azure">Azure Document Intelligence</option>
+                </select>
+              </div>
+              {activeSegmenter === 'azure' && <p id="azure-upload-hint" className="muted">
+                <LocalizedText message="azureUploadHint" />
+              </p>}
+            </>
+          )}
+          <div className="row ocr-picker">
             <label htmlFor="ocr-model"><LocalizedText message="modelLabel" /></label>
             <select id="ocr-model" value={activeModel ?? ''} disabled={!catalog?.models.length}
               aria-describedby={showModelHint ? 'model-retry-hint' : undefined}
@@ -316,7 +385,7 @@ export default function App() {
               </div>
             </div>
             {useDemoCopy ? <p className="notice"><LocalizedText message="demoCopyAll" /></p>
-              : !completedCount && <p className="muted"><LocalizedText message="noText" /></p>}
+              : !editableCount && <p className="muted"><LocalizedText message="noText" /></p>}
             {copyPageCount > 0 && copyPageCount < items.length
               && <p className="muted"><LocalizedText message="emptyCopyPages" /></p>}
             <p className={feedback?.result === 'copyFailed' ? 'feedback' : 'sr-only'} role="status">
@@ -353,8 +422,14 @@ export default function App() {
                             <CopyButton copied={copiedTarget === `transcript-${currentItem.id}`}
                               onClick={() => void copy(currentText, `transcript-${currentItem.id}`)} />
                           </div>
-                          <input id="ocr-transcript" lang="en" value={currentText} readOnly={isCurrentItemBusy}
-                            onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
+                          {mode === 'page' ? (
+                            <textarea id="ocr-transcript" lang="en" rows={8} value={currentText}
+                              readOnly={isCurrentItemBusy}
+                              onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
+                          ) : (
+                            <input id="ocr-transcript" lang="en" value={currentText} readOnly={isCurrentItemBusy}
+                              onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
+                          )}
                         </div>
                       )}
                       {currentItem.status !== 'complete' && (
@@ -365,6 +440,11 @@ export default function App() {
                       )}
                       {currentItem.resultModel && <p className="muted">
                         <LocalizedText message="resultModel" values={{ model: modelName(currentItem.resultModel) }} />
+                      </p>}
+                      {currentItem.resultSegmenter && azureAvailable && <p className="muted">
+                        <LocalizedText message="resultSegmenter" values={{
+                          segmenter: currentItem.resultSegmenter === 'azure' ? 'Azure' : t('localSegmenter'),
+                        }} />
                       </p>}
                       {currentText === undefined && currentSample !== undefined && (
                         <div className="sample-editor">
