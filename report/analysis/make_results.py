@@ -1,13 +1,13 @@
-"""Rebuild the report's figures and derived statistics from saved run artifacts.
+"""Rebuild the report figures and compute statistics from saved run artifacts.
 
-The input is the ``output/`` directory of the ``train-ocr/sen`` branch, in the
-layout introduced by commit ``c1a05f9`` (CVL results: ``45f8694``)::
+Use the output/ snapshot from train-ocr/sen commit
+ea8aec3e700aa046e4197017cdda8e88ac5317d5:
 
-    git archive train-ocr/sen output | tar -x -C <empty-dir>
-    python report/analysis/make_results.py <empty-dir>/output
+    git archive ea8aec3e700aa046e4197017cdda8e88ac5317d5 output | tar -x -C <empty-dir>
+    python report/analysis/make_results.py <empty-dir>/output --stats-only --iam-forms <IAM>/forms.txt
 
-Only saved histories and per-line predictions are read; no model is run.
-Requires Python 3.10+ and matplotlib.
+Statistics only read the saved predictions and use Python 3.10+.
+Omit --stats-only to read the histories and regenerate figures with matplotlib.
 """
 
 from __future__ import annotations
@@ -21,12 +21,6 @@ import re
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import matplotlib.ticker
 
 FIGURES = Path(__file__).resolve().parents[1] / "figures"
 RUNS = "checkpoints"
@@ -81,6 +75,9 @@ def style_axis(ax) -> None:
 
 
 def plot_learning_curves(series) -> None:
+    from matplotlib import pyplot as plt
+    from matplotlib.ticker import NullLocator
+
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(3.5, 4.1))
     for name, color, style in (("M1", BLUE, "-"), ("M2", ORANGE, "--"), ("M3", AQUA, ":")):
         x, y = zip(*series[name])
@@ -99,7 +96,7 @@ def plot_learning_curves(series) -> None:
     bottom.set_yscale("log")
     bottom.set_yticks([5, 10, 20, 50, 100], ["5", "10", "20", "50", "100"])
     bottom.set_ylim(4, 140)
-    bottom.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    bottom.yaxis.set_minor_locator(NullLocator())
     for epoch, color, label in ((19.5, ORANGE, "recal.\nlocal"), (119.5, BLUE, "recal. global")):
         bottom.axvline(epoch, color=color, linestyle="--", linewidth=0.7)
         bottom.text(epoch + 5, 33 if color == ORANGE else 75, label, fontsize=6, color=INK)
@@ -125,6 +122,17 @@ def read_predictions(output: Path):
 
 def iam_form(line_id: str) -> str:
     return "-".join(line_id.split("-")[:2])
+
+
+def read_iam_writers(path: Path) -> dict[str, str]:
+    """Map IAM form IDs to writer IDs from the first two columns of forms.txt."""
+    writers = {}
+    for row in path.read_text(encoding="utf-8-sig").splitlines():
+        row = row.strip()
+        if row and not row.startswith("#"):
+            form, writer, *_ = row.split()
+            writers[form] = writer
+    return writers
 
 
 def cvl_writer(sample_key: str) -> str:
@@ -175,6 +183,8 @@ def paired_bootstrap(forms):
 
 
 def plot_bootstrap(summary) -> None:
+    from matplotlib import pyplot as plt
+
     fig, axes = plt.subplots(1, 2, figsize=(3.5, 2.3), sharey=True)
     labels = [f"{a} − {b}" for a, b in COMPARISONS]
     positions = list(range(len(COMPARISONS)))[::-1]
@@ -298,16 +308,11 @@ def analyse_cvl(output: Path) -> None:
               f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output", type=Path, help="output/ directory of train-ocr/sen")
-    parser.add_argument("--preview", type=Path, help="also write PNG copies of the figures here")
-    arguments = parser.parse_args()
-    output = arguments.output
-    global PREVIEW
-    PREVIEW = arguments.preview
+def report_training_history(output: Path) -> None:
+    import matplotlib
 
-    plt.rcParams.update({
+    matplotlib.use("Agg")
+    matplotlib.rcParams.update({
         "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"],
         "font.size": 7.5, "pdf.fonttype": 42, "text.color": INK, "axes.labelcolor": INK,
     })
@@ -331,14 +336,41 @@ def main() -> None:
                 f"above10={sum(v > 10 for v in values)}"
             )
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("output", type=Path, help="output/ directory of train-ocr/sen")
+    parser.add_argument("--iam-forms", type=Path, help="IAM forms.txt for writer-level bootstrap")
+    parser.add_argument("--stats-only", action="store_true", help="print results from predictions without generating figures")
+    parser.add_argument("--preview", type=Path, help="also write PNG copies of the figures here")
+    arguments = parser.parse_args()
+    output = arguments.output
+    global PREVIEW
+    PREVIEW = arguments.preview
+
+    if not arguments.stats_only:
+        report_training_history(output)
+
     lines = read_predictions(output)
     forms = unit_totals(lines, iam_form)
     print(f"test lines={len(lines)} forms={len(forms)}")
     summary = paired_bootstrap(forms)
-    plot_bootstrap(summary)
+    if not arguments.stats_only:
+        plot_bootstrap(summary)
     for (a, b), (cer, wer) in summary.items():
-        print(f"{a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
+        print(f"IAM form {a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
               f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")
+
+    if arguments.iam_forms is not None:
+        writer_by_form = read_iam_writers(arguments.iam_forms)
+        missing = sorted(set(forms).difference(writer_by_form))
+        if missing:
+            parser.error(f"--iam-forms is missing {len(missing)} test forms, including {', '.join(missing[:5])}")
+        writers = unit_totals(lines, lambda line_id: writer_by_form[iam_form(line_id)])
+        print(f"IAM writers={len(writers)}")
+        for (a, b), (cer, wer) in paired_bootstrap(writers).items():
+            print(f"IAM writer {a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
+                  f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")
 
     for variant in VARIANTS:
         counts: Counter = Counter()
@@ -348,6 +380,8 @@ def main() -> None:
             counts += edit_operations(row["reference_text"], row["prediction_text"])
             exact += row["reference_text"] == row["prediction_text"]
         rates = [100 * f[variant][0] / f[variant][1] for f in forms.values()]
+        ce, rc, we, rw = (sum(form[variant][index] for form in forms.values()) for index in range(4))
+        print(f"IAM {variant}: test CER={100 * ce / rc:.2f}% WER={100 * we / rw:.2f}%")
         print(f"{variant}: S={counts['S']} D={counts['D']} I={counts['I']} "
               f"exact={exact} ({100 * exact / len(lines):.1f}%) "
               f"median_form_CER={statistics.median(rates):.2f}")

@@ -31,16 +31,15 @@ M4-local & 4.45 & \textbf{16.77} & \textbf{5.32} & \textbf{18.36} \\
 \end{tabular}
 \end{table}
 
-\subsection{Thành phần nào tạo ra cải thiện?}
+\subsection{So sánh ghép cặp giữa các checkpoint IAM}
 
-Hình~\ref{fig:bootstrap} cho chênh lệch ghép cặp trên test. Thêm HAM làm CER giảm
-0.65 điểm (khoảng 95\%: 0.42--0.87) và thêm fusion giảm tiếp 0.37 điểm
-(0.17--0.56); hai thay đổi này chỉ thêm chưa tới 80,000 tham số. Ngược lại, global
-style adaptation thay đổi CER $-0.04$ điểm so với M3 (khoảng $-0.22$ đến $+0.14$)
-nên không khẳng định được là có cải thiện. M4-local giảm $-0.21$ điểm CER
-($-0.40$ đến $-0.03$) so với M3, nhưng khoảng này chỉ vừa đủ không chứa 0, được
-báo cáo mà không hiệu chỉnh cho nhiều phép so sánh, và so trực tiếp với
-M4-global (chênh $-0.17$, khoảng $-0.37$ đến $+0.04$) thì chứa 0.
+Trên cùng tập test, CER thấp hơn 0.65 điểm phần trăm ở M2 so với M1 và thấp
+hơn 0.37 điểm ở M3 so với M2. Hai khoảng 95\% đều nằm dưới 0 khi lấy mẫu
+theo form hoặc theo người viết. M4-global và M4-local có CER thấp hơn M3
+lần lượt 0.04 và 0.21 điểm. Với M4-local, khoảng bootstrap theo form vừa
+loại 0, còn khoảng theo người viết chứa 0. Bằng chứng về chênh lệch giữa
+M4-local và M3 vì vậy nhạy với đơn vị lấy mẫu. Các khoảng trong
+Bảng~\ref{tab:iam_bootstrap_units} chưa hiệu chỉnh cho nhiều phép so sánh.
 
 \begin{figure}[t]
 \centering
@@ -50,6 +49,26 @@ trăm), kèm khoảng paired bootstrap 95\% theo form. Giá trị âm nghiêng v
 đứng trước.}
 \label{fig:bootstrap}
 \end{figure}
+
+\begin{table}[t]
+\caption{Chênh lệch CER trên IAM test và khoảng bootstrap 95\% theo hai đơn vị lấy mẫu (điểm phần trăm).}
+\label{tab:iam_bootstrap_units}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Cặp & $\Delta$ CER & Theo form & Theo người viết \\
+\midrule
+M2 $-$ M1 & $-0.65$ & [$-0.87$, $-0.42$] & [$-0.91$, $-0.40$] \\
+M3 $-$ M2 & $-0.37$ & [$-0.56$, $-0.17$] & [$-0.60$, $-0.13$] \\
+M4-global $-$ M3 & $-0.04$ & [$-0.22$, $+0.14$] & [$-0.28$, $+0.19$] \\
+M4-local $-$ M3 & $-0.21$ & [$-0.40$, $-0.03$] & [$-0.43$, $+0.01$] \\
+M4-local $-$ M4-global & $-0.17$ & [$-0.37$, $+0.04$] & [$-0.46$, $+0.11$] \\
+M4-local $-$ M1 & $-1.22$ & [$-1.47$, $-0.98$] & [$-1.52$, $-0.93$] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Giới hạn quan trọng.} Hai biến thể M4 được tinh chỉnh từ M3 và chọn lại checkpoint
 trên Validation1. Cần đối chứng tiếp tục huấn luyện M3 với cùng ngân sách,

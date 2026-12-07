@@ -2,9 +2,11 @@
 \label{sec:conclusion}
 
 Chúng tôi đã tái lập các thí nghiệm tiếng Anh của fast writer adaptation bằng
-pipeline tự cài đặt. Trên IAM, CER test giảm từ 6.54\% (baseline) xuống 5.53\%
-nhờ hybrid attention và visual feature fusion, và xuống 5.32\% (WER 18.36\%) khi
-thêm global--local style; các giá trị này gần số công bố nhưng đo trên hai cấu hình khác nhau. Cải thiện lớn và đáng tin cậy nhất đến từ HAM và fusion,
-chúng cũng còn hiệu quả trên CVL. Lợi thế của style adaptation thì nhỏ trên IAM,
-không phân biệt được với biến thể chỉ dùng global style, lẫn với tác động của
-việc fine-tune thêm, và không xuất hiện trên 310 người viết của CVL.
+pipeline tự cài đặt. Trên tập IAM sau lọc, CER test là 6.54\% với baseline,
+5.53\% với M3 và 5.32\% (WER 18.36\%) với M4-local. Các giá trị này gần số
+công bố, với giao thức đánh giá khác. Hai bước thêm HAM và ghép đặc trưng
+đều đi kèm mức giảm CER trên IAM và CVL. Trên IAM, khoảng bootstrap theo
+người viết của chênh lệch CER giữa M4-local và M3 chứa 0. Các phép so sánh
+checkpoint chưa tách được đóng góp của phong cách khỏi tác động của việc
+tinh chỉnh thêm. Trên ảnh dòng CVL, hai biến thể M4 cũng chưa cho thấy lợi
+ích về CER so với M3.

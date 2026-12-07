@@ -39,6 +39,7 @@ learning~\cite{gu2025docttt,gu2025metawriter,simon2026incontext}.
 người viết bằng cách pretrain SEN với nhiệm vụ writer identification rồi đưa
 style vào recognizer. Van der Werff và cộng sự~\cite{vanderwerff2023writer} cho
 thấy thông tin về người viết không phải lúc nào cũng cải thiện nhận dạng và
-phần lợi từ test-time adaptation có thể nhỏ. Vì vậy cần tách riêng đóng góp của
-cơ chế adaptation khỏi đóng góp của mô hình nền, điều chúng tôi thực hiện ở
-Mục~\ref{sec:results}.
+phần lợi từ test-time adaptation có thể nhỏ. Mục~\ref{sec:results} so sánh
+các checkpoint có và không có SEN trên cùng tập test. Vì các biến thể M4
+được huấn luyện thêm từ M3, phép so sánh này chưa tách riêng đóng góp của
+phong cách khỏi tác động của việc tinh chỉnh thêm.

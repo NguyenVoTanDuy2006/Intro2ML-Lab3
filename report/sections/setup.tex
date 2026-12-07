@@ -7,8 +7,9 @@
 
 Bảng~\ref{tab:iam_split} cho các phần chia của IAM~\cite{marti2002iam}. Loader
 của chúng tôi chỉ giữ dòng có trạng thái segmentation \texttt{ok}, loại 1,424
-trong 9,862 dòng. Bài báo dùng kích thước chưa lọc, nên tập test 1,480 dòng của
-chúng tôi có thể khác 1,861 dòng của protocol công bố. Train, validation1,
+trong 9,862 dòng. Riêng tập test giữ 1,480 trong 1,861 dòng (loại 20.5\%).
+Bảng 3 của bài báo liệt kê kích thước trước khi lọc. Danh sách dòng thực sự
+được chấm trong Bảng 6 chưa được xác nhận. Train, validation1,
 validation2 và test không chung dòng cũng không chung người viết. Tập train dùng
 để học tham số, validation1 để chọn checkpoint, và test chỉ dùng để báo cáo sau
 khi mọi lựa chọn đã chốt. Vì người viết ở validation và test chưa từng gặp,
@@ -83,11 +84,14 @@ bằng khoảng trắng. Cả hai đều phạt ba loại lỗi transcription v�
 tốt; CER đo chất lượng nhận dạng cục bộ, còn WER khắt khe hơn vì một ký tự sai
 là sai cả từ. Giá trị có thể vượt 100\% khi chèn thừa nhiều ký tự.
 
-Các dòng cùng trang có tương quan, nên độ bất định của chênh lệch giữa hai mô
-hình được ước lượng bằng paired bootstrap~\cite{efron1993bootstrap}: lấy mẫu lại
-232 form test có hoàn lại 10,000 lần (seed 42) và báo cáo khoảng percentile
-95\%. Khoảng này chỉ phản ánh việc lấy mẫu form, không phản ánh biến thiên giữa
-các lần training.
+Nhóm ước lượng độ bất định bằng paired bootstrap~\cite{efron1993bootstrap},
+trước hết lấy mẫu lại 232 form trên tập test. Vì một người viết có thể đóng
+góp nhiều form, nhóm tính thêm khoảng theo cụm người viết, dùng
+\texttt{forms.txt} để ghép các form của cùng một người trong số 128 người
+viết. Mỗi cách lấy mẫu dùng 10,000 lượt có hoàn lại với seed 42, dùng chung
+cụm mẫu cho các mô hình và báo cáo khoảng percentile 95\%. Các khoảng này
+phản ánh biến thiên do lấy mẫu tập test. Biến thiên giữa các lần huấn luyện
+cần được đánh giá bằng nhiều seed.
 
 \subsection{Đánh giá chuyển bộ dữ liệu trên CVL}
 \label{subsec:cross_dataset_setup}
@@ -145,13 +149,29 @@ thực hiện 10,000 lượt với seed 42 và báo cáo khoảng percentile 95\
 
 \subsection{Mã nguồn và bộ dữ liệu}
 
-\textbf{Mã nguồn.} Mã của dự án được lưu tại
-\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}{repository Intro2ML-Lab3 trên GitHub}.
-Các notebook huấn luyện và đánh giá IAM nằm trong
-\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/tree/train-ocr/sen/notebook/HETR}{\texttt{notebook/HETR/}}
-trên nhánh \texttt{train-ocr/sen}. Dự đoán IAM và CVL được lưu trong
-\texttt{output/benchmark/}. Mã tạo hình, tính khoảng bootstrap và phân tích
-CVL nằm tại \texttt{report/analysis/make\_results.py} trên nhánh \texttt{report}.
+\textbf{Mã nguồn và trọng số.} Repository
+\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}{Intro2ML-Lab3 trên GitHub}
+hiện ở chế độ riêng tư. Các notebook IAM và bản ghi dự đoán IAM/CVL được
+định vị tại commit
+\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/tree/ea8aec3e700aa046e4197017cdda8e88ac5317d5}{\texttt{ea8aec3}}
+của nhánh \texttt{train-ocr/sen}. Các trọng số dùng để đánh giá nằm trong
+\href{https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints}{bộ checkpoint IAM trên Kaggle},
+phiên bản 13. Cần được cấp quyền để truy cập repository và bộ trọng số.
+Khi đánh giá lại, đối chiếu SHA-256 của các tệp \texttt{best.pt} với
+manifest của lần chạy. Notebook \texttt{train-fwa} tại commit này thiếu bước
+hiệu chỉnh BatchNorm của hai lượt huấn luyện tạo checkpoint M4 cuối
+(Mục~\ref{sec:difficulties}).
+
+\textbf{Tính lại số liệu từ dự đoán.} Lấy thư mục \texttt{output/} từ commit
+\texttt{ea8aec3} và tệp \texttt{forms.txt} từ bộ IAM. Từ checkout nhánh
+\texttt{report}, chạy lệnh dưới đây, với \texttt{OUTPUT} và \texttt{FORMS}
+là hai đường dẫn tương ứng. Lệnh tính lại CER/WER test, phân tích lỗi và
+khoảng bootstrap mà không cần nạp checkpoint.
+\begin{verbatim}
+python report/analysis/make_results.py \
+  "$OUTPUT" --stats-only \
+  --iam-forms "$FORMS"
+\end{verbatim}
 
 \textbf{Bộ dữ liệu.} Dự án dùng hai bộ dữ liệu chữ viết tay công khai.
 \href{https://zenodo.org/records/19003721}{IAM Handwriting Database~3.0}~\cite{marti2002iam}
