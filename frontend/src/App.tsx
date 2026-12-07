@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { maxImageBytes, transcribe, TranscriptionError } from './api';
-import type { TranscriptionErrorCode } from './api';
+import { fetchModels, maxImageBytes, transcribe, TranscriptionError } from './api';
+import type { ModelCatalog, TranscriptionErrorCode } from './api';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
+const modelNames: Record<string, string> = {
+  m1: 'M1', m2: 'M2', m3: 'M3', 'm4-global': 'M4 Global', 'm4-local': 'M4 Local',
+};
 const demoLines = [
   'The quick brown fox jumps over the lazy dog.',
   'Pack my box with five dozen liquor jugs.',
@@ -22,7 +25,8 @@ type ImageItem = {
   file: File;
   preview: string;
   status: 'queued' | 'processing' | 'complete' | 'error';
-  text: string;
+  text?: string;
+  resultModel?: string;
   error?: TranscriptionErrorCode;
 };
 
@@ -37,6 +41,8 @@ type CopyTarget = 'all' | `transcript-${number}` | `sample-${number}`;
 
 export default function App() {
   const { t } = usePreferences();
+  const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string>();
   const [items, setItems] = useState<ImageItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
@@ -82,6 +88,16 @@ export default function App() {
   }, [submitted]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetchModels(controller.signal).then((models) => {
+      if (!controller.signal.aborted) setCatalog(models);
+    }).catch(() => {
+      if (!controller.signal.aborted) setCatalog({ models: [], default_model: null });
+    });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     if (feedback?.result !== 'copied') return;
     const timer = window.setTimeout(() => setFeedback(undefined), 2500);
     return () => window.clearTimeout(timer);
@@ -91,14 +107,14 @@ export default function App() {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item));
   }
 
-  function enqueue(item: ImageItem, activeBatch: Batch) {
+  function enqueue(item: ImageItem, activeBatch: Batch, model?: string) {
     const { signal } = activeBatch.controller;
     activeBatch.queue = activeBatch.queue.then(async () => {
       if (signal.aborted) return;
       updateItem(item.id, { status: 'processing' });
       try {
-        const text = await transcribe(item.file, signal);
-        if (!signal.aborted) updateItem(item.id, { status: 'complete', text });
+        const text = await transcribe(item.file, signal, model);
+        if (!signal.aborted) updateItem(item.id, { status: 'complete', text, resultModel: model });
       } catch (error) {
         if (signal.aborted) return;
         const code = error instanceof TranscriptionError ? error.code
@@ -124,7 +140,7 @@ export default function App() {
       const preview = file.size <= maxImageBytes ? URL.createObjectURL(file) : '';
       const id = activeBatch.nextId++;
       activeBatch.previews.set(id, preview);
-      return { id, file, preview, status: 'queued', text: '' };
+      return { id, file, preview, status: 'queued' };
     });
     setItems((current) => [...current, ...added]);
   }
@@ -146,9 +162,17 @@ export default function App() {
 
   function startOcr() {
     const activeBatch = batch.current;
-    if (submitted || !activeBatch || !items.length) return;
+    if (submitted || !activeBatch || !items.length || !catalog) return;
     setSubmitted(true);
-    items.forEach((item) => enqueue(item, activeBatch));
+    items.forEach((item) => enqueue(item, activeBatch, activeModel));
+  }
+
+  function retryOcr(item: ImageItem) {
+    const activeBatch = batch.current;
+    if (!activeBatch || item.status === 'queued' || item.status === 'processing') return;
+    setFeedback(undefined);
+    updateItem(item.id, { status: 'queued', error: undefined });
+    enqueue(item, activeBatch, activeModel);
   }
 
   function reset() {
@@ -172,18 +196,26 @@ export default function App() {
     }
   }
 
-  const completedCount = items.filter((item) => item.status === 'complete').length;
+  const completedCount = items.filter((item) => item.text !== undefined).length;
   const sampleCount = Object.keys(samples).length;
   const useDemoCopy = completedCount === 0 && sampleCount > 0;
   const copyPageCount = useDemoCopy ? sampleCount : completedCount;
   const copiedTarget = feedback?.result === 'copied' ? feedback.target : undefined;
   const currentItem = items[pageIndex];
   const currentSample = currentItem && samples[currentItem.id];
+  const currentText = currentItem?.text;
+  const isCurrentItemBusy = currentItem?.status === 'queued' || currentItem?.status === 'processing';
+  const activeModel = selectedModel ?? catalog?.default_model ?? undefined;
+  const showModelHint = submitted && (catalog?.models.length ?? 0) > 1;
+
+  function modelName(model: string) {
+    return model === 'configured' ? t('configuredModel') : modelNames[model] ?? model;
+  }
 
   function copyAll() {
     const lines = items.map((item) => {
       if (useDemoCopy) return samples[item.id] ?? '';
-      return item.status === 'complete' ? item.text : '';
+      return item.text ?? '';
     });
     void copy(lines.join('\n'), 'all');
   }
@@ -200,6 +232,18 @@ export default function App() {
         <header className="page-heading">
           <h1 ref={stepHeading} tabIndex={-1}><LocalizedText message={submitted ? 'ocrHeading' : 'heading'} /></h1>
           {!submitted && <p className="muted"><LocalizedText message="intro" /></p>}
+          <div className="row model-picker">
+            <label htmlFor="ocr-model"><LocalizedText message="modelLabel" /></label>
+            <select id="ocr-model" value={activeModel ?? ''} disabled={!catalog?.models.length}
+              aria-describedby={showModelHint ? 'model-retry-hint' : undefined}
+              onChange={(event) => setSelectedModel(event.target.value)}>
+              {!activeModel && <option value="">{t(catalog ? 'defaultModel' : 'loadingModels')}</option>}
+              {catalog?.models.map((model) => <option key={model} value={model}>{modelName(model)}</option>)}
+            </select>
+          </div>
+          {showModelHint && (
+            <p id="model-retry-hint" className="muted"><LocalizedText message="modelRetryHint" /></p>
+          )}
         </header>
 
         {!submitted ? (
@@ -248,7 +292,7 @@ export default function App() {
               {items.length > 0 && <button className="quiet" onClick={() => resetDialog.current?.showModal()}>
                 <LocalizedText message="newBatch" />
               </button>}
-              <button className="primary" disabled={!items.length} onClick={startOcr}>
+              <button className="primary" disabled={!items.length || !catalog} onClick={startOcr}>
                 <LocalizedText message="finishUpload" />
               </button>
             </div>
@@ -302,30 +346,27 @@ export default function App() {
                         : <span className="muted"><LocalizedText message="noPreview" /></span>}
                     </div>
                     <div className="result-panel">
-                      {currentItem.status === 'complete' ? (
+                      {currentText !== undefined && (
                         <div className="text-box">
                           <div className="text-box-toolbar">
                             <label htmlFor="ocr-transcript"><LocalizedText message="transcript" /></label>
                             <CopyButton copied={copiedTarget === `transcript-${currentItem.id}`}
-                              onClick={() => void copy(currentItem.text, `transcript-${currentItem.id}`)} />
+                              onClick={() => void copy(currentText, `transcript-${currentItem.id}`)} />
                           </div>
-                          <input id="ocr-transcript" lang="en" value={currentItem.text}
+                          <input id="ocr-transcript" lang="en" value={currentText} readOnly={isCurrentItemBusy}
                             onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
                         </div>
-                      ) : (
+                      )}
+                      {currentItem.status !== 'complete' && (
                         <p className={currentItem.status === 'error' ? 'alert' : 'muted'} role="status">
                           <LocalizedText message={currentItem.status === 'error'
                             ? currentItem.error ?? 'unknown_error' : currentItem.status} />
                         </p>
                       )}
-                      {currentItem.status === 'error' && (
-                        <button className="secondary" onClick={() => {
-                          if (!batch.current) return;
-                          updateItem(currentItem.id, { status: 'queued', error: undefined });
-                          enqueue(currentItem, batch.current);
-                        }}><LocalizedText message="retry" /></button>
-                      )}
-                      {currentItem.status !== 'complete' && currentSample !== undefined && (
+                      {currentItem.resultModel && <p className="muted">
+                        <LocalizedText message="resultModel" values={{ model: modelName(currentItem.resultModel) }} />
+                      </p>}
+                      {currentText === undefined && currentSample !== undefined && (
                         <div className="sample-editor">
                           <div className="text-box">
                             <div className="text-box-toolbar">
@@ -342,6 +383,10 @@ export default function App() {
                           <p id="sample-help" className="muted"><LocalizedText message="sampleHelp" /></p>
                         </div>
                       )}
+                      <button type="button" className="secondary" disabled={isCurrentItemBusy}
+                        onClick={() => retryOcr(currentItem)}>
+                        <LocalizedText message="retry" />
+                      </button>
                     </div>
                   </div>
                 </article>

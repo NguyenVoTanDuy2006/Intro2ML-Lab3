@@ -10,6 +10,15 @@ from PIL import Image
 if TYPE_CHECKING:
     from .ocr_model import NotebookOCR
 
+CHECKPOINTS = Path(__file__).resolve().parents[2] / "checkpoints"
+MODEL_FILES = {
+    "m1": Path("M1/best.pt"),
+    "m2": Path("M2/best.pt"),
+    "m3": Path("M3/best.pt"),
+    "m4-global": Path("M4/global/best.pt"),
+    "m4-local": Path("M4/local/best.pt"),
+}
+
 
 class ModelUnavailable(RuntimeError):
     pass
@@ -25,8 +34,35 @@ def load_model(checkpoint: Path) -> "NotebookOCR":
         raise ModelUnavailable("Cannot load the local OCR checkpoint") from exc
 
 
-def transcribe_image(image: Image.Image) -> str:
+def configured_checkpoint() -> Path | None:
     configured = os.getenv("LAB3_HTR_CHECKPOINT")
-    if not configured or not (checkpoint := Path(configured).expanduser()).is_file():
-        raise ModelUnavailable("Set LAB3_HTR_CHECKPOINT to a local OCR checkpoint")
+    if configured and (checkpoint := Path(configured).expanduser()).is_file():
+        return checkpoint.resolve()
+    return None
+
+
+def checkpoint_catalog() -> tuple[dict[str, Path], str | None]:
+    models = {
+        model_id: path.resolve()
+        for model_id, relative in MODEL_FILES.items()
+        if (path := CHECKPOINTS / relative).is_file()
+    }
+    configured = configured_checkpoint()
+    if configured is not None:
+        for model_id, path in models.items():
+            if path == configured:
+                return models, model_id
+        models["configured"] = configured
+        return models, "configured"
+    return models, "m3" if "m3" in models else next(iter(models), None)
+
+
+def transcribe_image(image: Image.Image, *, model_id: str | None = None) -> str:
+    if model_id is None:
+        checkpoint = configured_checkpoint()
+    else:
+        models, _ = checkpoint_catalog()
+        checkpoint = models.get(model_id)
+    if checkpoint is None:
+        raise ModelUnavailable("The requested OCR checkpoint is unavailable")
     return load_model(checkpoint)(image)

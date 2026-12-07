@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
-from .transcriber import ModelUnavailable, transcribe_image
+from .transcriber import ModelUnavailable, checkpoint_catalog, transcribe_image
 
 MAX_IMAGE_BYTES = 25_000_000
 MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + 64 * 1024
@@ -31,6 +32,11 @@ class Transcription(BaseModel):
 class TranscriptionError(BaseModel):
     code: str
     message: str
+
+
+class ModelCatalog(BaseModel):
+    models: list[str]
+    default_model: str | None
 
 
 class UploadTooLarge(MultiPartException):
@@ -89,9 +95,14 @@ def recognize(data: bytes, transcriber: Transcriber) -> JSONResponse:
     return JSONResponse({"transcript": transcript}, headers={"Cache-Control": "no-store"})
 
 
-def create_app(transcriber: Transcriber = transcribe_image) -> FastAPI:
+def create_app(transcriber: Transcriber | None = None) -> FastAPI:
     app = FastAPI(title="Lab 3 English Handwriting")
     inference_slot = asyncio.Lock()
+
+    @app.get("/api/models")
+    def list_models() -> ModelCatalog:
+        models, default_model = checkpoint_catalog()
+        return ModelCatalog(models=list(models), default_model=default_model)
 
     @app.post(
         "/api/transcriptions",
@@ -112,7 +123,7 @@ def create_app(transcriber: Transcriber = transcribe_image) -> FastAPI:
             }
         },
     )
-    async def transcribe(request: Request) -> JSONResponse:
+    async def transcribe(request: Request, model: str | None = None) -> JSONResponse:
         media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if media_type != "multipart/form-data":
             return error(415, "unsupported_format", "Hãy gửi một ảnh JPG hoặc PNG.")
@@ -137,7 +148,8 @@ def create_app(transcriber: Transcriber = transcribe_image) -> FastAPI:
                 data = await upload.read(MAX_IMAGE_BYTES + 1)
                 if len(data) > MAX_IMAGE_BYTES:
                     return too_large()
-                return await run_in_threadpool(recognize, data, transcriber)
+                selected = transcriber if transcriber is not None else partial(transcribe_image, model_id=model)
+                return await run_in_threadpool(recognize, data, selected)
             finally:
                 await form.close()
 

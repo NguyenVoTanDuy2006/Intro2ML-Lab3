@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from lab3.app import MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, create_app
+from lab3 import transcriber
 
 
 def image_bytes(format: str = "PNG") -> bytes:
@@ -85,3 +86,34 @@ def test_inference_failure_is_local_to_one_request() -> None:
     assert failed.json()["code"] == "inference_failed"
     assert "private model diagnostic" not in failed.text
     assert next_image.json() == {"transcript": "Retry worked"}
+
+
+def test_model_selection_uses_local_catalog(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for relative in ("M2/best.pt", "M3/best.pt", "M4/local/best.pt", "custom.pt"):
+        checkpoint = tmp_path / relative
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.touch()
+
+    monkeypatch.setattr(transcriber, "CHECKPOINTS", tmp_path)
+    monkeypatch.setattr(transcriber, "load_model", lambda path: lambda _: path.relative_to(tmp_path).as_posix())
+    monkeypatch.delenv("LAB3_HTR_CHECKPOINT", raising=False)
+    files = {"file": ("line.png", image_bytes(), "image/png")}
+
+    with TestClient(create_app()) as client:
+        assert client.get("/api/models").json() == {
+            "models": ["m2", "m3", "m4-local"], "default_model": "m3",
+        }
+        monkeypatch.setenv("LAB3_HTR_CHECKPOINT", str(tmp_path / "M2/best.pt"))
+        assert client.get("/api/models").json()["default_model"] == "m2"
+        assert client.post("/api/transcriptions", files=files).json() == {"transcript": "M2/best.pt"}
+        assert client.post("/api/transcriptions?model=m4-local", files=files).json() == {"transcript": "M4/local/best.pt"}
+        for unavailable in ("m1", "../../custom.pt"):
+            response = client.post("/api/transcriptions", params={"model": unavailable}, files=files)
+            assert response.status_code == 503
+            assert response.json()["code"] == "model_unavailable"
+
+        monkeypatch.setenv("LAB3_HTR_CHECKPOINT", str(tmp_path / "custom.pt"))
+        assert client.get("/api/models").json() == {
+            "models": ["m2", "m3", "m4-local", "configured"], "default_model": "configured",
+        }
+        assert client.post("/api/transcriptions?model=configured", files=files).json() == {"transcript": "custom.pt"}

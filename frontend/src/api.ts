@@ -12,12 +12,21 @@ export class TranscriptionError extends Error {
   }
 }
 
-export async function transcribe(file: File, signal: AbortSignal): Promise<string> {
+export type ModelCatalog = { models: string[]; default_model: string | null };
+
+export async function fetchModels(signal: AbortSignal): Promise<ModelCatalog> {
+  const response = await fetch('/api/models', { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not load OCR models');
+  return response.json();
+}
+
+export async function transcribe(file: File, signal: AbortSignal, model?: string): Promise<string> {
   if (file.size > maxImageBytes) throw new TranscriptionError('image_too_large');
 
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch('/api/transcriptions', { method: 'POST', body: form, signal });
+  const url = model ? `/api/transcriptions?model=${encodeURIComponent(model)}` : '/api/transcriptions';
+  const response = await fetch(url, { method: 'POST', body: form, signal });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const code = serverErrors.find((error) => error === data?.code);

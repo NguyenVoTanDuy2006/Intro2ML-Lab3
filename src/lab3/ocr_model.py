@@ -205,6 +205,76 @@ class Bridge(nn.Module):
         )
 
 
+class M4StyleEncoder(nn.Module):
+    """Return the sequence used by the HETR M4 style bridge."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.cnn = nn.Sequential(
+            nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(3, 2),
+            nn.Conv2d(16, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2, 2),
+            nn.Conv2d(32, 64, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2, 2),
+            nn.Conv2d(64, 128, 3, padding=1), nn.ReLU(), nn.MaxPool2d((2, 1)),
+        )
+        self.map2seq = nn.Linear(128, 32)
+        self.rnn = nn.LSTM(32, 128, bidirectional=True)
+        self.classifier = nn.Linear(256, 283)
+
+    def forward(self, image: torch.Tensor) -> torch.Tensor:
+        features = self.cnn(image)
+        sequence = F.adaptive_avg_pool2d(features, (1, features.shape[-1])).squeeze(2)
+        sequence = sequence.permute(2, 0, 1)
+        context, _ = self.rnn(self.map2seq(sequence))
+        return context.transpose(0, 1)
+
+
+class M4Bridge(nn.Module):
+    def __init__(self, tau: int | None) -> None:
+        super().__init__()
+        self.tau = tau
+        self.global_transform = nn.Sequential(nn.Linear(256, 256), nn.ReLU(), nn.Linear(256, 128), nn.ReLU())
+        self.local_transform = (
+            nn.Sequential(nn.Linear(768, 256), nn.ReLU(), nn.Linear(256, 128), nn.ReLU())
+            if tau is not None else None
+        )
+        inputs = 128 if tau is None else 256
+        self.adaptation = nn.ModuleList([nn.Linear(inputs, 32) for _ in range(3)])
+
+    def forward(self, sequence: torch.Tensor, widths: tuple[int, int, int]) -> StyleBiases:
+        global_style = self.global_transform(sequence.mean(dim=1))
+        if self.tau is None or self.local_transform is None:
+            first, second, third = [layer(global_style)[:, :, None, None] for layer in self.adaptation]
+            return first, second, third
+
+        steps = sequence.shape[1]
+        positions = torch.arange(steps, device=sequence.device)
+        left = (positions - self.tau).clamp(min=0)
+        right = (positions + self.tau).clamp(max=steps - 1)
+        local_style = self.local_transform(torch.cat((sequence[:, left], sequence, sequence[:, right]), dim=2))
+        joint_style = torch.cat((global_style.unsqueeze(1).expand(-1, steps, -1), local_style), dim=2)
+        first, second, third = [
+            F.interpolate(layer(joint_style).transpose(1, 2), size=width, mode="linear", align_corners=False).unsqueeze(2)
+            for layer, width in zip(self.adaptation, widths, strict=True)
+        ]
+        return first, second, third
+
+
+class M4Model(nn.Module):
+    """Joint FWA exported by notebook/HETR/train-fwa.ipynb on the training branch."""
+
+    def __init__(self, tau: int | None) -> None:
+        super().__init__()
+        self.recognizer = OCRModel(len(ALPHABET))
+        self.sen = M4StyleEncoder()
+        self.bridge = M4Bridge(tau)
+
+    def forward(self, image: torch.Tensor) -> torch.Tensor:
+        width = image.shape[-1]
+        pooled_width = (width - 3) // 2 + 1
+        biases = self.bridge(self.sen(image), (width, pooled_width, pooled_width))
+        return self.recognizer(image, biases)
+
+
 def preprocess(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
     """Apply the validation transform used by the checkpoint's notebook."""
     pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
@@ -242,10 +312,13 @@ class NotebookOCR:
     def __init__(self, checkpoint: Path) -> None:
         payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
         self.senocr = "metadata" in payload and "models" in payload
+        self.model: nn.Module
         self.style_encoder: StyleEncoder | None = None
         self.bridge: Bridge | None = None
         if self.senocr:
             self._load_senocr(payload)
+        elif payload["contract"].get("stage") == "fwa":
+            self._load_m4(payload)
         else:
             self._load_ocr(payload)
 
@@ -261,6 +334,23 @@ class NotebookOCR:
             raise ValueError("Checkpoint must match the train-ocr.ipynb OCR contract")
 
         self.model = OCRModel(len(ALPHABET), contract["use_ham"], contract["use_visual_context"])
+        self.model.load_state_dict(payload["model"], strict=True)
+        self.model.eval()
+
+    def _load_m4(self, payload: dict) -> None:
+        contract = payload["contract"]
+        variant = contract.get("style_variant")
+        tau = contract.get("style", {}).get("tau")
+        if (
+            payload.get("mode") != "train"
+            or contract.get("variant") != "M3+SEN"
+            or contract.get("alphabet") != ALPHABET
+            or tuple(contract.get("image_size", ())) != IMAGE_SIZE
+            or (variant, tau) not in (("global", None), ("connection2_tau3", 3))
+        ):
+            raise ValueError("Checkpoint must match the HETR M4 Global or Local inference contract")
+
+        self.model = M4Model(tau)
         self.model.load_state_dict(payload["model"], strict=True)
         self.model.eval()
 

@@ -12,7 +12,7 @@ torch = pytest.importorskip("torch")
 transform = pytest.importorskip("skimage.transform")
 
 from lab3.app import create_app
-from lab3.ocr_model import ALPHABET, IMAGE_SIZE, NotebookOCR, preprocess
+from lab3.ocr_model import ALPHABET, IMAGE_SIZE, M4Model, NotebookOCR, preprocess
 from lab3.transcriber import load_model
 
 
@@ -174,3 +174,21 @@ def test_invalid_senocr_bundle_returns_unavailable(problem, senocr, tmp_path, mo
         response = submit_image(image)
     assert response.status_code == 503
     assert response.json()["code"] == "model_unavailable"
+
+
+@pytest.mark.parametrize(("variant", "tau"), [("global", None), ("connection2_tau3", 3)])
+def test_m4_joint_checkpoint_loads_both_style_variants(variant, tau, tmp_path) -> None:
+    reference = M4Model(tau).eval()
+    path = tmp_path / "best.pt"
+    torch.save({
+        "mode": "train",
+        "contract": {
+            "stage": "fwa", "variant": "M3+SEN", "style_variant": variant, "style": {"tau": tau},
+            "alphabet": ALPHABET, "image_size": list(IMAGE_SIZE),
+        },
+        "model": reference.state_dict(),
+    }, path)
+    tensor = torch.rand(1, 1, 40, 97)
+    with torch.inference_mode():
+        expected = reference(tensor)
+    torch.testing.assert_close(NotebookOCR(path).predict_logits(tensor), expected)

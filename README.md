@@ -1,6 +1,6 @@
 # OCR chữ viết tay
 
-Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG đã cắt theo từng dòng. Mỗi nhóm có tối đa 10 ảnh, 25 MB mỗi ảnh. Bạn có thể sửa và sao chép từng bản chép, sao chép toàn bộ theo thứ tự đã chọn hoặc thử lại riêng ảnh lỗi. Ảnh và bản chép chỉ tồn tại trong phiên trang hiện tại. Mô hình chạy cục bộ, không cần tài khoản.
+Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG đã cắt theo từng dòng. Mỗi nhóm có tối đa 10 ảnh, 25 MB mỗi ảnh. Bạn có thể sửa và sao chép từng bản chép, sao chép toàn bộ theo thứ tự đã chọn hoặc bấm **Thử lại ảnh này** bên dưới nội dung để nhận dạng lại ảnh đang xem. Ảnh và bản chép chỉ tồn tại trong phiên trang hiện tại. Mô hình chạy cục bộ, không cần tài khoản.
 
 Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions`. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
 
@@ -10,31 +10,15 @@ Chọn ảnh và bấm vào ảnh trong panel để xem lớn. Dùng nút **×**
 
 Nút **Sao chép** nằm trong ô văn bản. **Sao chép toàn bộ** giữ thứ tự ảnh, mỗi trang một dòng, và để trống dòng chưa có nội dung. Khi chưa có mô hình khả dụng, các trang gặp lỗi thiếu mô hình có văn bản mẫu có thể sửa. Nếu chưa có bản chép OCR nào, nút **Sao chép toàn bộ** dùng các đoạn mẫu để demo. Các nút hiển thị **Đã sao chép** sau khi lưu thành công vào clipboard.
 
-## Chạy web app với checkpoint trên Windows
+## Chạy web app trên Windows
 
-Cần Python 3.12+, `uv` và Node.js (ví dụ Node.js 22). Mở PowerShell tại thư mục `Intro2ML-Lab3` chứa `pyproject.toml` và `frontend/`.
+Nếu app đang chạy, mở [web app tại cổng 8001](http://127.0.0.1:8001) và chuyển đến bước 4.
 
-Nếu PowerShell đang mở ở thư mục cha `lab3`, chạy `Set-Location .\Intro2ML-Lab3` trước.
+### 1. Chuẩn bị lần đầu
 
-### 1. Chuẩn bị checkpoint
+Bạn cần Python 3.12+, `uv` và Node.js. Mở PowerShell trong thư mục `Intro2ML-Lab3` có file `pyproject.toml`. Nếu đang ở thư mục cha `lab3`, chạy `cd .\Intro2ML-Lab3`.
 
-Checkpoint được cung cấp riêng. Tạo thư mục lưu checkpoint trong repo trước.
-
-```powershell
-New-Item -ItemType Directory -Path '.\checkpoints' -Force
-```
-
-Giải nén file tải về từ Kaggle hoặc lấy `best.pt` trực tiếp từ nhóm model. Chọn checkpoint của một lần huấn luyện thật theo bảng dưới, rồi chép file đã chọn vào `checkpoints\best.pt`. Nếu Kaggle báo `403`, cần mở link bằng tài khoản đã được cấp quyền hoặc lấy file trực tiếp từ nhóm. [Checkpoint của nhóm trên Kaggle](https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints)
-
-| Muốn chạy | File cần chọn |
-| --- | --- |
-| FWA có SEN và Bridge | `train/fwa/best.pt` từ [train-senocr.ipynb](notebook/train-senocr.ipynb) |
-| OCR HAM + Vis | `train/ocr/best.pt` từ [train-senocr.ipynb](notebook/train-senocr.ipynb) |
-| OCR M1, M2 hoặc M3 | `train/ocr/<VARIANT>/best.pt` từ [train-ocr.ipynb](notebook/train-ocr.ipynb), với `<VARIANT>` là `M1`, `M2` hoặc `M3` |
-
-Bundle `train/fwa/best.pt` đã chứa recognizer, SEN, Bridge và metadata. App nhận trực tiếp bundle này. Thư mục `checkpoints/` được Git bỏ qua.
-
-### 2. Cài đặt và khởi động
+Chạy ba lệnh dưới đây một lần để cài thư viện và build giao diện.
 
 ```powershell
 uv sync --locked --extra ocr
@@ -42,31 +26,58 @@ npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
 ```
 
-Trong cùng cửa sổ PowerShell, chạy `Test-Path -LiteralPath '.\checkpoints\best.pt' -PathType Leaf`. Khi kết quả là `True`, cấu hình checkpoint rồi chạy server. Nếu lưu file ngoài repo, thay `.\checkpoints\best.pt` bằng đường dẫn thực tế. Nếu chưa có file, dùng lệnh ở mục **Chạy demo hoặc phát triển giao diện**.
+### 2. Đặt checkpoint vào đúng thư mục
+
+Giải nén gói Kaggle vào `checkpoints/` trong thư mục dự án và giữ nguyên cấu trúc dưới đây. Chỉ cần đặt các file của model bạn muốn dùng. Nếu tải Kaggle bị `403`, đăng nhập bằng tài khoản có quyền hoặc lấy file trực tiếp từ nhóm. [Checkpoint của nhóm trên Kaggle](https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints)
+
+| Model | Đường dẫn từ thư mục dự án | Mã dùng trong API |
+| --- | --- | --- |
+| M1 | `checkpoints/M1/best.pt` | `m1` |
+| M2 | `checkpoints/M2/best.pt` | `m2` |
+| M3 | `checkpoints/M3/best.pt` | `m3` |
+| M4 Global | `checkpoints/M4/global/best.pt` | `m4-global` |
+| M4 Local | `checkpoints/M4/local/best.pt` | `m4-local` |
+
+### 3. Khởi động app
+
+Chạy lệnh sau từ thư mục `Intro2ML-Lab3`.
 
 ```powershell
-$env:LAB3_HTR_CHECKPOINT = (Resolve-Path -LiteralPath '.\checkpoints\best.pt' -ErrorAction Stop).Path
-uv run --extra ocr lab3
+uv run --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
 ```
 
-App phục vụ web tại `127.0.0.1:8000` và nạp model lên CPU khi nhận ảnh đầu tiên. Khi đổi checkpoint, dừng server bằng `Ctrl+C`, cập nhật biến môi trường rồi chạy lại lệnh khởi động.
+Khi PowerShell báo `Uvicorn running`, mở [web app tại cổng 8001](http://127.0.0.1:8001). Giữ PowerShell mở trong lúc dùng app. Bấm `Ctrl+C` để dừng server.
 
-### 3. Kiểm tra nhận dạng
+### 4. Chọn model và nhận dạng ảnh
 
-Mở web app, chọn ảnh JPG hoặc PNG đã cắt theo một dòng chữ viết tay tiếng Anh, rồi bấm **Hoàn tất**. [Mở web app](http://127.0.0.1:8000)
+1. Chọn model ở mục **Model OCR** đầu trang. App tự tìm file ở các đường dẫn trong bảng và chọn M3 nếu có file M3 và chưa đặt model mặc định riêng.
+2. Tải ảnh JPG hoặc PNG chứa **một dòng chữ viết tay tiếng Anh**, rồi bấm **Hoàn tất**. Nếu ảnh có nhiều dòng, cắt thành từng ảnh trước khi tải lên.
+3. Để so sánh trên cùng một ảnh, chọn model khác rồi bấm **Thử lại ảnh này**. Xem tên model đã tạo ra kết quả ngay dưới bản chép.
 
-Để kiểm tra trực tiếp API, mở một cửa sổ PowerShell khác và thay `D:\images\line.png` bằng đường dẫn đến ảnh của bạn.
+### Đặt model mặc định hoặc dùng checkpoint ở vị trí khác
+
+Trước khi khởi động app ở bước 3, có thể trỏ `LAB3_HTR_CHECKPOINT` đến file muốn chọn mặc định. Ví dụ, chọn M4 Local mặc định bằng lệnh sau.
 
 ```powershell
-curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\line.png' http://127.0.0.1:8000/api/transcriptions
+$env:LAB3_HTR_CHECKPOINT = (Resolve-Path -LiteralPath '.\checkpoints\M4\local\best.pt' -ErrorAction Stop).Path
 ```
 
-`HTTP 200` kèm trường `transcript` xác nhận đã nhận dạng bằng model. Nếu nhận `HTTP 503` với `model_unavailable`, kiểm tra `LAB3_HTR_CHECKPOINT` trong cửa sổ chạy server và đối chiếu file với bảng trên. Trang web có thể hiển thị văn bản mẫu khi model chưa khả dụng.
+Đường dẫn riêng đến bundle OCR hoặc FWA từ notebook sẽ xuất hiện dưới tên **Checkpoint cấu hình sẵn**. [Notebook train-senocr](notebook/train-senocr.ipynb)
+
+### Kiểm tra nhận dạng qua API
+
+Mở một cửa sổ PowerShell khác. Thay đường dẫn ảnh và mã model theo bảng ở bước 2.
+
+```powershell
+curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\line.png' 'http://127.0.0.1:8001/api/transcriptions?model=m3'
+```
+
+`HTTP 200` kèm trường `transcript` xác nhận model đã trả bản chép. Với `HTTP 503` và `model_unavailable`, kiểm tra mã model và vị trí checkpoint. Xem danh sách model mà app tìm thấy qua [API danh sách model](http://127.0.0.1:8001/api/models).
 
 ### Chạy demo hoặc phát triển giao diện
 
-- **Demo giao diện.** Build frontend theo bước 2, chạy `Remove-Item Env:LAB3_HTR_CHECKPOINT -ErrorAction SilentlyContinue` rồi `uv run lab3` để mở app với văn bản mẫu.
-- **Phát triển giao diện.** Sau khi chạy `npm.cmd --prefix frontend ci`, giữ backend chạy ở cổng 8000 và chạy `npm.cmd --prefix frontend run dev` ở cửa sổ khác. Mở địa chỉ Vite in ra để xem thay đổi trên giao diện.
+- **Demo giao diện khi chưa có checkpoint.** Chạy bước 1 và bước 3. Khi tải ảnh, app hiển thị văn bản mẫu để thử chỉnh sửa và sao chép.
+- **Phát triển giao diện.** Giữ backend chạy ở cổng 8001. Trong cửa sổ PowerShell khác, đặt `$env:VITE_API_TARGET = 'http://127.0.0.1:8001'` rồi chạy `npm.cmd --prefix frontend run dev`. Mở địa chỉ Vite in ra.
 
 ## Kiểm tra
 
