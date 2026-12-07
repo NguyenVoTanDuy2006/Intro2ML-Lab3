@@ -15,7 +15,7 @@ Một mạng trích phong cách người viết (**SEN**) được huấn luyệ
 | Hạng mục | Trạng thái |
 |---|---|
 | Tái lập trên IAM (tiếng Anh, HETR) | Đã train và benchmark |
-| Đánh giá trên dataset mới (CVL + WashingtonDB) | **Đang chờ kết quả benchmark** |
+| Đánh giá trên tập mới CVL 1.1 | Đã chấm 10.980 ảnh dòng tiếng Anh bằng năm checkpoint IAM v13 |
 | Nhánh tiếng Trung (CASIA, HCTR) | Đã viết code, **chưa train và đánh giá trên dữ liệu thật** |
 
 ## Kết quả trên IAM
@@ -28,23 +28,23 @@ Một mạng trích phong cách người viết (**SEN**) được huấn luyệ
 | M4-global | M3 + SEN, chỉ dùng phong cách toàn cục |
 | M4-local | M3 + SEN, thêm phong cách cục bộ (Connection 2, τ=3) |
 
-CER / WER tính bằng %. Cột "Paper" là Bảng 6 của bài báo.
+CER / WER tính bằng %. Cột “Paper” lấy từ Bảng 6 của Wang và Du. Bài báo liệt kê 1.861 dòng trong phần chia test, còn nhóm chấm 1.480 dòng sau lọc (loại 20,5%). Hai giao thức chỉ dùng để đối chiếu tham khảo.
 
 | Mô hình | Validation1 (747 dòng) | Paper | Test (1.480 dòng) | Paper |
 |---|---|---|---|---|
 | M1 | 5,45 / 20,29 | 5,29 / 19,83 | 6,54 / 22,24 | 6,39 / 22,03 |
 | M2 | 4,72 / 18,18 | 4,72 / 18,02 | 5,90 / 20,22 | 5,64 / 20,39 |
 | M3 | 4,60 / 17,64 | 4,58 / 17,40 | 5,53 / 18,96 | 5,50 / 19,50 |
-| M4-global | 4,42 / 17,00 | 4,40 / 16,60 | 5,49 / 18,77 | 5,30 / 18,50 |
+| M4-global | 4,42 / 17,00 | — | 5,49 / 18,77 | — |
 | M4-local | 4,45 / 16,77 | 4,40 / 16,60 | 5,32 / 18,36 | 5,30 / 18,50 |
 
-Số liệu test lấy từ [`output/benchmark/IAM/summary.csv`](output/benchmark/IAM/summary.csv).
+Số liệu test lấy từ [bảng IAM đã lưu ở commit `ea8aec3`](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/benchmark/IAM/summary.csv).
 
 Cách đọc kết quả:
 
 - Test lệch Bảng 6 tối đa 0,26 điểm % CER và 0,54 điểm % WER.
 - Theo quy tắc chọn bằng validation1 CER, M4-global đứng trước M4-local. Không chọn mô hình dựa trên điểm test.
-- Bootstrap theo trang trên test: mức giảm CER của M4-global so với M3 chưa khác 0 một cách đáng tin cậy; của M4-local chỉ hơn sát ngưỡng.
+- M4-local giảm 0,21 điểm CER so với M3. Khoảng bootstrap 95% là [−0,40; −0,03] theo form và [−0,43; +0,01] theo người viết. So sánh dùng các checkpoint đã chọn. Các lượt tinh chỉnh thêm của M4 khiến phép so sánh chưa tách được đóng góp riêng của phong cách.
 - Phong cách cục bộ và Connection 2 là phương pháp **trong bài báo** (mục 3.2, Hình 5) mà code IAM của tác giả không có. Đây không phải cải tiến mới của nhóm.
 
 ## Cấu trúc thư mục
@@ -89,9 +89,9 @@ Các notebook IAM chạy trên **Kaggle với 2 GPU Tesla T4** và dùng thư vi
 
 | Dataset | Dùng cho | Nguồn chính thức | Điều khoản |
 |---|---|---|---|
-| IAM | Train và test HETR | <https://fki.tic.heia-fr.ch/databases/iam-handwriting-database> | Nghiên cứu phi thương mại, cần đăng ký |
-| CVL 1.1 | Dataset mới | <https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/> | CC BY-NC 3.0 |
-| WashingtonDB 1.0 | Dataset mới | <https://fki.tic.heia-fr.ch/databases/washington-database> | Nghiên cứu và giảng dạy phi thương mại |
+| IAM 3.0 | Huấn luyện và đánh giá HETR | [IAM Handwriting Database](https://zenodo.org/records/19003721) | Nghiên cứu phi thương mại |
+| CVL 1.1 | Đánh giá trên ảnh dòng tiếng Anh | [CVL Database](https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/) | CC BY-NC 3.0 |
+| WashingtonDB 1.0 | Dữ liệu tham khảo trong bộ sưu tập | <https://fki.tic.heia-fr.ch/databases/washington-database> | Nghiên cứu và giảng dạy phi thương mại |
 | CASIA-HWDB, ICDAR 2013 | HCTR | <https://nlpr.ia.ac.cn/databases/handwriting/Download.html> | Theo thỏa thuận của CASIA |
 
 Notebook IAM cần một thư mục gồm `lines/`, `lines.txt`, `forms.txt` và các file split; đặt `IAM_ROOT` nếu notebook không tự tìm được. Cấu trúc bộ CVL + WashingtonDB mô tả tại [`data/newDataset/README.md`](data/newDataset/README.md).
@@ -110,7 +110,7 @@ Split IAM (bỏ các dòng `err` trong `lines.txt`):
 
 ## Checkpoint
 
-Đặt bộ checkpoint vào `output/checkpoints/`:
+Với tài khoản đã được cấp quyền, mở [bộ trọng số IAM trên Kaggle](https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints), chọn **version 13**, rồi gắn vào notebook bằng **Add Input**. Để dùng cục bộ, tải và giải nén phiên bản đó vào `output/checkpoints/`:
 
 ```text
 output/checkpoints/
@@ -119,8 +119,7 @@ output/checkpoints/
 └── M4/global/  M4/local/     # best.pt, last.pt, history.json, run_manifest.json
 ```
 
-- Kaggle dataset: `nvtd1796/iam-fast-fwa-checkpoints`, version 13 (riêng tư).
-- Link công khai cho người chấm: **TODO**. Cần bổ sung trước khi nộp.
+Đối chiếu SHA-256 của các tệp `best.pt` với [manifest benchmark IAM](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/benchmark/IAM/run_manifest.json). Trọng số được lưu riêng trên Kaggle. Repository GitHub hiện ở chế độ riêng tư. Trước khi nộp, nhóm cần kiểm tra quyền ở cả hai nơi bằng tài khoản người chấm hoặc chuẩn bị gói nộp có mã và bản ghi dự đoán. Người chạy suy luận cần thêm quyền truy cập trọng số.
 
 ## Tái lập kết quả IAM
 
@@ -147,15 +146,30 @@ Seed 42, ảnh 124×1751, RMSProp 0,0005, tối đa 400 epoch.
 - Session Kaggle có giới hạn thời gian; gắn output cũ làm input và để `RESUME = "auto"`.
 - Checkpoint chọn bằng validation1 CER, hòa thì xét WER. Test chỉ chạy khi bật `RUN_FINAL_TEST` sau khi đã khóa checkpoint.
 
-> **Chưa tái lập trọn vẹn được M4.** Hai checkpoint M4 cuối được fine-tune từ lần chạy trước (epoch 119 và 19) và có hiệu chỉnh BatchNorm trước validation. Notebook thực hiện bước đó chưa có trong repo; cấu hình chỉ còn trong `run_manifest.json` của từng mô hình. Train lại bằng `train-fwa.ipynb` có thể cho số khác.
+> **Tái huấn luyện M4.** Hai checkpoint cuối khởi tạo từ các lượt trước (global ở epoch 119, local ở epoch 19) và có hiệu chỉnh BatchNorm trên ba lớp nhận bias trước validation. `train-fwa.ipynb` trong snapshot `ea8aec3` chưa có bước hiệu chỉnh đã dùng khi tạo các checkpoint cuối. Xem cấu hình tại [manifest M4-global](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/checkpoints/M4/global/run_manifest.json) và [M4-local](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/checkpoints/M4/local/run_manifest.json). Dùng checkpoint v13 để đánh giá lại; huấn luyện từ notebook hiện có có thể cho số khác.
 
 Chi tiết từng notebook: [`notebook/HETR/README.md`](notebook/HETR/README.md).
 
-### 3. Dataset mới
+## Đánh giá trên CVL 1.1
 
-[`benchmark-handwriting-collection.ipynb`](notebook/HETR/benchmark-handwriting-collection.ipynb) đánh giá 5 checkpoint trên CVL + WashingtonDB, không train thêm. Gắn checkpoint (version 13) và dataset `nvtd1796/lab3-handwriting-recognition-collection`, chạy `preflight` rồi `benchmark`.
+Báo cáo dùng cùng năm checkpoint IAM v13 để chấm **10.980 ảnh dòng tiếng Anh** của 310 người viết từ cả hai split gốc CVL. Kết quả CER/WER trên phiên âm gốc nằm trong [summary_line.csv](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/benchmark/CVL/summary_line.csv). M3 có CER thấp nhất (17,29%) và M4-local có WER thấp nhất (51,49%).
 
-Kết quả: **đang chờ**. Số liệu trên dataset này không so trực tiếp được với IAM hay với bài báo.
+Phiên Kaggle CVL đã ghi đủ dự đoán của năm mô hình trên tập dòng. Trạng thái `incomplete` trong [manifest CVL](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/benchmark/CVL/run_manifest.json) đến từ lỗi kiểm tra số nhóm ở bước tổng hợp cuối. Bảng dòng được tính lại từ dự đoán đã lưu. Snapshot chứa dữ liệu kết quả, manifest và benchmark tổng quát cũ. Hai notebook tiền xử lý và đánh giá CVL đúng với phiên đã chạy chưa được lưu trong snapshot này.
+
+## Tính lại bảng báo cáo từ dự đoán
+
+Dùng Python 3.10 trở lên và tệp `forms.txt` từ gói metadata `ascii.tar` của [IAM](https://zenodo.org/records/19003721). Từ một checkout của repository:
+
+```bash
+git fetch origin report train-ocr/sen
+review_dir=$(mktemp -d)
+git worktree add --detach "$review_dir/report" origin/report
+git archive ea8aec3e700aa046e4197017cdda8e88ac5317d5 output | tar -x -C "$review_dir"
+python3 "$review_dir/report/report/analysis/make_results.py" \
+  "$review_dir/output" --stats-only --iam-forms /duong/dan/IAM/forms.txt
+```
+
+Lệnh in CER/WER test, phân rã lỗi, độ nhạy với dấu câu và khoảng bootstrap. Tùy chọn `--iam-forms` thêm khoảng bootstrap IAM theo người viết bên cạnh khoảng theo form. Nhánh `report` chứa script phân tích; commit `ea8aec3` trên `train-ocr/sen` cung cấp các dự đoán đầu vào. Quy trình này chạy trên CPU và chỉ cần quyền đọc các tệp đã lưu.
 
 ## Khác biệt so với bài báo
 
