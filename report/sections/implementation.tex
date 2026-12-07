@@ -1,73 +1,241 @@
 \section{Cài đặt tái lập}
 \label{sec:implementation}
 
+\subsection{Phạm vi tái lập}
+\label{subsec:reproduction_scope}
+
+Nhóm tái lập các thí nghiệm nhận dạng chữ viết tay tiếng Anh trên IAM của
+Wang và Du~\cite{wang2022fast}, gồm bộ nhận dạng, mạng trích xuất phong cách
+(SEN) và các biến thể thích nghi theo người viết. Các checkpoint huấn luyện
+trên IAM còn được đánh giá trên ảnh dòng CVL để khảo sát khả năng chuyển
+sang bộ dữ liệu khác.
+
 \subsection{Audit mã công bố}
 
-Repository tham chiếu (commit \texttt{5e868b55}) chỉ có nhánh IAM, không có
-checkpoint hay danh sách dependency, và có nhiều lỗi khiến không chạy được
-nguyên trạng: script test sai cú pháp; script training ghi vào thư mục không tồn
-tại; adaptation bridge gán class activation thay vì object nên ReLU không được
-áp dụng; vòng validation so mọi dự đoán với transcription đầu tiên; augmentation
-bị bật trên tập validation của writer identification. Ngoài ra bridge chỉ dùng
-global style, và backbone không có công tắc cho cấu hình baseline và HAM-only.
-Vì vậy chúng tôi viết lại pipeline và chỉ dùng mã gốc làm tham chiếu cho
-topology, cách chia dữ liệu và thiết lập chạy.
+Mã do tác giả công bố ở commit
+\href{https://github.com/Wukong90/Fast-Writer-Adaptation/tree/5e868b55eafb7acdfef915b995ffb827fc5b03bd}{\texttt{5e868b55}}
+cung cấp ba giai đoạn xử lý cho IAM. Repository thiếu checkpoint và danh
+sách phiên bản thư viện. Các script huấn luyện cũng giả định các thư mục ghi
+log và trọng số đã tồn tại, còn script \texttt{test.py} có lỗi cú pháp.
+Ở bước gom batch, mã công bố truyền chiều rộng của ảnh cho
+\texttt{pack\_padded\_sequence} nhưng đặt kênh ở trục mà hàm này đọc như chiều
+chuỗi. Các notebook tái lập đệm ảnh về cùng kích thước rồi xếp trực tiếp
+thành batch cho CNN.
+Bảng~\ref{tab:published_code_audit} tóm tắt những điểm cần xử lý ở từng giai đoạn.
 
-\subsection{Cấu trúc mã và luồng thực thi}
+\subsubsection{OCR}
+Script \texttt{train\_CTC\_HAM\_Vis\_Contex.py} huấn luyện bộ nhận dạng
+CNN--BiLSTM bằng CTC. Cấu hình công bố bật cả hybrid attention (HAM) và phép
+ghép đặc trưng thị giác với đặc trưng ngữ cảnh (Vis). Mã thiếu cấu hình
+baseline và cấu hình chỉ bật HAM, nên chưa đủ để tái lập hai hàng đầu của
+Bảng~\ref{tab:original_iam_results}. Nhóm bổ sung các cấu hình cần thiết để
+huấn luyện riêng M1, M2 và M3.
 
-Pipeline tiếng Anh gồm các notebook độc lập (Bảng~\ref{tab:notebooks}). Luồng
-chạy như sau: (1) \emph{data audit} đọc danh sách split, transcription, metadata
-form và bảng người viết, từ chối định danh trùng và mọi dòng hoặc người viết
-xuất hiện ở nhiều split; (2) huấn luyện M1, M2, M3; (3) huấn luyện SEN; (4) joint
-training M4 từ M3 và SEN đã chọn; (5) benchmark năm checkpoint trên tập test, mỗi
-mô hình một lần. Mỗi checkpoint lưu fingerprint dữ liệu và hash để các bước sau
-kiểm tra được.
+\subsubsection{SEN}
+Script \texttt{train\_WID.py} huấn luyện mô hình phân loại người viết và có
+sẵn tập giữ lại từ tập huấn luyện IAM để chọn checkpoint. Lớp \texttt{WIDNN}
+trong mã công bố dùng sáu khối convolution có batch normalization, trong khi
+Mục 4.3 của bài báo~\cite{wang2022fast} mô tả bốn khối convolution. Script cũng
+bật tăng cường ảnh ngẫu nhiên trên tập giữ lại, khiến đầu vào khi chấm có
+thể thay đổi giữa các lần đánh giá. Notebook \texttt{train-sen} dùng bốn lớp
+convolution theo mô tả trong bài báo, bỏ batch normalization và tắt tăng cường
+ảnh ở cả hai tập. Checkpoint SEN được chọn theo top-1 accuracy trên tập giữ lại.
 
-\begin{table}[t]
-\caption{Các notebook của pipeline tiếng Anh}
-\label{tab:notebooks}
+\subsubsection{Huấn luyện kết hợp (joint adaptation)}
+Script \texttt{train\_FWA.py} ghép bộ nhận dạng với SEN qua lớp \texttt{Bridge}.
+Bridge công bố chỉ dùng biểu diễn phong cách toàn cục sau khi lấy trung
+bình theo thời gian. Nhánh phong cách cục bộ theo vị trí mà bài báo mô tả
+chưa có trong mã IAM. Script cũng để đường dẫn checkpoint dưới dạng thư mục
+mẫu. Khi validation theo batch, mã dùng phiên âm tham chiếu của mẫu đầu batch
+để chấm cả các mẫu sau, nên CER và WER có thể sai. Bản tái lập nạp checkpoint
+Mô hình OCR và SEN đã chọn, chấm từng dự đoán với phiên âm của chính mẫu đó và huấn
+luyện hai biến thể M4. M4-global dùng phong cách toàn cục, còn M4-local
+kết hợp phong cách toàn cục và cục bộ (Mục~\ref{sec:modifications}).
+
+\begin{table*}[t]
+\caption{Đối chiếu bài báo, mã công bố và bản tái lập theo ba giai đoạn trên IAM.}
+\label{tab:published_code_audit}
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.4\columnwidth}p{0.54\columnwidth}@{}}
+\begin{tabular}{@{}p{0.12\textwidth}p{0.24\textwidth}p{0.28\textwidth}p{0.29\textwidth}@{}}
 \toprule
-Notebook & Vai trò \\
+Giai đoạn & Bài báo & Thiếu sót trong mã công bố & Cách xử lý trong bản tái lập \\
 \midrule
-\texttt{train-ocr} & Train M1, M2 hoặc M3 với CTC \\
-\texttt{train-sen} & Train mạng writer identification 283 class \\
-\texttt{train-fwa} & Joint training recognizer, style encoder và bridge \\
-\texttt{benchmark-iam-ocr} & Chấm năm checkpoint trên IAM test \\
+OCR & So sánh baseline, +HAM và +HAM +Vis. &
+Chỉ có bộ nhận dạng bật cả HAM và Vis. &
+Thêm lựa chọn cấu hình để huấn luyện M1, M2 và M3 riêng. \\
+\addlinespace
+SEN & Bốn khối convolution và một BiLSTM để học biểu diễn người viết. &
+Sáu khối convolution có batch normalization. Tập giữ lại có tăng cường ảnh ngẫu nhiên. &
+Dùng bốn lớp convolution, bỏ batch normalization và đánh giá trên ảnh không tăng cường. \\
+\addlinespace
+Joint adaptation & Mô tả biểu diễn phong cách toàn cục và cục bộ để điều kiện hóa bộ nhận dạng. &
+Thiếu nhánh cục bộ và checkpoint đi kèm. Vòng validation theo batch dùng sai phiên âm tham chiếu. &
+Nạp checkpoint M3 và SEN đã chọn. Chạy riêng M4-global và M4-local, chấm từng dòng với phiên âm tương ứng. \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-Các thành phần chính trong mã: \texttt{audit\_iam} dựng bản ghi mẫu và kiểm tra
-rò rỉ; \texttt{IAMLines} và \texttt{collate\_iam} nạp và ghép batch;
-\texttt{OCRModel} là recognizer (gồm \texttt{SELayer} và \texttt{simam} cho HAM);
-\texttt{SENModel} trả logit người viết hoặc chuỗi hidden state của BiLSTM;
-\texttt{StyleBridge} biến chuỗi đó thành ba tensor bias; \texttt{FWAJointModel}
-ghép ba phần; \texttt{ctc\_objective}, \texttt{decode\_ctc} và
-\texttt{edit\_distance} lo loss, greedy decoding và đếm lỗi.
+% \subsection{Cấu trúc mã và luồng thực thi}
 
-\subsection{Dữ liệu và tiền xử lý}
+% Pipeline tiếng Anh gồm các notebook độc lập (Bảng~\ref{tab:notebooks}). Luồng
+% chạy như sau: (1) \emph{data audit} đọc danh sách split, transcription, metadata
+% form và bảng người viết, từ chối định danh trùng và mọi dòng hoặc người viết
+% xuất hiện ở nhiều split; (2) huấn luyện M1, M2, M3; (3) huấn luyện SEN; (4) joint
+% training M4 từ M3 và SEN đã chọn; (5) benchmark năm checkpoint trên tập test, mỗi
+% mô hình một lần. Mỗi checkpoint lưu fingerprint dữ liệu và hash để các bước sau
+% kiểm tra được.
 
-Mỗi ảnh dòng được chuyển sang grayscale và ánh xạ thành $1-g/255$. Ảnh chỉ bị
-thu nhỏ (giữ tỉ lệ) khi vượt $124\times1751$ pixel, rồi được đặt giữa canvas
-kích thước này với padding bằng 1 (tức mực tối đa sau khi đảo màu). Khi
-training recognizer, rotation và shear được áp dụng ngẫu nhiên (mỗi phép xác
-suất 0.25, cả hai 0.125); ảnh validation, test và ảnh pretrain style không
-augmentation. Recognizer dự đoán 81 class, gồm CTC blank và dấu cách.
+% \begin{table}[t]
+% \caption{Các notebook của pipeline tiếng Anh}
+% \label{tab:notebooks}
+% \centering
+% \footnotesize
+% \begin{tabular}{@{}p{0.4\columnwidth}p{0.54\columnwidth}@{}}
+% \toprule
+% Notebook & Vai trò \\
+% \midrule
+% \texttt{train-ocr} & Train M1, M2 hoặc M3 với CTC \\
+% \texttt{train-sen} & Train mạng writer identification 283 class \\
+% \texttt{train-fwa} & Joint training recognizer, style encoder và bridge \\
+% \texttt{benchmark-iam-ocr} & Chấm năm checkpoint trên IAM test \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+% Các thành phần chính trong mã: \texttt{audit\_iam} dựng bản ghi mẫu và kiểm tra
+% rò rỉ; \texttt{IAMLines} và \texttt{collate\_iam} nạp và ghép batch;
+% \texttt{OCRModel} là recognizer (gồm \texttt{SELayer} và \texttt{simam} cho HAM);
+% \texttt{SENModel} trả logit người viết hoặc chuỗi hidden state của BiLSTM;
+% \texttt{StyleBridge} biến chuỗi đó thành ba tensor bias; \texttt{FWAJointModel}
+% ghép ba phần; \texttt{ctc\_objective}, \texttt{decode\_ctc} và
+% \texttt{edit\_distance} lo loss, greedy decoding và đếm lỗi.
+
+\subsection{Dữ liệu và tiền xử lý ảnh dòng IAM}
+
+Nhóm dùng các phần chia IAM mà Wang và Du~\cite{wang2022fast} mô tả, rồi áp
+dụng bộ lọc segmentation \texttt{ok} của loader công bố. Vì vậy, tập test
+của nhóm có 1,480 dòng hợp lệ từ 1,861 dòng trong phần chia gốc
+(Bảng~\ref{tab:iam_split}). Khâu tiền xử lý bám theo Mục 4.3 của bài báo ở
+kích thước đầu vào $124\times1751$ pixel và hai phép tăng cường ảnh là xoay
+và biến dạng xiên (\emph{shear}).
+
+Với các chi tiết tiền xử lý mà bài báo không nêu, nhóm tham chiếu mã công bố.
+Mỗi ảnh xám được đảo và chuẩn hóa theo $1-g/255$, trong đó $g$ là giá trị
+mức xám. Ảnh vượt kích thước đầu vào được thu nhỏ giữ tỉ lệ, sau đó đặt giữa
+khung ảnh với phần đệm bằng 1. Khi huấn luyện bộ nhận dạng, nhóm dùng danh
+sách góc xoay và shear trong bài báo, với xác suất 0.25 cho mỗi phép và 0.125
+cho cả hai theo logic lấy mẫu của mã công bố. Bản tái lập bỏ bước
+\texttt{RandomAffine} bổ sung trong script OCR công bố. Ảnh validation,
+test và ảnh tiền huấn luyện SEN được xử lý mà không tăng cường.
 
 \subsection{Cấu hình mô hình}
 
-Recognizer là thân convolution dạng residual có batch normalization, pooling
-theo chiều cao thành chuỗi 222 bước với 512 feature, giảm xuống 64 feature rồi
-qua hai lớp BiLSTM (256 unit mỗi chiều). M1 là recognizer thuần, M2 thêm HAM, M3
-thêm phép nối visual và contextual feature. SEN có bốn lớp convolution (16, 32,
-64, 128 channel, không batch normalization), một BiLSTM 128 unit mỗi chiều,
-temporal mean pooling và classifier 283 class. Ở M4, style bridge sinh bias cho ba
-lớp convolution đầu (mỗi lớp 32 channel), cộng vào đầu ra convolution trước
-batch normalization; recognizer, style encoder và bridge đều được huấn luyện.
-Kích thước mô hình ở Bảng~\ref{tab:sizes}.
+Bản tái lập gồm ba mô-đun được huấn luyện theo thứ tự. Mạng OCR học nhận
+dạng dòng chữ, SEN học biểu diễn phong cách từ nhãn người viết, rồi M4 kết hợp
+hai mạng để thích nghi theo ảnh đầu vào. Bảng~\ref{tab:sizes} liệt kê số tham
+số của từng cấu hình.
+
+\subsubsection{Bộ nhận dạng dòng chữ (OCR)}
+
+Ảnh xám sau tiền xử lý có kích thước $1\times124\times1751$ theo thứ tự
+kênh, chiều cao và chiều rộng. CNN bắt đầu bằng tầng \texttt{b0}, gồm một
+convolution tạo 32 kênh, rồi đi qua bốn khối residual \texttt{b1}--\texttt{b4}.
+Bốn khối này có lần lượt 2, 2, 4 và 4 lớp convolution trên đường chính và
+cho đầu ra 32, 64, 128 và 512 kênh. Các tầng \texttt{b0}--\texttt{b2} dùng
+max pooling trên cả hai chiều, còn \texttt{b3} chỉ giảm chiều cao. Hai lớp
+convolution cuối của \texttt{b4} dùng kernel $3\times1$ và $2\times1$.
+
+Đầu ra CNN có kích thước $512\times8\times222$. Lấy trung bình theo chiều
+cao và đổi thứ tự các trục cho chuỗi thị giác $V$ gồm 222 bước, mỗi bước
+512 chiều. Phép chiếu tuyến tính $512\to64$ đưa $V$ vào hai lớp BiLSTM
+nối tiếp. Mỗi lớp có 256 đơn vị ẩn theo mỗi hướng, tạo ra 512 chiều ngữ cảnh
+ở mỗi bước.
+
+M1 đưa chuỗi ngữ cảnh thẳng vào bộ phân loại tuyến tính. M2 bổ sung HAM
+trong CNN, kết hợp chú ý theo kênh của SE và trọng số theo vị trí của SimAM.
+Trong sơ đồ, ô +HAM biểu thị SimAM rồi SE ở đầu ra của mỗi khối, trước max
+pooling nếu khối có bước này. SimAM cũng được áp dụng tại các điểm ReLU
+bên trong các khối residual.
+M3 giữ HAM và nối đặc trưng thị giác 512 chiều với đặc trưng ngữ cảnh
+512 chiều ở cùng vị trí, tạo đầu vào 1,024 chiều cho bộ phân loại. Mũi tên
+nét đứt trong Hình~\ref{fig:pipeline_ocr} biểu thị nhánh đưa chuỗi thị giác $V$
+trực tiếp đến bước ghép đặc trưng của M3. Cả ba
+cấu hình dự đoán 81 lớp tại mỗi bước, gồm ký tự, dấu cách và CTC blank.
+CTC dùng trong huấn luyện để học từ phiên âm ở mức dòng. Khi suy luận,
+greedy decoding gộp các dự đoán lặp liền nhau rồi bỏ blank để tạo chuỗi ký tự
+(Hình~\ref{fig:pipeline_ocr}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_ocr.pdf}
+\caption{Luồng xử lý OCR, từ các khối CNN đến giải mã CTC. MP biểu thị max pooling, với kích thước cửa sổ và stride. Kích thước tensor ảnh viết theo thứ tự kênh, cao, rộng. M2 và M3 bật HAM trong CNN.}
+\label{fig:pipeline_ocr}
+\end{figure*}
+
+\subsubsection{Mạng trích xuất phong cách (SEN)}
+
+SEN nhận cùng dạng ảnh xám IAM như bộ nhận dạng. Bốn lớp convolution
+$3\times3$ có stride 1, padding 1 và lần lượt xuất 16, 32, 64 và 128 kênh.
+Sau mỗi convolution là ReLU và max pooling. Ba lớp pooling đầu dùng cửa
+sổ $3\times3$, $2\times2$ và $2\times2$ với stride 2. Lớp cuối dùng cửa
+sổ và stride $2\times1$ để giữ chiều rộng. SEN không dùng batch normalization.
+Đầu ra CNN $128\times7\times218$ được lấy trung bình theo chiều cao thành
+chuỗi 218 bước. Phép chiếu $128\to32$ đưa chuỗi vào một BiLSTM có 128 đơn
+vị ẩn mỗi hướng, tạo chuỗi trạng thái $H$ 256 chiều theo vị trí dọc dòng.
+
+Khi tiền huấn luyện, SEN lấy trung bình chuỗi trạng thái
+$H=(h_1,\ldots,h_T)$ theo thời gian để tạo vector toàn cục
+$g=\frac{1}{T}\sum_{t=1}^{T}h_t$. Tầng phân loại nhận $g$ và dự đoán một
+trong 283 ID người viết của tập huấn luyện IAM bằng cross-entropy. Khi
+thích nghi, bộ mã hóa chuyển chuỗi $H$ sang StyleBridge. Cả hai biến thể M4
+đều lấy trung bình $H$ để tạo phong cách toàn cục. M4-local còn dùng từng
+$h_t$ và các trạng thái lân cận để mô tả phong cách theo vị trí.
+Đầu phân loại người viết không tham gia nhận dạng (Hình~\ref{fig:pipeline_sen}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_sen.pdf}
+\caption{Luồng xử lý SEN theo từng lớp convolution, ReLU và max pooling. Nhánh phân loại ID lấy trung bình theo thời gian để tạo $g$. Nhánh thích nghi chuyển chuỗi $H$ sang StyleBridge.}
+\label{fig:pipeline_sen}
+\end{figure*}
+
+\subsubsection{Mô hình thích nghi theo người viết (M4)}
+
+M4 khởi tạo bộ nhận dạng từ checkpoint M3 và bộ mã hóa từ checkpoint SEN.
+Cùng một ảnh dòng được đưa vào cả hai nhánh. Bộ mã hóa SEN trích chuỗi
+trạng thái, còn \texttt{StyleBridge} chuyển chuỗi này thành ba bias
+$B_1$, $B_2$, $B_3$. Bias thứ nhất gắn sau \texttt{b0\_c1}, hai bias
+còn lại gắn sau \texttt{b1\_c1} và \texttt{b1\_c2} trên nhánh residual
+của \texttt{b1}. Tại mỗi vị trí chèn, nếu $C_i$ là đầu ra convolution
+thì đầu vào BatchNorm tương ứng là $C_i+B_i$. BatchNorm do đó nhận đặc
+trưng đã được điều kiện hóa theo phong cách trước khi luồng tiếp tục qua
+các khối CNN và đầu nhận dạng M3.
+
+M4-global lấy trung bình chuỗi SEN rồi chiếu vector qua hai lớp tuyến tính
+$256\to256\to128$ có ReLU. Ba adapter độc lập chiếu vector này thành ba
+bias $32\times1\times1$, mỗi bias được dùng chung cho mọi vị trí của
+feature map tương ứng. M4-local giữ
+nhánh toàn cục và bổ sung nhánh theo vị trí với $\tau=3$. Nhánh này ghép
+ba trạng thái lân cận thành 768 chiều rồi chiếu qua $768\to256\to128$.
+Vector cục bộ được nối với vector toàn cục tại mỗi bước. Mỗi adapter sau
+đó chiếu về 32 kênh và nội suy theo chiều rộng của lớp convolution đích.
+Với ảnh IAM, kích thước $(\text{kênh},\text{cao},\text{rộng})$ của ba bias
+lần lượt là $32\times1\times1751$, $32\times1\times875$ và
+$32\times1\times875$. Khi cộng, bias được trải theo chiều cao của feature
+map (Mục~\ref{sec:modifications}).
+
+Trong huấn luyện kết hợp, CTC cập nhật bộ nhận dạng, bộ mã hóa SEN và
+StyleBridge. Khi suy luận, nhãn người viết và phiên âm của ảnh đầu vào
+không được dùng. Mô hình trích phong cách từ chính ảnh dòng rồi giải mã
+đầu ra OCR trong cùng lượt chạy (Hình~\ref{fig:pipeline_fwa}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_fwa.pdf}
+\caption{Luồng xử lý M4. Mũi tên màu tím đưa từng bias từ StyleBridge tới nút cộng ngay sau convolution và trước BatchNorm của M3. Nhánh cục bộ ghép $h_{t-3}$, $h_t$ và $h_{t+3}$ với quy ước lặp ở biên.}
+\label{fig:pipeline_fwa}
+\end{figure*}
 
 \begin{table}[t]
 \caption{Cấu hình mô hình và số tham số}
@@ -78,7 +246,7 @@ Kích thước mô hình ở Bảng~\ref{tab:sizes}.
 \toprule
 Mô hình & Thành phần & Số tham số \\
 \midrule
-M1 & Baseline CNN--BiLSTM & 5,018,001 \\
+M1 & CNN--BiLSTM & 5,018,001 \\
 M2 & M1 + HAM & 5,053,585 \\
 M3 & M2 + visual/context fusion & 5,095,057 \\
 SEN & Style extractor + writer classifier & 339,899 \\
@@ -91,10 +259,7 @@ M4-local & M3 + SEN encoder + global--local bridge & 5,715,345 \\
 \subsection{Khác biệt so với bài báo và mã công bố}
 
 Các adapter là phép chiếu linear, không có activation $f$ trong
-\eqref{eq:style_transformation}. SEN bỏ batch normalization và dùng bốn lớp
-convolution theo bài báo, khác biến thể sáu block của mã công bố. Joint training
+\eqref{eq:style_transformation}. Joint training
 cập nhật cả recognizer, như script tiếng Anh công bố, dù giai đoạn (3) của bài
 báo chỉ nêu $\Gamma$ và $\Lambda$. Batch 16 được chia trên hai GPU, nên mỗi
-replica tính thống kê batch normalization từ tám dòng. Nhánh tiếng Trung
-(CASIA) của repository mới có mã, chưa được huấn luyện nên chúng tôi không tái
-lập HCTR.
+replica tính thống kê batch normalization từ tám dòng.

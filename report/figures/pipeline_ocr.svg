@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="301" viewBox="0 0 1000 301" role="img" aria-labelledby="title desc">
+  <title id="title">Pipeline OCR với các khối CNN và pooling</title>
+  <desc id="desc">b0 là tầng đầu vào, theo sau là bốn khối residual. HAM được bật trong CNN ở M2 và M3. Chỉ M3 nối đặc trưng thị giác V với đặc trưng ngữ cảnh C trước tầng phân loại.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#41556b"/>
+    </marker>
+    <marker id="bias-arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#704aa8"/>
+    </marker>
+    <marker id="vis-arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#694799"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #f7f9fc; stroke: #8396a9; stroke-width: 1.45; }
+    .ocr { fill: #eff5fc; stroke: #426c9c; }
+    .sen { fill: #edf7f4; stroke: #418476; }
+    .out { fill: #f7f4eb; stroke: #8b7750; }
+    .adapt { fill: #f4effa; stroke: #704aa8; }
+    text { text-anchor: middle; fill: #162c44; font-family: 'DejaVu Sans', sans-serif; }
+    .name { font-size: 16px; font-weight: 700; }
+    .math { font-size: 17px; font-family: 'DejaVu Serif', serif; font-style: italic; }
+    .detail { font-size: 14px; }
+    .small { font-size: 12.5px; }
+    .lane { text-anchor: start; font-size: 15px; font-weight: 700; }
+    .edge { fill: none; stroke: #41556b; stroke-width: 1.65; stroke-linejoin: round; }
+    .optional { stroke-dasharray: 5 4; }
+    .bias { stroke: #704aa8; stroke-width: 2; }
+    .bias-text { fill: #67428f; font-weight: 700; }
+    .ham-box { fill: #f0e9fa; stroke: #694799; stroke-width: 1; }
+    .accent { fill: #5e3d90; font-weight: 700; }
+    .vis-edge { stroke: #694799; stroke-width: 1.9; }
+    .subnode { fill: #fff; stroke: #8396a9; stroke-width: 1; }
+    .micro { font-size: 12px; font-weight: 700; }
+  </style>
+  <text class="lane" x="111" y="22">Tầng đầu vào</text>
+  <text class="lane" x="288" y="22">Bốn khối residual</text>
+  <rect class="box" x="8" y="49" width="88" height="96" rx="7"/>
+  <text class="name" x="52" y="80">Ảnh dòng</text>
+  <text class="math" x="52" y="101">X</text>
+  <text class="small" x="52" y="121">1 kênh</text>
+  <text class="small" x="52" y="137">124 × 1751</text>
+  <path class="edge" d="M96 97 H111" marker-end="url(#arrow)"/>
+  <rect class="box ocr" x="111" y="35" width="162" height="112" rx="7"/>
+  <text class="name" x="192.0" y="55">b0 · 32 kênh</text>
+  <text class="small" x="192.0" y="72">1 Conv 3×3</text>
+  <path class="edge" d="M111 97 H118"/>
+  <rect class="subnode" x="118" y="85" width="38" height="24" rx="4"/>
+  <text class="micro" x="137.0" y="101">Conv</text>
+  <path class="edge" d="M156 97 H167" marker-end="url(#arrow)"/>
+  <rect class="ham-box" x="167" y="85" width="57" height="24" rx="4"/>
+  <text class="micro accent" x="195.5" y="101">+HAM</text>
+  <path class="edge" d="M224 97 H233" marker-end="url(#arrow)"/>
+  <rect class="subnode" x="233" y="85" width="33" height="24" rx="4"/>
+  <text class="micro" x="249.5" y="101">MP</text>
+  <path class="edge" d="M266 97 H273"/>
+  <text class="small" x="192.0" y="123">MP(3×3; 2)</text>
+  <text class="small" x="192.0" y="140">32 × 61 × 875</text>
+  <path class="edge" d="M273 97 H288" marker-end="url(#arrow)"/>
+  <rect class="box ocr" x="288" y="35" width="162" height="112" rx="7"/>
+  <text class="name" x="369.0" y="55">b1 · 32 kênh</text>
+  <text class="small" x="369.0" y="72">2 Conv 3×3</text>
+  <path class="edge" d="M288 97 H295"/>
+  <rect class="subnode" x="295" y="85" width="38" height="24" rx="4"/>
+  <text class="micro" x="314.0" y="101">Res.</text>
+  <path class="edge" d="M333 97 H344" marker-end="url(#arrow)"/>
+  <rect class="ham-box" x="344" y="85" width="57" height="24" rx="4"/>
+  <text class="micro accent" x="372.5" y="101">+HAM</text>
+  <path class="edge" d="M401 97 H410" marker-end="url(#arrow)"/>
+  <rect class="subnode" x="410" y="85" width="33" height="24" rx="4"/>
+  <text class="micro" x="426.5" y="101">MP</text>
+  <path class="edge" d="M443 97 H450"/>
+  <text class="small" x="369.0" y="123">MP(2×2; 2)</text>
+  <text class="small" x="369.0" y="140">32 × 30 × 437</text>
+  <path class="edge" d="M450 97 H465" marker-end="url(#arrow)"/>
+  <rect class="box ocr" x="465" y="35" width="162" height="112" rx="7"/>
+  <text class="name" x="546.0" y="55">b2 · 64 kênh</text>
+  <text class="small" x="546.0" y="72">2 Conv 3×3</text>
+  <path class="edge" d="M465 97 H472"/>
+  <rect class="subnode" x="472" y="85" width="38" height="24" rx="4"/>
+  <text class="micro" x="491.0" y="101">Res.</text>
+  <path class="edge" d="M510 97 H521" marker-end="url(#arrow)"/>
+  <rect class="ham-box" x="521" y="85" width="57" height="24" rx="4"/>
+  <text class="micro accent" x="549.5" y="101">+HAM</text>
+  <path class="edge" d="M578 97 H587" marker-end="url(#arrow)"/>
+  <rect class="subnode" x="587" y="85" width="33" height="24" rx="4"/>
+  <text class="micro" x="603.5" y="101">MP</text>
+  <path class="edge" d="M620 97 H627"/>
+  <text class="small" x="546.0" y="123">MP(2×2; 2)</text>
+  <text class="small" x="546.0" y="140">64 × 15 × 218</text>
+  <path class="edge" d="M627 97 H642" marker-end="url(#arrow)"/>
+  <rect class="box ocr" x="642" y="35" width="162" height="112" rx="7"/>
+  <text class="name" x="723.0" y="55">b3 · 128 kênh</text>
+  <text class="small" x="723.0" y="72">4 Conv 3×3</text>
+  <path class="edge" d="M642 97 H649"/>
+  <rect class="subnode" x="649" y="85" width="38" height="24" rx="4"/>
+  <text class="micro" x="668.0" y="101">Res.</text>
+  <path class="edge" d="M687 97 H698" marker-end="url(#arrow)"/>
+  <rect class="ham-box" x="698" y="85" width="57" height="24" rx="4"/>
+  <text class="micro accent" x="726.5" y="101">+HAM</text>
+  <path class="edge" d="M755 97 H764" marker-end="url(#arrow)"/>
+  <rect class="subnode" x="764" y="85" width="33" height="24" rx="4"/>
+  <text class="micro" x="780.5" y="101">MP</text>
+  <path class="edge" d="M797 97 H804"/>
+  <text class="small" x="723.0" y="123">MP(2×1; 2×1)</text>
+  <text class="small" x="723.0" y="140">128 × 7 × 218</text>
+  <path class="edge" d="M804 97 H819" marker-end="url(#arrow)"/>
+  <rect class="box ocr" x="819" y="35" width="173" height="112" rx="7"/>
+  <text class="name" x="905.5" y="55">b4 · 512 kênh</text>
+  <text class="small" x="905.5" y="72">3×3, 3×3, 3×1, 2×1</text>
+  <path class="edge" d="M819 97 H829"/>
+  <rect class="subnode" x="829" y="85" width="54" height="24" rx="4"/>
+  <text class="micro" x="856.0" y="101">Res.</text>
+  <path class="edge" d="M883 97 H902" marker-end="url(#arrow)"/>
+  <rect class="ham-box" x="902" y="85" width="65" height="24" rx="4"/>
+  <text class="micro accent" x="934.5" y="101">+HAM</text>
+  <path class="edge" d="M967 97 H992"/>
+  <text class="math" x="905.5" y="123">X₄</text>
+  <text class="small" x="905.5" y="140">512 × 8 × 222</text>
+  <path class="edge" d="M992 97 H997 V159 H88 V207" marker-end="url(#arrow)"/>
+  <g transform="translate(0,-82)">
+  <path class="edge" d="M168 331 H185" marker-end="url(#arrow)"/>
+  <path class="edge" d="M342 331 H359" marker-end="url(#arrow)"/>
+  <path class="edge" d="M521 331 H538" marker-end="url(#arrow)"/>
+  <path class="edge" d="M689 331 H706" marker-end="url(#arrow)"/>
+  <path class="edge" d="M832 331 H849" marker-end="url(#arrow)"/>
+  <path class="edge optional vis-edge" d="M177 331 V265 H613.5 V289" marker-end="url(#vis-arrow)"/>
+  <rect class="box ocr" x="8" y="289" width="160" height="84" rx="7"/>
+  <text class="name" x="88" y="316">Pool chiều cao</text>
+  <text class="math" x="88" y="336">V = Avgₕ(X₄)</text>
+  <text class="detail" x="88" y="356">222 × 512</text>
+  <rect class="box ocr" x="185" y="289" width="157" height="84" rx="7"/>
+  <text class="name" x="263.5" y="316">Chiếu tuyến tính</text>
+  <text class="math" x="263.5" y="336">Q = P(V)</text>
+  <text class="detail" x="263.5" y="356">512 → 64</text>
+  <rect class="box ocr" x="359" y="289" width="162" height="84" rx="7"/>
+  <text class="name" x="440" y="316">Hai BiLSTM</text>
+  <text class="math" x="440" y="336">U = BiLSTM₁(Q)</text>
+  <text class="math" x="440" y="356">C = BiLSTM₂(U)</text>
+  <rect class="box ocr" x="538" y="289" width="151" height="84" rx="7"/>
+  <text class="name" x="613.5" y="316">Ghép đặc trưng</text>
+  <text class="detail" x="613.5" y="336">M1/M2: F = C</text>
+  <text class="detail accent" x="613.5" y="356">M3: F = V ⊕ C</text>
+  <rect class="box out" x="706" y="289" width="126" height="84" rx="7"/>
+  <text class="name" x="769" y="316">Phân loại</text>
+  <text class="math" x="769" y="336">zₜ = Wfₜ + b</text>
+  <text class="detail" x="769" y="356">222 × 81</text>
+  <rect class="box out" x="849" y="289" width="143" height="84" rx="7"/>
+  <text class="name" x="920.5" y="316">Greedy CTC</text>
+  <text class="math" x="920.5" y="336">ŷ = Dec(Z)</text>
+  <text class="detail" x="920.5" y="356">Chuỗi ký tự</text>
+  <text class="detail accent" x="395" y="257">+Vis · chỉ M3: đưa V đến tầng ghép</text>
+  <circle cx="177" cy="331" r="2.8" fill="#41556b"/>
+  </g>
+</svg>

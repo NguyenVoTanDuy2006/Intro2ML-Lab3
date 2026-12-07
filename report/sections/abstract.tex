@@ -1,18 +1,5 @@
 \begin{abstract}
-Fast writer adaptation điều kiện hóa một recognizer writer-independent theo biểu
-diễn style trích từ chính dòng chữ đầu vào, nên không cần transcription hay cập
-nhật tham số cho người viết mới. Chúng tôi tái lập các thí nghiệm tiếng Anh của
-Wang và Du trên IAM bằng một pipeline tự cài đặt, vì mã được công bố không đầy
-đủ. Trên 1,480 dòng test IAM, CER giảm từ 6.54\% (baseline) xuống 5.53\% nhờ
-hybrid attention và visual feature fusion, và xuống 5.32\% với global kết hợp
-local style adaptation. Các giá trị này gần với kết quả công bố nhưng được đo
-trên hai protocol khác nhau. Paired bootstrap cho thấy cải thiện từ hai thành
-phần backbone rõ hơn nhiều so với từ style adaptation, vốn nhỏ và lẫn với tác
-động của việc fine-tune thêm. Chúng tôi cũng thử một bước recalibration batch
-normalization để xử lý sự mất ổn định khi validation; tác dụng riêng của bước
-này chưa được đo. Khi áp dụng không huấn luyện thêm lên 10,980 ảnh dòng của 310
-người viết thuộc bộ CVL, mô hình có style adaptation không tốt hơn backbone (CER
-17.37\% và 17.39\% so với 17.29\%). Sau khi chuẩn hóa dấu câu ở cả dự đoán và
-tham chiếu, CER trên CVL giảm từ 17.29--18.43\% xuống 11.54--12.88\% trong một
-phân tích độ nhạy thực hiện sau khi xem kết quả.
+    Thích nghi nhanh theo người viết(Fast writer adaptation) điều kiện hóa một bộ nhận diễn độc lập với người viết(recognizer writer-independent) theo biểu diễn phong cách(style) trích từ chính dòng chữ đầu vào, nên không cần transcription hay cập nhật tham số cho người viết mới. Chúng tôi tái lập các thí nghiệm tiếng Anh của Wang và Du trên IAM bằng một pipeline tự cài đặt, bám sát với những tài liệu của tác giả công khai. Trên 1,480 dòng test IAM, CER giảm từ 6.54\% (baseline) xuống 5.53\% nhờ hybrid attention và visual feature fusion, và xuống 5.32\% với global kết hợp local style adaptation. Kết quả 5.32\% gần mức 5.30\% của Wang và Du. Bài báo liệt kê 1,861 dòng trong phần chia test, còn bản tái lập chấm trên 1,480 dòng sau khi lọc segmentation.
+    Để khắc phục CER tăng đột biến khi đánh giá bản tái lập, chúng tôi hiệu chỉnh thống kê BatchNorm ở ba lớp nhận bias phong cách. Trên cùng checkpoint M4-global với trọng số giữ nguyên, CER trên 747 dòng Validation1 giảm từ 18.57\% xuống 4.76\%.
+    Khi áp dụng không huấn luyện thêm lên 10,980 ảnh dòng của 310 người viết thuộc bộ CVL, mô hình có style adaptation không tốt hơn backbone (CER 17.37\% và 17.39\% so với 17.29\%). Sau khi chuẩn hóa dấu câu ở cả dự đoán và tham chiếu, CER trên CVL giảm từ 17.29--18.43\% xuống 11.54--12.88\% trong một phân tích độ nhạy thực hiện sau khi xem kết quả.
 \end{abstract}

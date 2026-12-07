@@ -1,14 +1,13 @@
-\section{Framework Fast Writer Adaptation}\label{sec:framework}
+\section{phương pháp thích nghi nhanh với người dùng}\label{sec:framework}
 
 \subsection{Ý tưởng và kiến trúc tổng thể}
 
-Framework gồm ba phần (Hình~\ref{fig:fast_architecture}): recognizer
+phương pháp gồm ba phần (Hình~\ref{fig:fast_architecture}): recognizer
 writer-independent $WINN(\Theta)$, style extractor $SEN(\Gamma)$ và các tham số
 kết nối $\Lambda$ đưa style vào recognizer. Ghép lại ta được mạng
 writer-dependent $WDNN(\Theta,\Gamma,\Lambda)$~\cite{wang2022fast}. Đầu vào là
 ảnh một dòng chữ, đầu ra là chuỗi ký tự. Khác với các phương pháp trước, style
-được lấy trực tiếp từ dòng đang nhận dạng bằng một lượt forward, không cần
-pseudo-label hay tối ưu riêng cho từng người viết.
+được lấy trực tiếp từ dòng đang nhận dạng bằng một lượt forward.
 
 \begin{figure*}[t]
     \centering
@@ -19,7 +18,8 @@ pseudo-label hay tối ưu riêng cho từng người viết.
     \label{fig:fast_architecture}
 \end{figure*}
 
-\subsection{Recognizer cho tiếng Anh}
+\subsection{Bộ nhận dạng không phụ thuộc vào người viết(recognizer
+writer-independent)}
 \label{subsec:recognition_backbone}
 
 Với tiếng Anh, recognizer là một CRNN huấn luyện bằng CTC loss: CNN trích visual
@@ -28,9 +28,8 @@ dự đoán ký tự tại mỗi bước. Bài báo thêm hai cải tiến cho b
 là Hybrid Attention Module (HAM), kết hợp channel attention kiểu
 Squeeze-and-Excitation~\cite{hu2018squeeze} với một attention không có tham số
 học được~\cite{yang2021simam}, chèn vào các lớp convolution. Thứ hai là nối
-visual feature với contextual feature trước classifier. Hai cải tiến này tương
-ứng với M2 và M3 trong thí nghiệm của chúng tôi. Với tiếng Trung, bài báo dùng
-hệ CNN--PHMM~\cite{wang2020writeraware}; chúng tôi không tái lập phần này.
+visual feature với contextual feature trước classifier. Với tiếng Trung, bài báo dùng
+hệ CNN--PHMM~\cite{wang2020writeraware}.
 
 \subsection{Style Extractor Network}
 \label{subsec:style_extractor}
@@ -94,5 +93,3 @@ kết nối $\Lambda$ bằng loss nhận dạng. Nhãn người viết chỉ c�
 Khi inference, SEN trích style từ chính ảnh đầu vào, recognizer dùng style đó để
 tạo đầu ra rồi decode thành văn bản; không có bước cập nhật tham số riêng cho
 người viết.
-
-\input{sections/paper_results}

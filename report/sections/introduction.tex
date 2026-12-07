@@ -1,50 +1,37 @@
 \section{Giới thiệu}
 
-\subsection{Bài toán và vì sao dùng machine learning}
+\subsection{Bài toán và vì sao dùng học máy}
 
 Handwritten Text Recognition (HTR) chuyển ảnh chữ viết tay thành văn bản máy đọc
-được, phục vụ các việc như số hóa và lưu trữ tài liệu~\cite{garrido2026survey}.
+được, phục vụ các việc như số hóa và lưu trữ tài liệu, đặc biệt là các văn bản cổ\cite{garrido2026survey}.
 Khó khăn chính là phong cách viết khác nhau rất nhiều giữa các người viết:
-hình dạng ký tự, độ nghiêng, khoảng cách và nét nối đều thay đổi~\cite{wang2022fast}.
+hình dạng ký tự, độ nghiêng, khoảng cách và nét nối đều thay đổi\cite{wang2022fast}.
 
 Bài toán của chúng tôi là \emph{offline handwritten text line recognition}: đầu
-vào là ảnh grayscale của một dòng chữ, đầu ra là chuỗi ký tự trong dòng đó. Ta
-không thể viết luật thủ công cho mọi biến thể chữ viết, nhưng các biến thể này
-có thể được học từ ví dụ đã có transcription, nên machine learning là hướng phù
-hợp. Về learning setting, recognizer học theo kiểu supervised từ các cặp (ảnh
-dòng, transcription), không cần vị trí từng ký tự. Style extractor được
-pretrain supervised bằng nhãn định danh người viết. Việc thích nghi với người
-viết mới là unsupervised, vì không cần transcription hay nhãn của người đó.
+vào là ảnh grayscale của một dòng chữ, đầu ra là chuỗi ký tự trong dòng đó. Viết luật thủ công cho mọi biến thể chữ viết gần như là bất khả thi bởi bài toán về chi phí và tính đa dạng của nét chữ, nhưng các biến thể này có thể được học từ ví dụ đã có transcription, nên học máy là hướng phù
+hợp. Đối với bài toán nhận diện chữ viết tay, mô hình học theo kiểu có giám sát(supervised) từ các cặp (ảnh dòng, transcription), không cần vị trí từng ký tự. Trong bài báo này, tác giả huyến luận mô hình trích xuất phong các theo kiểu supervised dựa theo hàm mất mát theo định danh người viết(writer-id). Việc thích nghi với người viết mới của mô hình trích xuất phong cách là unsupervised, vì không cần transcription hay nhãn của người đó.
 
-Một recognizer writer-independent huấn luyện trên nhiều người viết vẫn gặp khó
-với người viết chưa từng thấy. Các cách thích nghi trước đây thường tốn kém, ví
-dụ multiple-pass decoding để sinh pseudo-label~\cite{wang2020writeraware} hoặc
-Style Transfer Mapping~\cite{zhang2013stm}.
+Các cách thích nghi đối với người viết trước bài báo thường tốn kém, ví dụ multiple-pass decoding để sinh pseudo-label\cite{wang2020writeraware} hoặc
+Style Transfer Mapping\cite{zhang2013stm}.
 
 \subsection{Bài báo được chọn}
 
 Chúng tôi chọn bài ``Fast writer adaptation with style extractor network for
 handwritten text recognition'' của Z.-R. Wang và J. Du, \textit{Neural Networks},
-tập 147, trang 42--52, 2022, DOI 10.1016/j.neunet.2021.12.002~\cite{wang2022fast}.
+tập 147, trang 42--52, 2022, DOI \href{10.1016/j.neunet.2021.12.002}{10.1016/j.neunet.2021.12.002}\cite{wang2022fast}.
 Tạp chí được SCImago xếp hạng Q1. Ý tưởng chính là dùng một Style Extractor
 Network (SEN) trích style của người viết từ chính dòng đang nhận dạng, rồi đưa
 style đó vào recognizer; khi inference không cần transcription hay cập nhật tham
 số cho từng người viết. Chúng tôi chọn bài này vì ba lý do: nó giải quyết một
-điểm yếu thực tế của recognizer writer-independent; bước adaptation chỉ cần một
-lượt forward nên rẻ; và một phần cài đặt tiếng Anh được công khai, cho phép đối
-chiếu bài báo với mã.
+điểm yếu thực tế của một bộ nhận diện độc lập với người viết(recognizer writer-independent); bước thích nghi chỉ cần một
+lượt forward nên chi phí thấp; và một phần cài đặt tiếng Anh được công khai, cho phép đối
+chiếu bài báo với mã \href{https://github.com/Wukong90/Fast-Writer-Adaptation}{Github}.
 
 \subsection{Đóng góp của nhóm}
 
-Nhóm đi theo hướng cải tiến mô hình (Option 2). Các đóng góp của nhóm là:
 \begin{itemize}
-\item Audit mã công bố và cài đặt lại pipeline tiếng Anh, có data audit chống rò
-rỉ dữ liệu, training resume được và hash cho checkpoint.
-\item Tái lập bốn cấu hình trong phép so sánh trên IAM của bài báo (M1--M4).
-\item Cài nhánh local style, có trong bài báo nhưng thiếu trong mã công bố, và so
-sánh với biến thể chỉ dùng global style.
-\item Thử một bước recalibration batch normalization cho mạng adaptation (đóng
-góp riêng của nhóm); tác dụng riêng của bước này chưa được đo.
-\item Đánh giá năm checkpoint trên bộ CVL, một dataset ngoài bài báo, và phân
-tích kết quả.
+\item Kiểm tra và tái lập lại pipeline trên dữ liệu tiếng Anh của tác giả.
+\item Tái lập thí nghiệm mà bài báo công bố: bốn cấu hình trong phép so sánh trên tập dữ liệu IAM.
+\item Bổ sung và đánh giá bước hiệu chỉnh BatchNorm để khắc phục CER tăng đột biến khi đánh giá mô hình tái lập.
+\item Đánh giá khả năng chuyển sang ảnh dòng tiếng Anh của CVL và phân tích lỗi nhận dạng trên các dòng này.
 \end{itemize}

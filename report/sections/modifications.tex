@@ -1,9 +1,10 @@
-\section{Các cải tiến đề xuất}
+\section{Điều chỉnh khi tái lập và cải tiến pipeline}
 \label{sec:modifications}
 
-Từ việc audit mã và theo dõi log training, chúng tôi xác định hai vấn đề:
-bridge tiếng Anh công bố chỉ dùng global style, và mạng adaptation mất ổn định
-khi validation.
+Bridge trong mã IAM công bố chỉ dùng biểu diễn phong cách toàn cục. Nhóm
+bổ sung nhánh phong cách cục bộ theo mô tả của bài báo. Trong quá trình tái
+lập, nhóm cũng bổ sung bước hiệu chỉnh BatchNorm để xử lý CER tăng đột
+biến khi đánh giá.
 
 \subsection{Khôi phục nhánh local style}
 
@@ -23,30 +24,15 @@ $\tau=3$ lấy từ thí nghiệm tiếng Trung của bài báo và không đư�
 IAM. Đây là khôi phục một thành phần của phương pháp đã công bố mà mã tiếng Anh
 thiếu, không phải kiến trúc mới.
 
-\subsection{Recalibration batch normalization}
+\subsection{Hiệu chỉnh BatchNorm khi đánh giá}
 
-\emph{Vấn đề:} trong giai đoạn đầu joint training của biến thể global, training
-loss thấp nhưng validation CER nhiều lần tăng vọt, cao nhất vượt 100\%.
-\emph{Giả thuyết:} ở chế độ evaluation, batch normalization dùng running
-average~\cite{ioffe2015batchnorm}. Style bias được cộng ngay trước ba lớp như
-vậy và đổi theo khi style encoder được huấn luyện, nên running average có thể
-không còn khớp với activation đã cộng bias. Một notebook chẩn đoán được viết để
-thử giả thuyết này.
+Để khắc phục CER tăng đột biến của bản tái lập, nhóm bổ sung bước ước lượng
+lại thống kê BatchNorm ở ba lớp nhận bias phong cách, dùng ảnh từ tập huấn
+luyện IAM. Trong phép đối chứng, nhóm giữ nguyên trọng số của cùng một
+checkpoint M4-global và chỉ thay đổi thống kê BatchNorm. Trên 747 dòng
+Validation1, CER giảm từ 18.57\% xuống 4.76\% (Mục~\ref{sec:difficulties}).
 
-\emph{Cách làm:} trước khi validation, reset running mean và variance của riêng
-ba lớp đó và ước lượng lại bằng trung bình trên $K$ batch forward, không cập nhật
-trọng số học được:
-\begin{equation}
-\hat\mu = \frac{1}{K}\sum_{k=1}^{K}\mu_k,\qquad
-\hat\sigma^{2} = \frac{1}{K}\sum_{k=1}^{K}\sigma_k^{2}.
-\label{eq:bn_recalibration}
-\end{equation}
-Chúng tôi dùng 512 dòng augmentation từ tập training, batch size 8, seed 123
-($K=64$); không ảnh validation hay test nào được dùng.
-
-\emph{Lưu ý quan trọng:} bước này được đưa vào cùng lúc với việc khởi động lại
-từ trọng số tốt nhất (epoch 119 cho lần chạy global, epoch 19 cho local) và reset
-optimizer. Vì vậy chúng tôi chỉ quan sát được hành vi của cả gói thay đổi, chưa
-đo riêng tác dụng của recalibration. Đối chứng cần thiết là đánh giá cùng một
-checkpoint M4-global trước và sau recalibration trên Validation1, giữ nguyên
-trọng số và mọi điều kiện khác; thí nghiệm này chưa được thực hiện.
+Kết quả này cho thấy hiệu chỉnh BatchNorm cải thiện kết quả đánh giá trên
+checkpoint được kiểm tra. CER test cuối của nhóm (5.32\%) gần với mức
+Wang và Du báo cáo (5.30\%) trên một protocol khác. Ảnh hưởng riêng của
+BatchNorm tới CER test cuối chưa được tách trong thí nghiệm này.

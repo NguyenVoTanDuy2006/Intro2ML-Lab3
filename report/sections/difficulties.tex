@@ -1,0 +1,37 @@
+\section{Khó khăn gặp phải khi tái lập}
+\label{sec:difficulties}
+
+\subsection{Mã nguồn công bố chưa đầy đủ}
+
+Mã đi kèm bài báo thiếu checkpoint và danh sách phiên bản thư viện. Riêng
+pipeline IAM thiếu hai cấu hình đối chứng OCR và nhánh phong cách cục bộ,
+đồng thời có lỗi trong khâu gom batch và đối chiếu phiên âm khi validation
+(Bảng~\ref{tab:published_code_audit}). Nhóm phải bổ sung các cấu hình còn
+thiếu, sửa bước đánh giá và huấn luyện lại các mô hình trên IAM để tạo
+checkpoint phục vụ các thí nghiệm.
+
+Bản mã của nhóm cũng còn một khoảng trống. Notebook \texttt{train-fwa} trong
+repository chưa chứa bước hiệu chỉnh BatchNorm dùng trong hai lần chạy tạo
+checkpoint cuối của hai biến thể M4. Cấu hình của các lần chạy này được ghi trong
+\texttt{run\_manifest.json}.
+
+\subsection{Validation thiếu ổn định và hiệu chỉnh BatchNorm}
+
+Trong giai đoạn huấn luyện kết hợp M4-global, CER trên Validation1 nhiều lần
+vượt 10\% dù loss huấn luyện thấp, có lúc lên đến 113.5\%. Một nguyên nhân
+khả dĩ là thống kê BatchNorm dùng khi đánh giá~\cite{ioffe2015batchnorm} chưa
+theo kịp sự thay đổi của đầu vào tại ba lớp được cộng bias phong cách.
+
+Trước khi đánh giá, nhóm đặt lại trung bình và phương sai tích lũy của ba
+lớp này và ước lượng lại bằng 64 batch, mỗi batch gồm 8 ảnh từ tập huấn
+luyện IAM. Tổng cộng có 512 ảnh được tăng cường, với seed 123. Bước này chỉ
+cập nhật thống kê BatchNorm và giữ nguyên trọng số mô hình.
+
+Trong phép chẩn đoán \texttt{global\_quality} của notebook
+\texttt{debug-fwa-memory}, nhóm giữ nguyên trọng số của checkpoint
+M4-global \texttt{last326} và đánh giá cùng 747 dòng Validation1.
+Khi chỉ hiệu chỉnh BatchNorm ở ba lớp nhận bias, CER giảm từ 18.57\% xuống
+4.76\%. Kết quả này đo tác động tức thời trên checkpoint đã kiểm tra. Các
+lần huấn luyện lại còn nạp checkpoint sớm hơn và khởi tạo lại optimizer,
+nên tác động riêng của BatchNorm lên độ ổn định khi huấn luyện và CER test
+cuối chưa được tách.

@@ -237,22 +237,14 @@ def without_punctuation(text: str) -> str:
 
 
 def analyse_cvl(output: Path) -> None:
-    """Report line results, a writer bootstrap and two diagnostics for CVL."""
+    """Analyse CVL line images, including punctuation sensitivity and writer bootstrap."""
     lines: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
-    words: dict[str, Counter] = defaultdict(Counter)
     csv.field_size_limit(10**7)
     path = output / "benchmark/CVL/predictions.csv.partial.gz"
     with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             if row["sample_type"] == "line":
                 lines[row["sample_key"]][row["variant"]] = row
-                continue
-            total = words[row["variant"]]
-            for key in ("char_errors", "reference_chars", "word_errors", "reference_words"):
-                total[key] += int(row[key])
-            total["count"] += 1
-            total["prediction_chars"] += len(row["prediction_text"])
-            total["punctuated"] += bool(re.search(r"[^\w\s]", row["prediction_text"]))
 
     writers = unit_totals(lines, cvl_writer)
     print(f"CVL lines={len(lines)} writers={len(writers)}")
@@ -261,9 +253,17 @@ def analyse_cvl(output: Path) -> None:
         for by_variant in lines.values():
             row = by_variant[variant]
             reference, prediction = row["reference_text"], row["prediction_text"]
-            errors = distance(reference, prediction)
+            operations = edit_operations(reference, prediction)
+            errors = operations["S"] + operations["D"] + operations["I"]
             word_errors = distance(reference.split(), prediction.split())
             assert (errors, word_errors) == (int(row["char_errors"]), int(row["word_errors"]))
+            counts.update(operations)
+            counts["exact"] += reference == prediction
+            if variant in ("M4-global", "M4-local"):
+                backbone_errors = int(by_variant["M3"]["char_errors"])
+                counts["fewer_errors"] += errors < backbone_errors
+                counts["more_errors"] += errors > backbone_errors
+                counts["same_errors"] += errors == backbone_errors
             counts["ce"] += errors
             counts["rc"] += len(reference)
             counts["we"] += word_errors
@@ -275,18 +275,24 @@ def analyse_cvl(output: Path) -> None:
             counts["brw"] += len(bare_reference.split())
             counts["reference_punctuated"] += bool(re.search(r"[^\w\s]", reference))
             counts["prediction_punctuated"] += bool(re.search(r"[^\w\s]", prediction))
-        w = words[variant]
         print(
             f"CVL {variant}: line CER={100 * counts['ce'] / counts['rc']:.2f} "
             f"WER={100 * counts['we'] / counts['rw']:.2f} | without punctuation "
             f"CER={100 * counts['bce'] / counts['brc']:.2f} WER={100 * counts['bwe'] / counts['brw']:.2f} | "
             f"lines with punctuation: reference={100 * counts['reference_punctuated'] / len(lines):.1f}% "
-            f"prediction={100 * counts['prediction_punctuated'] / len(lines):.1f}% | "
-            f"words n={w['count']} CER={100 * w['char_errors'] / w['reference_chars']:.2f} "
-            f"WER={100 * w['word_errors'] / w['reference_words']:.2f} "
-            f"length_ratio={w['prediction_chars'] / w['reference_chars']:.2f} "
-            f"punctuated={100 * w['punctuated'] / w['count']:.1f}%"
+            f"prediction={100 * counts['prediction_punctuated'] / len(lines):.1f}%"
         )
+        print(
+            f"CVL {variant}: S={counts['S']} D={counts['D']} I={counts['I']} "
+            f"total={counts['ce']} exact={counts['exact']}"
+        )
+        substitutions = [(pair, count) for pair, count in counts.most_common() if "->" in pair]
+        print(f"CVL {variant}: top substitutions={substitutions[:5]}")
+        if variant in ("M4-global", "M4-local"):
+            print(
+                f"CVL {variant} vs M3: fewer={counts['fewer_errors']} "
+                f"more={counts['more_errors']} same={counts['same_errors']}"
+            )
     for (a, b), (cer, wer) in paired_bootstrap(writers).items():
         print(f"CVL {a} - {b}: CER {cer[0]:+.3f} [{cer[1]:+.3f}, {cer[2]:+.3f}] "
               f"WER {wer[0]:+.3f} [{wer[1]:+.3f}, {wer[2]:+.3f}]")

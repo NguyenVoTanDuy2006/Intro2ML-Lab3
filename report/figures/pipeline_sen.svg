@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+  <title id="title">Pipeline SEN theo từng lớp</title>
+  <desc id="desc">Bốn khối Conv, ReLU và max pooling đưa ảnh vào BiLSTM. Phân loại người viết lấy trung bình chuỗi H. StyleBridge nhận toàn bộ chuỗi.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#41556b"/>
+    </marker>
+    <marker id="bias-arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#704aa8"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #f7f9fc; stroke: #8396a9; stroke-width: 1.45; }
+    .ocr { fill: #eff5fc; stroke: #426c9c; }
+    .sen { fill: #edf7f4; stroke: #418476; }
+    .out { fill: #f7f4eb; stroke: #8b7750; }
+    .adapt { fill: #f4effa; stroke: #704aa8; }
+    text { text-anchor: middle; fill: #162c44; font-family: 'DejaVu Sans', sans-serif; }
+    .name { font-size: 16px; font-weight: 700; }
+    .math { font-size: 17px; font-family: 'DejaVu Serif', serif; font-style: italic; }
+    .detail { font-size: 14px; }
+    .small { font-size: 12.5px; }
+    .lane { text-anchor: start; font-size: 15px; font-weight: 700; }
+    .edge { fill: none; stroke: #41556b; stroke-width: 1.65; stroke-linejoin: round; }
+    .optional { stroke-dasharray: 5 4; }
+    .bias { stroke: #704aa8; stroke-width: 2; }
+    .bias-text { fill: #67428f; font-weight: 700; }
+  </style>
+  <path class="edge" d="M124 79.5 H141" marker-end="url(#arrow)"/>
+  <path class="edge" d="M339 79.5 H356" marker-end="url(#arrow)"/>
+  <path class="edge" d="M554 79.5 H571" marker-end="url(#arrow)"/>
+  <path class="edge" d="M769 79.5 H786" marker-end="url(#arrow)"/>
+  <path class="edge" d="M176 223.5 H193" marker-end="url(#arrow)"/>
+  <path class="edge" d="M328 223.5 H345" marker-end="url(#arrow)"/>
+  <path class="edge" d="M498 223.5 H534" marker-end="url(#arrow)"/>
+  <path class="edge" d="M726 223.5 H747" marker-end="url(#arrow)"/>
+  <path class="edge" d="M889 126 V153 H92 V182" marker-end="url(#arrow)"/>
+  <path class="edge optional" d="M515 223.5 V307 H534" marker-end="url(#arrow)"/>
+  <rect class="box " x="8" y="33" width="116" height="93" rx="7"/>
+  <text class="name" x="66" y="64.5">Ảnh dòng</text>
+  <text class="math" x="66" y="84.5">X</text>
+  <text class="small" x="66" y="104.5">1 × 124 × 1751</text>
+  <rect class="box sen" x="141" y="33" width="198" height="93" rx="7"/>
+  <text class="name" x="240" y="57.5">Conv 1 · 16 kênh</text>
+  <text class="detail" x="240" y="75.5">Conv 3×3 → ReLU</text>
+  <text class="detail" x="240" y="93.5">MP(3×3; 2)</text>
+  <text class="detail" x="240" y="111.5">16 × 61 × 875</text>
+  <rect class="box sen" x="356" y="33" width="198" height="93" rx="7"/>
+  <text class="name" x="455" y="57.5">Conv 2 · 32 kênh</text>
+  <text class="detail" x="455" y="75.5">Conv 3×3 → ReLU</text>
+  <text class="detail" x="455" y="93.5">MP(2×2; 2)</text>
+  <text class="detail" x="455" y="111.5">32 × 30 × 437</text>
+  <rect class="box sen" x="571" y="33" width="198" height="93" rx="7"/>
+  <text class="name" x="670" y="57.5">Conv 3 · 64 kênh</text>
+  <text class="detail" x="670" y="75.5">Conv 3×3 → ReLU</text>
+  <text class="detail" x="670" y="93.5">MP(2×2; 2)</text>
+  <text class="detail" x="670" y="111.5">64 × 15 × 218</text>
+  <rect class="box sen" x="786" y="33" width="206" height="93" rx="7"/>
+  <text class="name" x="889" y="57.5">Conv 4 · 128 kênh</text>
+  <text class="detail" x="889" y="75.5">Conv 3×3 → ReLU</text>
+  <text class="detail" x="889" y="93.5">MP(2×1; 2×1)</text>
+  <text class="detail" x="889" y="111.5">128 × 7 × 218</text>
+  <rect class="box sen" x="8" y="182" width="168" height="83" rx="7"/>
+  <text class="name" x="92" y="208.5">Pool chiều cao</text>
+  <text class="math" x="92" y="228.5">A = Avgₕ(CNN(X))</text>
+  <text class="detail" x="92" y="248.5">218 × 128</text>
+  <rect class="box sen" x="193" y="182" width="135" height="83" rx="7"/>
+  <text class="name" x="260.5" y="208.5">Phép chiếu</text>
+  <text class="math" x="260.5" y="228.5">Q = P(A)</text>
+  <text class="detail" x="260.5" y="248.5">128 → 32</text>
+  <rect class="box sen" x="345" y="182" width="153" height="83" rx="7"/>
+  <text class="name" x="421.5" y="208.5">Một BiLSTM</text>
+  <text class="math" x="421.5" y="228.5">H = BiLSTM(Q)</text>
+  <text class="detail" x="421.5" y="248.5">218 × 256</text>
+  <rect class="box sen" x="534" y="182" width="192" height="83" rx="7"/>
+  <text class="name" x="630" y="208.5">Trung bình thời gian</text>
+  <text class="math" x="630" y="228.5">g = (Σₜ hₜ) / T</text>
+  <text class="detail" x="630" y="248.5">256 chiều</text>
+  <rect class="box out" x="747" y="182" width="245" height="83" rx="7"/>
+  <text class="name" x="869.5" y="208.5">Phân loại người viết</text>
+  <text class="math" x="869.5" y="228.5">ℓ = Wᵢᴅg + bᵢᴅ</text>
+  <text class="detail" x="869.5" y="248.5">283 logits khi tiền huấn luyện</text>
+  <rect class="box out" x="534" y="283" width="192" height="48" rx="7"/>
+  <text class="name" x="630" y="302">Sang StyleBridge</text>
+  <text class="math" x="630" y="322">H = (h₁, …, h<tspan baseline-shift="sub" font-size="12">T</tspan>)</text>
+  <text class="lane" x="8" y="21">CNN: bốn lớp 3×3, stride 1, padding 1</text>
+  <text class="detail" x="841" y="311">Dùng khi thích nghi</text>
+</svg>
