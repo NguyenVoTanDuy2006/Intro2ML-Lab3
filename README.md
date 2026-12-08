@@ -2,7 +2,7 @@
 
 Ứng dụng của Intro2ML Lab 3 nhận dạng chữ viết tay tiếng Anh từ ảnh JPG hoặc PNG. Chọn **Ảnh một dòng** (mặc định) cho ảnh đã cắt hoặc **Ảnh nguyên trang** cho một trang một cột. Mỗi nhóm dùng cùng một loại ảnh và nhận tối đa 10 ảnh, 25 MB mỗi ảnh. Ứng dụng giữ ảnh và bản chép trong bộ nhớ của phiên trang hiện tại. Các model nhận dạng chạy cục bộ.
 
-Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận từng ảnh tại `POST /api/transcriptions` hoặc `POST /api/page-transcriptions` tùy theo loại ảnh. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
+Giao diện React/Vite/TypeScript được chuyển từ `Intro2ML-CourseProject`. FastAPI phục vụ bản build của giao diện và nhận ảnh một dòng tại `POST /api/transcriptions`. Ảnh nguyên trang dùng hai endpoint riêng để tách dòng và nhận dạng. Khi app đang chạy, có thể xem tài liệu API tại `/docs`.
 
 Thanh đầu trang cho phép chọn tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối. Trình duyệt lưu hai tùy chọn này cho lần mở sau. Khi bắt đầu nhóm mới, ứng dụng yêu cầu xác nhận trước khi xóa nhóm hiện tại.
 
@@ -50,10 +50,10 @@ Khi PowerShell báo `Uvicorn running`, mở [web app tại cổng 8001](http://1
 
 ### 4. Chọn model và nhận dạng ảnh
 
-1. Chọn model ở mục **Model OCR** đầu trang. App tự tìm file ở các đường dẫn trong bảng và chọn M3 nếu có file M3 và chưa đặt model mặc định riêng.
-2. Chọn **Ảnh một dòng** cho ảnh chứa một dòng chữ viết tay tiếng Anh hoặc **Ảnh nguyên trang** cho trang một cột có các dòng tương đối tách biệt. Tải JPG hoặc PNG rồi bấm **Hoàn tất**. Với ảnh nguyên trang, ứng dụng tự căn nghiêng nhẹ, cắt các dòng từ ảnh gốc và nhận dạng từ trên xuống bằng model đã chọn.
-3. Sửa hoặc sao chép bản chép ngay trong ô văn bản. Ảnh nguyên trang có một dòng văn bản cho mỗi dòng được phát hiện, với dấu `[Dòng n: không nhận dạng được]` tại vị trí lỗi.
-4. Bấm **Thử lại ảnh này** để chạy lại ảnh đang xem bằng model đang chọn. Ở chế độ ảnh nguyên trang, thao tác này chạy lại cả bước tách dòng. Nếu cả lần thử thất bại, ứng dụng giữ bản chép trước đó cùng các chỉnh sửa. Nếu một phần thành công, ứng dụng hiển thị kết quả mới cùng các vị trí dòng lỗi. Tên model đã tạo ra bản chép nằm ngay dưới ô văn bản.
+1. Với **Ảnh một dòng**, tải JPG hoặc PNG, chọn model rồi bấm **Hoàn tất**. Bấm **Thử lại ảnh này** để nhận dạng lại ảnh đang xem. App chọn M3 mặc định nếu có checkpoint M3 và chưa đặt model mặc định riêng.
+2. Với **Ảnh nguyên trang**, tải ảnh một cột có dòng tương đối tách biệt, chọn **OCR.space** hoặc **Azure** rồi bấm **Hoàn tất** để tách dòng. Xem trước từng vùng từ trên xuống ở mục **Ảnh cắt theo dòng**.
+3. Chọn **Model OCR** trước hoặc sau khi tách dòng, rồi bấm **Nhận dạng**, **Nhận dạng lại** hoặc **Nhận dạng tất cả**. Ba thao tác đều dùng lại ảnh đã cắt trong bộ nhớ backend. Chỉ nút **Tách lại dòng** mới chạy lại bộ tách và dùng nhà cung cấp đang chọn.
+4. Sửa hoặc sao chép bản chép ngay trong ô văn bản. Dòng nhận dạng thất bại có dấu `[Dòng n: không nhận dạng được]`. Khi lần nhận dạng thất bại hoàn toàn, ứng dụng giữ bản chép và chỉnh sửa cũ. Sau khi tách lại, bản chép cũ vẫn xuất hiện kèm nhãn cho biết nó dùng các vùng cắt trước.
 
 ### Đặt model mặc định hoặc dùng checkpoint ở vị trí khác
 
@@ -71,16 +71,30 @@ Mở một cửa sổ PowerShell khác. Thay đường dẫn ảnh và mã model
 
 ```powershell
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\line.png' 'http://127.0.0.1:8001/api/transcriptions?model=m3'
-curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3'
+curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=ocr-space'
 ```
 
 API ảnh một dòng trả trường `transcript` khi nhận dạng thành công. API ảnh nguyên trang trả `lines` theo thứ tự đọc. Mỗi mục có `number` bắt đầu từ 1, `box` theo dạng `[trái, trên, phải, dưới]` tính bằng pixel trên ảnh gốc trước khi căn nghiêng hoặc áp dụng hướng EXIF, và `transcript` hoặc `error` (`empty_transcript` hay `inference_failed`). Cạnh phải và dưới là mốc ngoài vùng cắt. Với ảnh nghiêng, `box` bao vùng cắt đã chiếu về ảnh gốc. Khi không phát hiện dòng nào, API trả `HTTP 422` với mã `no_lines`.
+
+Thêm `include_crops=true` vào truy vấn của API ảnh nguyên trang để nhận thêm `crop_preview` dưới dạng JPEG data URL khi có ảnh cắt. Bản xem trước được thu nhỏ để tải nhanh, còn model nhận vùng cắt ở độ phân giải gốc.
+
+Giao diện dùng API hai bước dưới đây. Endpoint gộp `POST /api/page-transcriptions` vẫn có thể dùng cho client cần chạy cả hai bước trong một yêu cầu.
+
+Cả hai endpoint nhận ảnh nguyên trang đều yêu cầu `segmenter=ocr-space` hoặc `segmenter=azure`.
+
+| Yêu cầu | Kết quả |
+| --- | --- |
+| `POST /api/page-segmentations?segmenter=ocr-space` với multipart `file` | Trả `id` và danh sách vùng cắt kèm ảnh xem trước. |
+| `POST /api/page-segmentations/{id}/transcriptions?model=m3` | Chạy OCR cục bộ trên chính ảnh cắt đã lưu và trả bản chép từng dòng. Có thể gửi lại với model khác. |
+| `DELETE /api/page-segmentations/{id}` | Giải phóng các ảnh cắt trong backend. |
+
+Backend giữ ảnh cắt ở độ phân giải gốc trong RAM tối đa 30 phút. Ảnh cắt có thể được giải phóng sớm khi bắt đầu nhóm mới, khi backend khởi động lại hoặc khi đầy bộ nhớ đệm. API trả `410 segmentation_expired` nếu cần tách lại. Quá trình nhận dạng không tự gọi lại nhà cung cấp tách dòng.
 
 Với `HTTP 503` và `model_unavailable`, kiểm tra mã model và vị trí checkpoint. Danh sách checkpoint khả dụng và model mặc định cho ảnh nguyên trang có tại [API danh sách model](http://127.0.0.1:8001/api/models).
 
 ### Bật tách dòng bằng Azure
 
-Bộ tách dòng cục bộ là mặc định. Để thêm lựa chọn Azure cho **Ảnh nguyên trang**, tạo tài nguyên Azure Document Intelligence. Trong thư mục dự án, tạo `.env` từ file mẫu nếu chưa có.
+Ảnh nguyên trang cần cấu hình ít nhất một bộ tách dòng. Khi có cấu hình cả hai, giao diện chọn OCR.space ban đầu. Để dùng Azure, tạo tài nguyên Azure Document Intelligence. Trong thư mục dự án, tạo `.env` từ file mẫu nếu chưa có.
 
 ```powershell
 if (-not (Test-Path -LiteralPath '.env')) { Copy-Item -LiteralPath '.env.example' -Destination '.env' }
@@ -99,7 +113,7 @@ Chạy FastAPI với `--env-file` để đọc cấu hình. Nếu server đang c
 uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
 ```
 
-Sau khi khởi động lại backend, chọn **Azure Document Intelligence** ở mục **Bộ tách dòng**. FastAPI gửi một bản JPEG dưới 4 MB đến Azure Read, quy đổi đa giác Azure trả về ảnh gốc, căn nghiêng và chừa lề khi cắt từng dòng. Model Lab 3 đã chọn tạo bản chép từ các vùng cắt ở độ phân giải gốc. Nếu Azure lỗi hoặc hết hạn mức, chọn **Cục bộ** rồi bấm **Thử lại ảnh này**.
+Sau khi khởi động lại backend, chọn **Azure Document Intelligence** ở mục **Bộ tách dòng**. FastAPI gửi một bản JPEG dưới 4 MB đến Azure Read, quy đổi đa giác Azure trả về ảnh gốc, căn nghiêng và chừa lề khi cắt từng dòng. Model Lab 3 đã chọn tạo bản chép từ các vùng cắt ở độ phân giải gốc. Nếu Azure lỗi hoặc hết hạn mức, có thể chọn OCR.space nếu đã cấu hình rồi bấm **Tách lại dòng**.
 
 ```powershell
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=azure'
@@ -108,6 +122,24 @@ curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://12
 `GET /api/page-segmenters` liệt kê các bộ tách dòng đã cấu hình. Khóa Azure được giữ phía FastAPI. Ảnh và bản chép trong giao diện vẫn thuộc phiên trang hiện tại. Thông tin giới hạn của Azure có trong [tài liệu gói F0](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits?view=doc-intel-4.0.0).
 
 Microsoft nêu rằng Azure lưu tạm ảnh được gửi và kết quả phân tích trong 24 giờ sau khi tác vụ hoàn tất. [Chính sách dữ liệu Azure Document Intelligence](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security)
+
+### Bật tách dòng bằng OCR.space
+
+Đăng ký API key miễn phí rồi thêm dòng sau vào `.env`. Có thể cấu hình OCR.space và Azure cùng lúc. [Đăng ký key OCR.space](https://ocr.space/ocrapi/freekey)
+
+```dotenv
+OCR_SPACE_API_KEY=your-ocr-space-key
+```
+
+Khởi động lại backend bằng `uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001`. Chọn **Ảnh nguyên trang → Bộ tách dòng → OCR.space**, hoặc gọi API trực tiếp.
+
+```powershell
+curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=ocr-space'
+```
+
+Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ và gửi bản JPEG dưới 1 MB đến **OCR.space Engine 3**. Backend gom khung các từ thành vùng dòng, chừa lề và quy tọa độ về ảnh gốc. Gói miễn phí có 1.000 lượt Engine 3 mỗi tháng. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
+
+Khi các khung OCR.space chồng lên nhau, backend tìm đường phân cách ít nét mực giữa các dòng và che phần ngoài đường cắt. Vùng mà API trả về vẫn là khung chữ nhật bao ảnh cắt, nên tọa độ của hai khung có thể chồng nhau dù vùng pixel giữ lại đã được tách. Với chữ viết tay chạm nhau, vài nét ở mép vẫn có thể bị cắt hoặc còn dính.
 
 ### Chạy demo hoặc phát triển giao diện
 

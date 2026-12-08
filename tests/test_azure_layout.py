@@ -17,6 +17,7 @@ def azure_client(monkeypatch):
     client_class = httpx.Client
     monkeypatch.setenv("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", ENDPOINT)
     monkeypatch.setenv("AZURE_DOCUMENT_INTELLIGENCE_KEY", "test-key")
+    monkeypatch.delenv("OCR_SPACE_API_KEY", raising=False)
     monkeypatch.setattr(azure_layout, "sleep", lambda _: None)
 
     def install(handler):
@@ -78,7 +79,7 @@ def test_azure_page_maps_preview_polygons_to_original_crops_and_orders_lines(azu
 
     azure_client(handle)
     with TestClient(create_app(transcribe)) as client:
-        assert client.get("/api/page-segmenters").json() == ["local", "azure"]
+        assert client.get("/api/page-segmenters").json() == ["azure"]
         response = client.post("/api/page-transcriptions?segmenter=azure&model=m3", files=upload(exif))
     assert response.status_code == 200
     assert requests == ["POST", "GET", "GET"]
@@ -120,13 +121,13 @@ def test_azure_errors_are_scoped_to_the_request(azure_client, case, expected):
 
 
 def test_azure_is_opt_in_and_requires_configuration(azure_client, monkeypatch):
-    azure_client(lambda _: pytest.fail("Local OCR sent a request to Azure"))
+    azure_client(lambda _: pytest.fail("An unspecified or unconfigured detector sent a request to Azure"))
     with TestClient(create_app(lambda _: "local line")) as client:
-        local = client.post("/api/page-transcriptions", files=upload())
+        unspecified = client.post("/api/page-transcriptions", files=upload())
         monkeypatch.delenv("AZURE_DOCUMENT_INTELLIGENCE_KEY")
-        assert client.get("/api/page-segmenters").json() == ["local"]
+        assert client.get("/api/page-segmenters").json() == []
         unavailable = client.post("/api/page-transcriptions?segmenter=azure", files=upload())
-    assert [line["transcript"] for line in local.json()["lines"]] == ["local line", "local line"]
+    assert unspecified.status_code == 422
     assert (unavailable.status_code, unavailable.json()["code"]) == (503, "azure_unavailable")
 
 

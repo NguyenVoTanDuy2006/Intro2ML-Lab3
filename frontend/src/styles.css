@@ -294,6 +294,20 @@ h2 { margin: 0; font-size: 23px; }
 .ocr-page .source-panel img { max-height: 300px; }
 .result-panel { display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0; }
 .result-panel p { margin: 0; }
+.line-crops { margin-top: 20px; }
+.line-crops h4 { margin: 0 0 8px; font-size: 15px; }
+.line-crops ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.line-crops li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.line-crops .line-number { font-size: 14px; font-weight: 650; }
+.line-crops img { display: block; max-width: 100%; max-height: 180px; border-radius: 4px; object-fit: contain; }
 .text-box {
   width: 100%;
   background: var(--surface);

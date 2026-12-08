@@ -1,10 +1,11 @@
 """Find handwriting lines in a single column using Pillow row projections."""
 
 import math
+from io import BytesIO
 from itertools import groupby
 from typing import NamedTuple
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 DETECTION_SIZE = 1200
 
@@ -16,24 +17,39 @@ class Box(NamedTuple):
     bottom: int
 
 
+class LineBand(NamedTuple):
+    upper: list[tuple[int, int]]
+    lower: list[tuple[int, int]]
+
+
 class PageLayout(NamedTuple):
     image: Image.Image
     orientation: int
     slope: float
     offset: float
     lines: list[Box]
+    bands: dict[Box, LineBand] | None = None
 
     def crop(self, box: Box) -> Image.Image:
-        if not self.slope:
-            return self.image.crop(box)
-        # Map the deskewed crop straight into the full-resolution source.
-        return self.image.transform(
-            (box.right - box.left, box.bottom - box.top),
-            Image.Transform.AFFINE,
-            (1, 0, box.left, self.slope, 1, box.top + self.slope * box.left + self.offset),
-            resample=Image.Resampling.BICUBIC,
-            fillcolor=255,
-        )
+        if self.slope:
+            # Map the deskewed crop straight into the full-resolution source.
+            crop = self.image.transform(
+                (box.right - box.left, box.bottom - box.top),
+                Image.Transform.AFFINE,
+                (1, 0, box.left, self.slope, 1, box.top + self.slope * box.left + self.offset),
+                resample=Image.Resampling.BICUBIC,
+                fillcolor=255,
+            )
+        else:
+            crop = self.image.crop(box)
+        if self.bands is None:
+            return crop
+        band = self.bands[box]
+        polygon = [(x - box.left, y - box.top) for x, y in [*band.upper, *reversed(band.lower)]]
+        with Image.new("L", crop.size) as mask, Image.new("L", crop.size, 255) as paper:
+            ImageDraw.Draw(mask).polygon(polygon, fill=255)
+            crop.paste(paper, mask=ImageOps.invert(mask))
+        return crop
 
     def source_box(self, box: Box) -> Box:
         width, height = self.image.size
@@ -58,6 +74,44 @@ class PageLayout(NamedTuple):
             case 8:
                 return Box(height - bottom, left, height - top, right)
         return Box(left, top, right, bottom)
+
+
+def jpeg_preview(
+    page: Image.Image, *, max_bytes: int, max_side: int, min_side: int,
+) -> tuple[bytes, tuple[int, int]] | None:
+    scale = min(1.0, max_side / max(page.size))
+    while True:
+        size = (max(1, round(page.width * scale)), max(1, round(page.height * scale)))
+        if min(size) < min_side:
+            return None
+        with page.resize(size, Image.Resampling.LANCZOS, reducing_gap=2.0) as preview, BytesIO() as output:
+            preview.save(output, "JPEG", quality=90)
+            if output.tell() < max_bytes:
+                return output.getvalue(), size
+        scale *= 0.75
+
+
+def pad_line_boxes(
+    bodies: list[tuple[float, float, float, float]], width: int,
+    vertical_bounds: tuple[int, int] | None,
+) -> list[Box]:
+    bodies.sort(key=lambda box: ((box[1] + box[3]) / 2, box[0]))
+    boxes = []
+    for index, (left, top, right, bottom) in enumerate(bodies):
+        padding = max(3, math.ceil((bottom - top) * 0.3))
+        padded_top, padded_bottom = top - padding, bottom + padding
+        if index and bodies[index - 1][3] <= top:
+            padded_top = max(padded_top, (bodies[index - 1][3] + top) / 2)
+        if index + 1 < len(bodies) and bottom <= bodies[index + 1][1]:
+            padded_bottom = min(padded_bottom, (bottom + bodies[index + 1][1]) / 2)
+        if vertical_bounds is not None:
+            padded_top = max(vertical_bounds[0], padded_top)
+            padded_bottom = min(vertical_bounds[1], padded_bottom)
+        boxes.append(Box(
+            max(0, math.floor(left - padding)), math.floor(padded_top),
+            min(width, math.ceil(right + padding)), math.ceil(padded_bottom),
+        ))
+    return boxes
 
 
 def ink_mask(image: Image.Image) -> Image.Image:

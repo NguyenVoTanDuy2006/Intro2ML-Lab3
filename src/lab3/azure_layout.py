@@ -2,7 +2,6 @@
 
 import math
 import os
-from io import BytesIO
 from statistics import median
 from time import monotonic, sleep
 
@@ -10,7 +9,7 @@ import httpx
 from PIL import Image
 from pydantic import BaseModel, Field, FiniteFloat
 
-from .page_layout import Box, PageLayout, orient_page
+from .page_layout import PageLayout, jpeg_preview, orient_page, pad_line_boxes
 
 API_VERSION = "2024-11-30"
 AZURE_MAX_BYTES = 4_000_000
@@ -52,17 +51,10 @@ def azure_settings() -> tuple[httpx.URL, str] | None:
 
 
 def preview_bytes(page: Image.Image) -> bytes:
-    width, height = page.size
-    scale = min(1.0, AZURE_MAX_SIDE / max(page.size))
-    while True:
-        size = (max(1, round(width * scale)), max(1, round(height * scale)))
-        if min(size) < 50:
-            raise AzureLayoutError(422, "azure_image_size")
-        with page.resize(size, Image.Resampling.LANCZOS, reducing_gap=2.0) as preview, BytesIO() as output:
-            preview.save(output, "JPEG", quality=90)
-            if output.tell() < AZURE_MAX_BYTES:
-                return output.getvalue()
-        scale *= 0.75
+    preview = jpeg_preview(page, max_bytes=AZURE_MAX_BYTES, max_side=AZURE_MAX_SIDE, min_side=50)
+    if preview is None:
+        raise AzureLayoutError(422, "azure_image_size")
+    return preview[0]
 
 
 def check_response(response: httpx.Response) -> None:
@@ -139,22 +131,7 @@ def layout_from_polygons(upright: Image.Image, orientation: int, page: ReadPage)
         if right <= left or bottom <= top:
             raise AzureLayoutError(502, "azure_failed")
         bodies.append((left, top, right, bottom))
-    bodies.sort(key=lambda box: ((box[1] + box[3]) / 2, box[0]))
-
-    boxes = []
-    for index, (left, top, right, bottom) in enumerate(bodies):
-        padding = max(3, math.ceil((bottom - top) * 0.3))
-        padded_top, padded_bottom = top - padding, bottom + padding
-        if index and bodies[index - 1][3] <= top:
-            padded_top = max(padded_top, (bodies[index - 1][3] + top) / 2)
-        if index + 1 < len(bodies) and bottom <= bodies[index + 1][1]:
-            padded_bottom = min(padded_bottom, (bottom + bodies[index + 1][1]) / 2)
-        if not slope:
-            padded_top, padded_bottom = max(0, padded_top), min(upright.height, padded_bottom)
-        boxes.append(Box(
-            max(0, math.floor(left - padding)), math.floor(padded_top),
-            min(upright.width, math.ceil(right + padding)), math.ceil(padded_bottom),
-        ))
+    boxes = pad_line_boxes(bodies, upright.width, None if slope else (0, upright.height))
     return PageLayout(upright, orientation, slope, 0, boxes)
 
 
