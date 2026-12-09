@@ -2,12 +2,14 @@
 
 import math
 import os
+import re
+from statistics import median
 
 import httpx
 from PIL import Image
 from pydantic import BaseModel, Field, FiniteFloat
 
-from .line_seams import contrast_mask, split_overlapping_lines
+from .line_seams import Bounds, contrast_mask, split_overlapping_lines
 from .page_layout import PageLayout, align_mask, ink_mask, jpeg_preview, orient_page, pad_line_boxes
 
 ENDPOINT = "https://api.ocr.space/parse/image"
@@ -27,6 +29,7 @@ class OverlayWord(BaseModel):
     top: FiniteFloat = Field(alias="Top")
     width: FiniteFloat = Field(alias="Width", gt=0)
     height: FiniteFloat = Field(alias="Height", gt=0)
+    text: str | None = Field(default=None, alias="WordText")
 
 
 class OverlayLine(BaseModel):
@@ -115,6 +118,53 @@ def extend_line_ink(
     return min(left, nearby_ink(start, x0 - 1, -1)), max(right, nearby_ink(end, x1, 1) + 1)
 
 
+def overlay_bounds(
+    lines: list[OverlayLine], mask: Image.Image, sx: float, sy: float,
+) -> tuple[list[Bounds], list[Bounds]]:
+    bodies = []
+    watermarks = []
+    for line in lines:
+        if not line.words:
+            continue
+        left = max(0, min(word.left for word in line.words) * sx)
+        right = min(mask.width, max(word.left + word.width for word in line.words) * sx)
+        top = max(0, min(word.top for word in line.words) * sy)
+        bottom = min(mask.height, max(word.top + word.height for word in line.words) * sy)
+        if left >= right or top >= bottom:
+            raise OCRSpaceLayoutError(502, "ocr_space_failed")
+        box = (left, top, right, bottom)
+        text = " ".join(word.text or "" for word in line.words)
+        if (left < mask.width * 0.15 and top > mask.height * 0.85 and right < mask.width * 0.45
+                and re.match(r"\s*(?:[a-z]\s+)?shot\s+on\s+\w+", text, re.IGNORECASE)):
+            watermarks.append(box)
+        else:
+            bodies.append(box)
+    return bodies, watermarks
+
+
+def remove_duplicate_boxes(bodies: list[Bounds]) -> list[Bounds]:
+    ordered = sorted(bodies, key=lambda box: (box[1] + box[3]) / 2)
+    if len(ordered) < 3:
+        return ordered
+    pitch = median((b[1] + b[3] - a[1] - a[3]) / 2 for a, b in zip(ordered, ordered[1:]))
+    distinct: list[Bounds] = []
+    for box in ordered:
+        if distinct:
+            left, top, right, bottom = box
+            pl, pt, pr, pb = distinct[-1]
+            overlap_x = min(right, pr) - max(left, pl)
+            overlap_y = min(bottom, pb) - max(top, pt)
+            if (abs(top + bottom - pt - pb) < pitch * 0.9
+                    and overlap_x >= 0.8 * max(right - left, pr - pl)
+                    and overlap_y >= 0.85 * min(bottom - top, pb - pt)):
+                # The tighter box places the center closer to the shared line's ink.
+                if (right - left) * (bottom - top) < (pr - pl) * (pb - pt):
+                    distinct[-1] = box
+                continue
+        distinct.append(box)
+    return distinct
+
+
 def detect_ocr_space_lines(image: Image.Image) -> PageLayout:
     key = ocr_space_key()
     if not key:
@@ -143,20 +193,14 @@ def detect_ocr_space_lines(image: Image.Image) -> PageLayout:
     resize_x, resize_y = upright.width / size[0], upright.height / size[1]
     aligned_height = aligned_mask.height * resize_y
     scale_x, scale_y = aligned_mask.width / sent_width, aligned_mask.height / sent_height
-    bodies = []
-    for line in read_overlay(key, data):
-        if not line.words:
-            continue
-        left = max(0, min(word.left for word in line.words) * scale_x)
-        right = min(aligned_mask.width, max(word.left + word.width for word in line.words) * scale_x)
-        top = max(0, min(word.top for word in line.words) * scale_y)
-        bottom = min(aligned_mask.height, max(word.top + word.height for word in line.words) * scale_y)
-        if left >= right or top >= bottom:
-            raise OCRSpaceLayoutError(502, "ocr_space_failed")
-        left, right = extend_line_ink(aligned_mask, left, top, right, bottom)
-        bodies.append((left, top, right, bottom))
-    dense = split_overlapping_lines(aligned_contrast, bodies, resize_x, resize_y)
+    bodies, watermarks = overlay_bounds(read_overlay(key, data), aligned_mask, scale_x, scale_y)
+    raw = remove_duplicate_boxes(bodies)
+    dense = split_overlapping_lines(aligned_contrast, raw, resize_x, resize_y, watermarks)
     if dense is None:
+        bodies = []
+        for left, top, right, bottom in raw:
+            left, right = extend_line_ink(aligned_mask, left, top, right, bottom)
+            bodies.append((left, top, right, bottom))
         scaled = [(left * resize_x, top * resize_y, right * resize_x, bottom * resize_y)
                   for left, top, right, bottom in bodies]
         boxes, bands = pad_line_boxes(scaled, upright.width, (0, math.ceil(aligned_height))), None

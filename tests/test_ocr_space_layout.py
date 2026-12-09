@@ -166,6 +166,37 @@ def test_overlapping_provider_boxes_crop_one_row_each(mock_ocr_space):
             assert all(histogram[other] == 0 for other in (28, 82, 130) if other != shade)
 
 
+def test_dense_overlay_recovers_missing_row_and_filters_footer_artifacts(mock_ocr_space):
+    page = Image.new("L", (420, 248), 235)
+    draw = ImageDraw.Draw(page)
+    shades = list(range(25, 32))
+    for center, shade in zip(range(60, 181, 20), shades, strict=True):
+        for x in range(48, 370, 21):
+            draw.ellipse((x, center - 5, x + 12, center + 5), fill=shade)
+    draw.rectangle((49, 199, 125, 207), fill=42)
+    draw.rectangle((122, 224, 355, 231), fill=43)
+    draw.rectangle((22, 219, 103, 225), fill=255)
+
+    def line(left, top, width, height, text=""):
+        return {"Words": [{"Left": left, "Top": top, "Width": width, "Height": height, "WordText": text}]}
+
+    bodies = [line(47, center - 21, 322, 42) for center in (60, 83, 106, 130, 154, 178)]
+    bodies.extend([
+        line(48, 188, 79, 24), line(48, 198, 79, 11),
+        line(122, 219, 234, 18), line(22, 219, 82, 9, "A SHOT ON OPPO"),
+    ])
+    mock_ocr_space(lambda _: httpx.Response(200, json=overlay_reply(bodies)))
+
+    layout = ocr_space_layout.detect_ocr_space_lines(page)
+    expected = [*shades, 42, 43]
+    for box, shade in zip(layout.lines, expected, strict=True):
+        with layout.crop(box) as crop:
+            histogram = crop.histogram()
+            assert histogram[shade] > 500
+            assert all(histogram[other] == 0 for other in expected if other != shade)
+    assert layout.lines[-2].bottom <= 219
+
+
 @pytest.mark.parametrize(("case", "expected"), [
     ("empty", (422, "no_lines")),
     ("quota", (429, "ocr_space_rate_limited")),

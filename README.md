@@ -12,19 +12,28 @@ Nút **Sao chép** nằm trong ô bản chép có thể chỉnh sửa. **Sao ch�
 
 ## Chạy web app trên Windows
 
-Nếu app đang chạy, mở [web app tại cổng 8001](http://127.0.0.1:8001) và chuyển đến bước 4.
+Nếu app đã chạy với phiên bản bạn muốn dùng, mở [web app tại cổng 8001](http://127.0.0.1:8001) và chuyển đến bước 4.
 
 ### 1. Chuẩn bị lần đầu
 
 Bạn cần Python 3.12+, `uv` và Node.js. Mở PowerShell trong thư mục `Intro2ML-Lab3` có file `pyproject.toml`. Nếu đang ở thư mục cha `lab3`, chạy `cd .\Intro2ML-Lab3`.
 
-Chạy ba lệnh dưới đây một lần để cài thư viện và build giao diện.
+Khi thiết lập lần đầu, chạy các lệnh sau để cài thư viện và tạo bản build giao diện trong `frontend/dist`. FastAPI phục vụ giao diện từ thư mục này.
 
 ```powershell
 uv sync --locked --extra ocr
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
 ```
+
+Khi cập nhật mã nguồn, chạy lệnh tương ứng với phần thay đổi.
+
+| Thay đổi | Việc cần làm |
+| --- | --- |
+| Mã giao diện trong `frontend/` hoặc thiếu `frontend/dist/index.html` | Chạy `npm.cmd --prefix frontend run build` từ thư mục dự án, rồi tải lại trang ở cổng 8001. |
+| Thư viện Node trong `frontend/package-lock.json` | Chạy `npm.cmd --prefix frontend ci` rồi build giao diện. |
+| Thư viện Python trong `uv.lock` | Chạy `uv sync --locked --extra ocr` rồi khởi động lại backend. |
+| Mã Python, ví dụ xử lý tách dòng, hoặc cấu hình trong `.env` | Dừng backend bằng `Ctrl+C` rồi khởi động lại theo bước 3. Có thể dùng lại bản build giao diện hiện tại. |
 
 ### 2. Đặt checkpoint vào đúng thư mục
 
@@ -40,7 +49,13 @@ Giải nén gói Kaggle vào `checkpoints/` trong thư mục dự án và giữ 
 
 ### 3. Khởi động app
 
-Chạy lệnh sau từ thư mục `Intro2ML-Lab3`.
+Chạy từ thư mục `Intro2ML-Lab3`. Nếu đã điền khóa OCR.space hoặc Azure vào `.env`, dùng lệnh có `--env-file`.
+
+```powershell
+uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
+```
+
+Để chạy app chỉ với chế độ ảnh một dòng khi chưa có `.env`, dùng lệnh sau.
 
 ```powershell
 uv run --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
@@ -139,7 +154,7 @@ curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://12
 
 Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ và gửi bản JPEG dưới 1 MB đến **OCR.space Engine 3**. Backend gom khung các từ thành vùng dòng, chừa lề và quy tọa độ về ảnh gốc. Gói miễn phí có 1.000 lượt Engine 3 mỗi tháng. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
 
-Khi các khung OCR.space chồng lên nhau, backend tìm đường phân cách ít nét mực giữa các dòng và che phần ngoài đường cắt. Vùng mà API trả về vẫn là khung chữ nhật bao ảnh cắt, nên tọa độ của hai khung có thể chồng nhau dù vùng pixel giữ lại đã được tách. Với chữ viết tay chạm nhau, vài nét ở mép vẫn có thể bị cắt hoặc còn dính.
+Khi các khung OCR.space chồng lên nhau, backend gộp khung trùng, bỏ dòng watermark máy ảnh dạng “Shot on …” ở góc dưới bên trái và dùng mật độ nét mực để bổ sung dòng bị bỏ sót nếu các dòng cách nhau đều. Backend tìm đường phân cách ít nét mực giữa các dòng và che phần ngoài đường cắt. Vùng mà API trả về vẫn là khung chữ nhật bao ảnh cắt, nên tọa độ của hai khung có thể chồng nhau dù vùng pixel giữ lại đã được tách. Với chữ viết tay chạm nhau, vài nét ở mép vẫn có thể bị cắt hoặc còn dính.
 
 ### Chạy demo hoặc phát triển giao diện
 
