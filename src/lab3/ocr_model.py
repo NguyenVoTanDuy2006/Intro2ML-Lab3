@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
+from skimage.filters import threshold_otsu
 from skimage.transform import resize
 from torch import nn
 from torch.nn import functional as F
@@ -308,6 +309,37 @@ def preprocess(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
     return np.clip(pixels, 0, 1).astype(np.float32)
 
 
+def preprocess_for_inference(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
+    """Fit, binarize, and pad an inference image for a dark background."""
+    pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
+    height, width = IMAGE_SIZE
+    source_height, source_width = pixels.shape
+    scale = min(height / source_height, width / source_width)
+    target = (
+        max(1, min(height, round(scale * source_height))),
+        max(1, min(width, round(scale * source_width))),
+    )
+    if target != pixels.shape:
+        if senocr:
+            pixels = resize(pixels, target).astype(np.float32)
+        else:
+            pixels = resize(
+                pixels, target, order=1, preserve_range=True, anti_aliasing=True,
+            ).astype(np.float32)
+
+    # Threshold only image content so the white padding cannot bias Otsu.
+    if np.ptp(pixels) > 0:
+        pixels = (pixels > threshold_otsu(pixels)).astype(np.float32)
+
+    pad_height, pad_width = height - pixels.shape[0], width - pixels.shape[1]
+    top, left = pad_height // 2, pad_width // 2
+    pixels = np.pad(
+        pixels, ((top, pad_height - top), (left, pad_width - left)),
+        mode="constant", constant_values=1.0,
+    )
+    return np.clip(pixels, 0, 1).astype(np.float32)
+
+
 class NotebookOCR:
     def __init__(self, checkpoint: Path) -> None:
         payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
@@ -388,7 +420,8 @@ class NotebookOCR:
             return self.model(tensor)
 
     def __call__(self, image: Image.Image) -> str:
-        tensor = torch.from_numpy(preprocess(image, senocr=self.senocr))[None, None]
+        pixels = preprocess_for_inference(image, senocr=self.senocr)
+        tensor = torch.from_numpy(pixels)[None, None]
         path = self.predict_logits(tensor).argmax(dim=2)[:, 0].tolist()
 
         letters = []
