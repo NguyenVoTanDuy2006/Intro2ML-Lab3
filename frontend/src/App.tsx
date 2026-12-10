@@ -3,7 +3,7 @@ import {
   fetchModels, fetchPageSegmenters, maxImageBytes, releaseSegmentation, segmentPage, transcribe,
   transcribeSegmentation, TranscriptionError,
 } from './api';
-import type { ImageMode, ModelCatalog, PageSegmentation, PageSegmenter, TranscriptionErrorCode } from './api';
+import type { ImageMode, ModelCatalog, PageSegmentation, PageSegmenter, PreprocessingSettings, TranscriptionErrorCode } from './api';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
@@ -34,6 +34,7 @@ type ImageItem = {
   text?: string;
   hasRecognizedText?: boolean;
   resultModel?: string;
+  preprocessedPreviews?: { number: number; src: string }[];
   segmentation?: PageSegmentation & { segmenter: PageSegmenter };
   resultSegmentationId?: string;
   error?: TranscriptionErrorCode;
@@ -53,6 +54,9 @@ export default function App() {
   const { t } = usePreferences();
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const [selectedModel, setSelectedModel] = useState<string>();
+  const [preprocessing, setPreprocessing] = useState<PreprocessingSettings>({
+    contrast: 100, upscale: false, paddingColor: 'white',
+  });
   const [mode, setMode] = useState<ImageMode>('line');
   const [pageSegmenters, setPageSegmenters] = useState<PageSegmenter[] | null>(null);
   const [segmenter, setSegmenter] = useState<PageSegmenter>();
@@ -157,22 +161,28 @@ export default function App() {
           updateItem(item.id, { status: 'complete', segmentation: { ...segmentation, segmenter: pageSegmenter } });
         } else if (operation === 'page-ocr' && item.segmentation) {
           const segmentationId = item.segmentation.id;
-          const lines = await transcribeSegmentation(segmentationId, signal, model);
+          const lines = await transcribeSegmentation(segmentationId, signal, model, preprocessing);
           if (signal.aborted) return;
+          const preprocessedPreviews = lines.flatMap((line) => line.preprocessed_preview
+            ? [{ number: line.number, src: line.preprocessed_preview }]
+            : []);
           const text = lines.map((line) => line.transcript ?? t('failedLine', { number: line.number })).join('\n');
           if (lines.every((line) => line.error)) {
             updateItem(item.id, item.text === undefined
-              ? { status: 'error', error: 'inference_failed', text, resultSegmentationId: segmentationId }
+              ? { status: 'error', error: 'inference_failed', text, resultSegmentationId: segmentationId, preprocessedPreviews }
               : { status: 'error', error: 'inference_failed' });
             return;
           }
           updateItem(item.id, {
-            status: 'complete', text, hasRecognizedText: true, resultModel: model, resultSegmentationId: segmentationId,
+            status: 'complete', text, hasRecognizedText: true, resultModel: model, resultSegmentationId: segmentationId, preprocessedPreviews,
           });
         } else if (operation === 'line-ocr') {
-          const text = await transcribe(item.file, signal, model);
+          const result = await transcribe(item.file, signal, model, preprocessing);
           if (!signal.aborted) {
-            updateItem(item.id, { status: 'complete', text, hasRecognizedText: true, resultModel: model });
+            updateItem(item.id, {
+              status: 'complete', text: result.transcript, hasRecognizedText: true, resultModel: model,
+              preprocessedPreviews: result.preprocessed_preview ? [{ number: 1, src: result.preprocessed_preview }] : [],
+            });
           }
         }
       } catch (error) {
@@ -184,7 +194,11 @@ export default function App() {
             ...current, [item.id]: demoLines[(item.id - 1) % demoLines.length],
           });
         }
-        updateItem(item.id, { status: 'error', error: code });
+        updateItem(item.id, {
+          status: 'error', error: code,
+          ...(error instanceof TranscriptionError && error.preprocessedPreview && item.text === undefined
+            ? { preprocessedPreviews: [{ number: 1, src: error.preprocessedPreview }] } : {}),
+        });
       }
     });
   }
@@ -306,6 +320,7 @@ export default function App() {
       <header className="site-header">
         <div className="site-header-inner">
           <p className="brand"><LocalizedText message="appName" /></p>
+          <a className="secondary site-link" href="/inspect"><LocalizedText message="inspectionDemoLink" /></a>
           <PreferenceControls />
         </div>
       </header>
@@ -468,17 +483,18 @@ export default function App() {
                         : <span className="muted"><LocalizedText message="noPreview" /></span>}
                     </div>
                     <div className="result-panel">
-                      {currentText !== undefined && (
-                        <div className="text-box">
-                          <div className="text-box-toolbar">
-                            <label htmlFor="ocr-transcript"><LocalizedText message="transcript" /></label>
-                            <CopyButton copied={copiedTarget === `transcript-${currentItem.id}`}
-                              onClick={() => void copy(currentText, `transcript-${currentItem.id}`)} />
-                          </div>
-                          <textarea id="ocr-transcript" lang="en" rows={mode === 'page' ? 8 : 2} value={currentText}
-                            readOnly={isCurrentItemBusy}
-                            onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
-                        </div>
+                      {!!currentItem.preprocessedPreviews?.length && (
+                        <section className="line-crops preprocessed-results" aria-labelledby="preprocessed-results-title">
+                          <h4 id="preprocessed-results-title"><LocalizedText message="preprocessedInput" /></h4>
+                          <ol role="list">
+                            {currentItem.preprocessedPreviews.map(({ number, src }) => (
+                              <li key={number}>
+                                <span className="line-number"><LocalizedText message="lineNumber" values={{ number }} /></span>
+                                <img src={src} alt={t('preprocessedLineAlt', { number })} loading="lazy" decoding="async" />
+                              </li>
+                            ))}
+                          </ol>
+                        </section>
                       )}
                       {currentItem.status !== 'complete' && (
                         <p className={currentItem.status === 'error' ? 'alert' : 'muted'} role="status">
@@ -540,6 +556,18 @@ export default function App() {
                       )}
                     </div>
                   </div>
+                  {currentText !== undefined && (
+                    <div className="text-box result-transcript">
+                      <div className="text-box-toolbar">
+                        <label htmlFor="ocr-transcript"><LocalizedText message="transcript" /></label>
+                        <CopyButton copied={copiedTarget === `transcript-${currentItem.id}`}
+                          onClick={() => void copy(currentText, `transcript-${currentItem.id}`)} />
+                      </div>
+                      <textarea id="ocr-transcript" lang="en" rows={mode === 'page' ? 8 : 2} value={currentText}
+                        readOnly={isCurrentItemBusy}
+                        onChange={(event) => updateItem(currentItem.id, { text: event.target.value })} />
+                    </div>
+                  )}
                   {currentItem.segmentation?.lines.some((line) => line.crop_preview) && (
                     <section className="line-crops" aria-labelledby="line-crops-title">
                       <h4 id="line-crops-title"><LocalizedText message="lineCrops" /></h4>
@@ -562,6 +590,40 @@ export default function App() {
             )}
           </section>
         )}
+        <section className="inspection-upload preprocessing-settings" aria-labelledby="preprocessing-title">
+          <h2 id="preprocessing-title"><LocalizedText message="preprocessingSettings" /></h2>
+          <p className="muted"><LocalizedText message="preprocessingSettingsHint" /></p>
+          <div className="inspection-controls">
+            <div className="ocr-picker">
+              <label htmlFor="demo-contrast">
+                <LocalizedText message="contrastLabel" /> <output htmlFor="demo-contrast">{preprocessing.contrast}%</output>
+              </label>
+              <input id="demo-contrast" type="range" min={100} max={300} step={10}
+                value={preprocessing.contrast} onChange={(event) => {
+                  setPreprocessing({ ...preprocessing, contrast: event.currentTarget.valueAsNumber });
+                }} />
+            </div>
+            <div className="ocr-picker">
+              <label>
+                <input type="checkbox" checked={preprocessing.upscale} onChange={(event) => {
+                  setPreprocessing({ ...preprocessing, upscale: event.currentTarget.checked });
+                }} />
+                <LocalizedText message="upscaleLabel" />
+              </label>
+            </div>
+            <div className="ocr-picker">
+              <label htmlFor="demo-padding"><LocalizedText message="paddingColorLabel" /></label>
+              <select id="demo-padding" value={preprocessing.paddingColor} onChange={(event) => {
+                setPreprocessing({
+                  ...preprocessing, paddingColor: event.currentTarget.value === 'black' ? 'black' : 'white',
+                });
+              }}>
+                <option value="white">{t('whitePadding')}</option>
+                <option value="black">{t('blackPadding')}</option>
+              </select>
+            </div>
+          </div>
+        </section>
         <footer className="muted"><LocalizedText message="sessionOnly" /></footer>
       </main>
       <dialog ref={resetDialog} className="confirm-card" aria-labelledby="reset-title" aria-describedby="reset-description">

@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Literal, NamedTuple
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+import numpy as np
+from fastapi import Depends, FastAPI, Query, Request
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 from python_multipart.exceptions import MultipartParseError
@@ -22,7 +23,7 @@ from starlette.staticfiles import StaticFiles
 from .azure_layout import AzureLayoutError, azure_settings, detect_azure_lines
 from .ocr_space_layout import OCRSpaceLayoutError, detect_ocr_space_lines, ocr_space_key
 from .page_layout import Box, PageLayout, jpeg_preview
-from .transcriber import ModelUnavailable, checkpoint_catalog, get_transcriber, transcribe_image
+from .transcriber import ModelUnavailable, checkpoint_catalog, get_transcriber
 
 MAX_IMAGE_BYTES = 25_000_000
 MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + 64 * 1024
@@ -34,6 +35,8 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 Transcriber = Callable[[Image.Image], str]
 UploadHandler = Callable[[bytes, str | None], JSONResponse]
 PageSegmenter = Literal["azure", "ocr-space"]
+InspectionMode = Literal["single", "multiple"]
+InspectionPaddingColor = Literal["black", "white"]
 PAGE_SEGMENTERS: dict[PageSegmenter, Callable[[Image.Image], PageLayout]] = {
     "azure": detect_azure_lines,
     "ocr-space": detect_ocr_space_lines,
@@ -67,13 +70,33 @@ IMAGE_UPLOAD = {
 }
 
 
+class InferenceSettings(NamedTuple):
+    padding_color: InspectionPaddingColor = "white"
+    upscale: bool = False
+    contrast: int = 100
+
+    def bind(self, selected: Transcriber) -> Transcriber:
+        if self == InferenceSettings():
+            return selected
+        return partial(selected, padding_color=self.padding_color, upscale=self.upscale, contrast=self.contrast)
+
+
+def inference_settings(
+    padding_color: InspectionPaddingColor = "white",
+    upscale: bool = False, contrast: int = Query(100, ge=100, le=300),
+) -> InferenceSettings:
+    return InferenceSettings(padding_color, upscale, contrast)
+
+
 class Transcription(BaseModel):
     transcript: str
+    preprocessed_preview: str | None = None
 
 
 class TranscriptionError(BaseModel):
     code: str
     message: str
+    preprocessed_preview: str | None = None
 
 
 class SegmentedLine(BaseModel):
@@ -83,12 +106,28 @@ class SegmentedLine(BaseModel):
 
 
 class PageLine(SegmentedLine):
+    preprocessed_preview: str | None = None
     transcript: str | None = None
     error: Literal["empty_transcript", "inference_failed"] | None = None
 
 
 class PageTranscription(BaseModel):
     lines: list[PageLine]
+
+
+class InspectionLine(BaseModel):
+    number: int
+    box: Box
+    crop_preview: str | None = None
+    preprocessed_preview: str | None = None
+    padding_color: InspectionPaddingColor = "white"
+    padding_tblr: tuple[int, int, int, int] | None = None
+    transcript: str | None = None
+    error: Literal["empty_transcript", "inference_failed"] | None = None
+
+
+class ImageInspection(BaseModel):
+    lines: list[InspectionLine]
 
 
 class PageSegmentation(BaseModel):
@@ -129,9 +168,9 @@ async def limited_body(request: Request) -> AsyncIterator[bytes]:
         yield chunk
 
 
-def error(status: int, code: str, message: str) -> JSONResponse:
+def error(status: int, code: str, message: str, *, preview: str | None = None) -> JSONResponse:
     return JSONResponse(
-        {"code": code, "message": message},
+        TranscriptionError(code=code, message=message, preprocessed_preview=preview).model_dump(exclude_none=True),
         status_code=status,
         headers={"Cache-Control": "no-store"},
     )
@@ -162,21 +201,31 @@ def decode_image(data: bytes, *, page: bool = False) -> Image.Image | JSONRespon
         return error(422, "invalid_image", "Không đọc được ảnh.")
 
 
-def recognize(data: bytes, transcriber: Transcriber) -> JSONResponse:
+def recognize(
+    data: bytes, select_model: Callable[[], Transcriber], settings: InferenceSettings,
+) -> JSONResponse:
     grayscale = decode_image(data)
     if isinstance(grayscale, JSONResponse):
         return grayscale
+    preview = None
+
+    def save_preview(value: str) -> None:
+        nonlocal preview
+        preview = value
+
     try:
         with grayscale:
-            transcript = " ".join(transcriber(grayscale).strip().splitlines())
+            transcript = " ".join(
+                transcribe_with_preview(grayscale, select_model(), settings, save_preview).strip().splitlines()
+            )
     except ModelUnavailable:
         return error(503, "model_unavailable", "Mô hình nhận dạng cục bộ chưa sẵn sàng.")
     except Exception:
-        return error(500, "inference_failed", "Nhận dạng thất bại. Hãy thử lại ảnh này.")
+        return error(500, "inference_failed", "Nhận dạng thất bại. Hãy thử lại ảnh này.", preview=preview)
 
     if not transcript:
-        return error(422, "empty_transcript", "Không nhận dạng được chữ nào trong ảnh.")
-    return JSONResponse({"transcript": transcript}, headers={"Cache-Control": "no-store"})
+        return error(422, "empty_transcript", "Không nhận dạng được chữ nào trong ảnh.", preview=preview)
+    return json_result(Transcription(transcript=transcript, preprocessed_preview=preview))
 
 
 def crop_preview(image: Image.Image) -> str | None:
@@ -189,12 +238,26 @@ def crop_preview(image: Image.Image) -> str | None:
     return "data:image/jpeg;base64," + b64encode(preview[0]).decode("ascii")
 
 
-def segment_page(data: bytes, segmenter: PageSegmenter) -> PageLayout | JSONResponse:
+def preprocessed_preview(pixels: np.ndarray) -> str:
+    data = np.rint(np.clip(pixels, 0, 1) * 255).astype(np.uint8)
+    with BytesIO() as stream:
+        Image.fromarray(data).save(stream, format="PNG", optimize=True)
+        encoded = b64encode(stream.getvalue()).decode("ascii")
+    return "data:image/png;base64," + encoded
+
+
+def segment_page(data: bytes, segmenter: PageSegmenter, *, contrast: int = 100) -> PageLayout | JSONResponse:
     grayscale = decode_image(data, page=True)
     if isinstance(grayscale, JSONResponse):
         return grayscale
     layout = None
     try:
+        if contrast != 100:
+            factor = contrast / 100
+            lookup = [max(0, min(255, round((value - 127.5) * factor + 127.5))) for value in range(256)]
+            with grayscale:
+                adjusted = grayscale.point(lookup)
+            grayscale = adjusted
         layout = PAGE_SEGMENTERS[segmenter](grayscale)
         if layout.lines:
             return layout
@@ -222,9 +285,27 @@ def select_page_model(model: str | None, transcriber: Transcriber | None) -> Tra
         return error(503, "model_unavailable", "Mô hình nhận dạng cục bộ chưa sẵn sàng.")
 
 
-def recognize_crop(line: PageLine, crop: Image.Image, selected: Transcriber) -> PageLine:
+def transcribe_with_preview(
+    crop: Image.Image, selected: Transcriber, settings: InferenceSettings,
+    save_preview: Callable[[str], None],
+) -> str:
+    prepare = getattr(selected, "prepare_input_with_metadata", None)
+    transcribe_prepared = getattr(selected, "transcribe_prepared", None)
+    if callable(prepare) and callable(transcribe_prepared):
+        prepared = prepare(crop, padding_color=settings.padding_color, upscale=settings.upscale, contrast=settings.contrast)
+        save_preview(preprocessed_preview(prepared.pixels))
+        return transcribe_prepared(prepared.pixels)
+    return settings.bind(selected)(crop)
+
+
+def recognize_crop(
+    line: PageLine, crop: Image.Image, selected: Transcriber, settings: InferenceSettings,
+) -> PageLine:
+    def save_preview(value: str) -> None:
+        line.preprocessed_preview = value
+
     try:
-        transcript = " ".join(selected(crop).strip().splitlines())
+        transcript = " ".join(transcribe_with_preview(crop, selected, settings, save_preview).strip().splitlines())
     except Exception:
         line.error = "inference_failed"
     else:
@@ -235,8 +316,84 @@ def recognize_crop(line: PageLine, crop: Image.Image, selected: Transcriber) -> 
     return line
 
 
+def inspect_crop(
+    number: int, box: Box, crop: Image.Image, selected: Transcriber,
+    padding_color: InspectionPaddingColor, *, upscale: bool = False, contrast: int = 100,
+) -> InspectionLine:
+    line = InspectionLine(
+        number=number, box=box, crop_preview=crop_preview(crop), padding_color=padding_color,
+    )
+    try:
+        prepare_with_metadata = getattr(selected, "prepare_input_with_metadata", None)
+        transcribe_prepared = getattr(selected, "transcribe_prepared", None)
+        if callable(prepare_with_metadata) and callable(transcribe_prepared):
+            prepared = prepare_with_metadata(crop, padding_color=padding_color, upscale=upscale, contrast=contrast)
+            pixels = prepared.pixels
+            line.padding_tblr = prepared.padding_tblr
+            line.preprocessed_preview = preprocessed_preview(pixels)
+            transcript = transcribe_prepared(pixels)
+        else:
+            from .ocr_model import preprocess_for_inference_with_metadata
+
+            prepared = preprocess_for_inference_with_metadata(crop, padding_color=padding_color, upscale=upscale, contrast=contrast)
+            line.padding_tblr = prepared.padding_tblr
+            line.preprocessed_preview = preprocessed_preview(prepared.pixels)
+            if padding_color == "black" or upscale or contrast != 100:
+                raise RuntimeError("The selected transcriber does not accept prepared model inputs")
+            transcript = selected(crop)
+    except Exception:
+        line.error = "inference_failed"
+    else:
+        normalized = " ".join(transcript.strip().splitlines())
+        if normalized:
+            line.transcript = normalized
+        else:
+            line.error = "empty_transcript"
+    return line
+
+
+def inspect_image(
+    data: bytes, model: str | None, mode: InspectionMode, segmenter: PageSegmenter | None,
+    transcriber: Transcriber | None, padding_color: InspectionPaddingColor, *,
+    upscale: bool = False, contrast: int = 100, preprocess_before_split: bool = False,
+) -> JSONResponse:
+    selected = select_page_model(model, transcriber)
+    if isinstance(selected, JSONResponse):
+        return selected
+    if mode == "single":
+        grayscale = decode_image(data)
+        if isinstance(grayscale, JSONResponse):
+            return grayscale
+        with grayscale:
+            box = Box(0, 0, grayscale.width, grayscale.height)
+            return json_result(ImageInspection(lines=[
+                inspect_crop(1, box, grayscale, selected, padding_color, upscale=upscale, contrast=contrast),
+            ]))
+    if segmenter is None:
+        return error(503, "segmenter_unavailable", "Chưa cấu hình bộ tách dòng OCR.space hoặc Azure.")
+    layout = segment_page(data, segmenter, contrast=contrast if preprocess_before_split else 100)
+    if isinstance(layout, JSONResponse):
+        return layout
+    with layout.image:
+        lines = []
+        for number, box in enumerate(layout.lines, start=1):
+            try:
+                with layout.crop(box) as crop:
+                    lines.append(inspect_crop(
+                        number, layout.source_box(box), crop, selected, padding_color, upscale=upscale,
+                        contrast=100 if preprocess_before_split else contrast,
+                    ))
+            except Exception:
+                lines.append(InspectionLine(
+                    number=number, box=layout.source_box(box), padding_color=padding_color,
+                    error="inference_failed",
+                ))
+        return json_result(ImageInspection(lines=lines))
+
+
 def recognize_layout(
     layout: PageLayout, model: str | None, transcriber: Transcriber | None, include_crops: bool = False,
+    settings: InferenceSettings = InferenceSettings(),
 ) -> JSONResponse:
     selected = select_page_model(model, transcriber)
     if isinstance(selected, JSONResponse):
@@ -248,7 +405,7 @@ def recognize_layout(
             with layout.crop(box) as crop:
                 if include_crops:
                     line.crop_preview = crop_preview(crop)
-                recognize_crop(line, crop, selected)
+                recognize_crop(line, crop, selected, settings)
         except Exception:
             line.error = "inference_failed"
         lines.append(line)
@@ -257,13 +414,13 @@ def recognize_layout(
 
 def recognize_page(
     data: bytes, model: str | None, transcriber: Transcriber | None, segmenter: PageSegmenter,
-    include_crops: bool = False,
+    include_crops: bool = False, settings: InferenceSettings = InferenceSettings(),
 ) -> JSONResponse:
     layout = segment_page(data, segmenter)
     if isinstance(layout, JSONResponse):
         return layout
     with layout.image:
-        return recognize_layout(layout, model, transcriber, include_crops)
+        return recognize_layout(layout, model, transcriber, include_crops, settings)
 
 
 def prepare_segmentation(
@@ -285,12 +442,15 @@ def prepare_segmentation(
     return crops, lines, pixels
 
 
-def recognize_cached_crops(crops: list[LineCrop], model: str | None, transcriber: Transcriber | None) -> JSONResponse:
+def recognize_cached_crops(
+    crops: list[LineCrop], model: str | None, transcriber: Transcriber | None,
+    settings: InferenceSettings = InferenceSettings(),
+) -> JSONResponse:
     selected = select_page_model(model, transcriber)
     if isinstance(selected, JSONResponse):
         return selected
     lines = [
-        recognize_crop(PageLine(number=number, box=box), image, selected)
+        recognize_crop(PageLine(number=number, box=box), image, selected, settings)
         for number, (box, image) in enumerate(crops, start=1)
     ]
     return json_result(PageTranscription(lines=lines))
@@ -368,9 +528,11 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
                 return data
             return await run_in_threadpool(handler, data, model)
 
-    def recognize_line(data: bytes, model: str | None) -> JSONResponse:
-        selected = transcriber if transcriber is not None else partial(transcribe_image, model_id=model)
-        return recognize(data, selected)
+    def recognize_line(data: bytes, model: str | None, *, settings: InferenceSettings) -> JSONResponse:
+        def select_model() -> Transcriber:
+            return transcriber if transcriber is not None else get_transcriber(model)
+
+        return recognize(data, select_model, settings)
 
     @app.post(
         "/api/transcriptions",
@@ -378,8 +540,10 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
         responses={status: {"model": TranscriptionError} for status in (413, 415, 422, 503, 500)},
         openapi_extra=IMAGE_UPLOAD,
     )
-    async def transcribe(request: Request, model: str | None = None) -> JSONResponse:
-        return await process_upload(request, model, recognize_line)
+    async def transcribe(
+        request: Request, model: str | None = None, settings: InferenceSettings = Depends(inference_settings),
+    ) -> JSONResponse:
+        return await process_upload(request, model, partial(recognize_line, settings=settings))
 
     @app.post(
         "/api/page-transcriptions",
@@ -389,11 +553,31 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
     )
     async def transcribe_page(
         request: Request, segmenter: PageSegmenter, model: str | None = None,
-        include_crops: bool = False,
+        include_crops: bool = False, settings: InferenceSettings = Depends(inference_settings),
     ) -> JSONResponse:
         return await process_upload(
             request, model, partial(
-                recognize_page, transcriber=transcriber, segmenter=segmenter, include_crops=include_crops,
+                recognize_page, transcriber=transcriber, segmenter=segmenter, include_crops=include_crops, settings=settings,
+            ),
+        )
+
+    @app.post(
+        "/api/inspections",
+        response_model=ImageInspection,
+        responses={status: {"model": TranscriptionError} for status in (413, 415, 422, 429, 500, 502, 503, 504)},
+        openapi_extra=IMAGE_UPLOAD,
+    )
+    async def inspect_uploaded_image(
+        request: Request, mode: InspectionMode = "multiple", segmenter: PageSegmenter | None = None,
+        model: str | None = None, padding_color: InspectionPaddingColor = "white",
+        upscale: bool = False, contrast: int = Query(100, ge=100, le=300),
+        preprocess_before_split: bool = False,
+    ) -> JSONResponse:
+        return await process_upload(
+            request, model, partial(
+                inspect_image, mode=mode, segmenter=segmenter, transcriber=transcriber,
+                padding_color=padding_color, upscale=upscale, contrast=contrast,
+                preprocess_before_split=preprocess_before_split,
             ),
         )
 
@@ -419,12 +603,14 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
         response_model=PageTranscription,
         responses={status: {"model": TranscriptionError} for status in (410, 503)},
     )
-    async def transcribe_segmentation(id: str, model: str | None = None) -> JSONResponse:
+    async def transcribe_segmentation(
+        id: str, model: str | None = None, settings: InferenceSettings = Depends(inference_settings),
+    ) -> JSONResponse:
         async with inference_slot:
             cached = segmentations.get(id)
             if cached is None:
                 return error(410, "segmentation_expired", "Ảnh cắt đã hết hạn. Hãy tách dòng lại.")
-            return await run_in_threadpool(recognize_cached_crops, cached.crops, model, transcriber)
+            return await run_in_threadpool(recognize_cached_crops, cached.crops, model, transcriber, settings)
 
     @app.delete("/api/page-segmentations/{id}", status_code=204)
     async def delete_segmentation(id: str) -> Response:
@@ -432,6 +618,7 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
     @app.get("/", include_in_schema=False, response_model=None)
+    @app.get("/inspect", include_in_schema=False, response_model=None)
     async def index() -> FileResponse | PlainTextResponse:
         page = FRONTEND / "index.html"
         if not page.is_file():

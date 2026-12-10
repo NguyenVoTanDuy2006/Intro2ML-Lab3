@@ -1,5 +1,6 @@
 import ast
 import json
+from base64 import b64decode
 from io import BytesIO
 from pathlib import Path
 
@@ -12,7 +13,7 @@ torch = pytest.importorskip("torch")
 transform = pytest.importorskip("skimage.transform")
 
 from lab3.app import create_app
-from lab3.ocr_model import ALPHABET, IMAGE_SIZE, M4Model, NotebookOCR, preprocess
+from lab3.ocr_model import ALPHABET, IMAGE_SIZE, M4Model, NotebookOCR, preprocess_for_inference
 from lab3.transcriber import load_model
 
 
@@ -92,8 +93,8 @@ def test_preprocessing_matches_both_notebooks(shape, legacy, senocr) -> None:
         pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
         expected_legacy = legacy["preprocess"](pixels)
         expected_senocr = senocr["preprocessing"](pixels, data_size=IMAGE_SIZE)
-        np.testing.assert_array_equal(preprocess(image), expected_legacy)
-        np.testing.assert_array_equal(preprocess(image, senocr=True), expected_senocr)
+        np.testing.assert_array_equal(preprocess_for_inference(image), expected_legacy)
+        np.testing.assert_array_equal(preprocess_for_inference(image, senocr=True), expected_senocr)
 
 
 @pytest.mark.parametrize("stage", ["ocr", "fwa"])
@@ -117,7 +118,7 @@ def test_train_senocr_checkpoint_matches_notebook_and_serves_api(stage, senocr, 
     monkeypatch.setenv("LAB3_HTR_CHECKPOINT", str(path))
 
     with line_image(51, 430) as image:
-        tensor = torch.from_numpy(preprocess(image, senocr=True))[None, None]
+        tensor = torch.from_numpy(preprocess_for_inference(image, senocr=True))[None, None]
         with torch.inference_mode():
             baseline = recognizer(tensor, "", "", "", False)
             expected_logits = baseline
@@ -134,7 +135,14 @@ def test_train_senocr_checkpoint_matches_notebook_and_serves_api(stage, senocr, 
         response = submit_image(image)
 
     assert response.status_code == 200
-    assert response.json() == {"transcript": expected_text}
+    result = response.json()
+    assert result["transcript"] == expected_text
+    prefix, encoded = result["preprocessed_preview"].split(",", 1)
+    assert prefix == "data:image/png;base64"
+    with Image.open(BytesIO(b64decode(encoded))) as preview:
+        np.testing.assert_array_equal(
+            np.asarray(preview), np.rint(tensor[0, 0].numpy() * 255).astype(np.uint8),
+        )
     assert load_model(path) is backend
 
 

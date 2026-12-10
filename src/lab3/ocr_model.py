@@ -1,11 +1,11 @@
 """CPU inference for checkpoints exported by the IAM training notebooks."""
 
 from pathlib import Path
+from typing import Literal, NamedTuple
 
 import numpy as np
 import torch
 from PIL import Image
-from skimage.filters import threshold_otsu
 from skimage.transform import resize
 from torch import nn
 from torch.nn import functional as F
@@ -14,6 +14,12 @@ ALPHABET = "_!#&" + chr(92) + "()*+,-.'" + chr(34) + "/0123456789:;?ABCDEFGHIJKL
 IMAGE_SIZE = (124, 1751)
 SEN_ARCHITECTURE = "iam_hetr_4conv_16_32_64_128_v2"
 StyleBiases = tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+PaddingColor = Literal["black", "white"]
+
+
+class PreparedInput(NamedTuple):
+    pixels: np.ndarray
+    padding_tblr: tuple[int, int, int, int]
 
 class SELayer(nn.Module):
 
@@ -278,10 +284,28 @@ class M4Model(nn.Module):
 
 def preprocess(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
     """Apply the validation transform used by the checkpoint's notebook."""
+    return preprocess_for_inference(image, senocr=senocr)
+
+
+def preprocess_for_inference(
+    image: Image.Image, *, senocr: bool = False, padding_color: PaddingColor = "white",
+    upscale: bool = False, contrast: int = 100,
+) -> np.ndarray:
+    """Prepare a grayscale line image using the benchmark resize and padding."""
+    return preprocess_for_inference_with_metadata(
+        image, senocr=senocr, padding_color=padding_color, upscale=upscale, contrast=contrast,
+    ).pixels
+
+
+def preprocess_for_inference_with_metadata(
+    image: Image.Image, *, senocr: bool = False, padding_color: PaddingColor = "white",
+    upscale: bool = False, contrast: int = 100,
+) -> PreparedInput:
+    """Fit the grayscale image and return centered padding as T/B/L/R."""
     pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
     height, width = IMAGE_SIZE
     source_height, source_width = pixels.shape
-    if source_height > height or source_width > width:
+    if upscale or source_height > height or source_width > width:
         height_scale = height / source_height
         width_scale = width / source_width
         if senocr:
@@ -292,52 +316,26 @@ def preprocess(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
             pixels = resize(pixels, target).astype(np.float32)
         else:
             scale = min(height_scale, width_scale)
+            resize_dimension = round if scale > 1 else int
             target = (
-                max(1, min(height, int(scale * source_height))),
-                max(1, min(width, int(scale * source_width))),
+                max(1, min(height, resize_dimension(scale * source_height))),
+                max(1, min(width, resize_dimension(scale * source_width))),
             )
             pixels = resize(
                 pixels, target, order=1, preserve_range=True, anti_aliasing=True,
             ).astype(np.float32)
 
-    pad_height, pad_width = height - pixels.shape[0], width - pixels.shape[1]
-    top, left = pad_height // 2, pad_width // 2
-    pixels = np.pad(
-        pixels, ((top, pad_height - top), (left, pad_width - left)),
-        mode="constant", constant_values=1.0,
-    )
-    return np.clip(pixels, 0, 1).astype(np.float32)
-
-
-def preprocess_for_inference(image: Image.Image, *, senocr: bool = False) -> np.ndarray:
-    """Fit, binarize, and pad an inference image for a dark background."""
-    pixels = 1.0 - np.asarray(image, dtype=np.float32) / 255.0
-    height, width = IMAGE_SIZE
-    source_height, source_width = pixels.shape
-    scale = min(height / source_height, width / source_width)
-    target = (
-        max(1, min(height, round(scale * source_height))),
-        max(1, min(width, round(scale * source_width))),
-    )
-    if target != pixels.shape:
-        if senocr:
-            pixels = resize(pixels, target).astype(np.float32)
-        else:
-            pixels = resize(
-                pixels, target, order=1, preserve_range=True, anti_aliasing=True,
-            ).astype(np.float32)
-
-    # Threshold only image content so the white padding cannot bias Otsu.
-    if np.ptp(pixels) > 0:
-        pixels = (pixels > threshold_otsu(pixels)).astype(np.float32)
+    if contrast != 100:
+        pixels = np.clip((pixels - 0.5) * (contrast / 100) + 0.5, 0, 1)
 
     pad_height, pad_width = height - pixels.shape[0], width - pixels.shape[1]
     top, left = pad_height // 2, pad_width // 2
+    padding_tblr = (top, pad_height - top, left, pad_width - left)
     pixels = np.pad(
-        pixels, ((top, pad_height - top), (left, pad_width - left)),
-        mode="constant", constant_values=1.0,
+        pixels, ((padding_tblr[0], padding_tblr[1]), (padding_tblr[2], padding_tblr[3])),
+        mode="constant", constant_values=0.0 if padding_color == "black" else 1.0,
     )
-    return np.clip(pixels, 0, 1).astype(np.float32)
+    return PreparedInput(np.clip(pixels, 0, 1).astype(np.float32), padding_tblr)
 
 
 class NotebookOCR:
@@ -419,8 +417,21 @@ class NotebookOCR:
                 return self.model(tensor, self.bridge(self.style_encoder(tensor)))
             return self.model(tensor)
 
-    def __call__(self, image: Image.Image) -> str:
-        pixels = preprocess_for_inference(image, senocr=self.senocr)
+    def prepare_input_with_metadata(
+        self, image: Image.Image, *, padding_color: PaddingColor = "white",
+        upscale: bool = False, contrast: int = 100,
+    ) -> PreparedInput:
+        """Return the exact model array and its padding metadata."""
+        return preprocess_for_inference_with_metadata(
+            image, senocr=self.senocr, padding_color=padding_color, upscale=upscale, contrast=contrast,
+        )
+
+    def prepare_input(self, image: Image.Image, *, padding_color: PaddingColor = "white") -> np.ndarray:
+        """Return the exact normalized image array used by model inference."""
+        return self.prepare_input_with_metadata(image, padding_color=padding_color).pixels
+
+    def transcribe_prepared(self, pixels: np.ndarray) -> str:
+        """Decode a transcript from an already-preprocessed model input."""
         tensor = torch.from_numpy(pixels)[None, None]
         path = self.predict_logits(tensor).argmax(dim=2)[:, 0].tolist()
 
@@ -431,3 +442,12 @@ class NotebookOCR:
                 letters.append(ALPHABET[index])
             previous = index
         return "".join(letters)
+
+    def __call__(
+        self, image: Image.Image, *, padding_color: PaddingColor = "white",
+        upscale: bool = False, contrast: int = 100,
+    ) -> str:
+        prepared = self.prepare_input_with_metadata(
+            image, padding_color=padding_color, upscale=upscale, contrast=contrast,
+        )
+        return self.transcribe_prepared(prepared.pixels)

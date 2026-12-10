@@ -4,6 +4,7 @@ const serverErrors = [
   'image_too_large', 'unsupported_format', 'invalid_image',
   'empty_transcript', 'model_unavailable', 'inference_failed', 'no_lines',
   'azure_unavailable', 'azure_image_size', 'azure_rate_limited', 'azure_timeout', 'azure_failed',
+  'segmenter_unavailable',
   'ocr_space_unavailable', 'ocr_space_auth', 'ocr_space_image_size', 'ocr_space_rate_limited',
   'ocr_space_timeout', 'ocr_space_failed',
   'segmentation_expired', 'segmentation_too_large',
@@ -11,7 +12,7 @@ const serverErrors = [
 export type TranscriptionErrorCode = typeof serverErrors[number] | 'network_error' | 'unknown_error';
 
 export class TranscriptionError extends Error {
-  constructor(readonly code: TranscriptionErrorCode) {
+  constructor(readonly code: TranscriptionErrorCode, readonly preprocessedPreview?: string) {
     super(code);
   }
 }
@@ -19,9 +20,23 @@ export class TranscriptionError extends Error {
 export type ModelCatalog = { models: string[]; default_model: string | null };
 export type ImageMode = 'line' | 'page';
 export type PageSegmenter = 'azure' | 'ocr-space';
+export type InspectionMode = 'single' | 'multiple';
+export type PaddingColor = 'black' | 'white';
+export type PreprocessingSettings = { paddingColor: PaddingColor; upscale: boolean; contrast: number };
 export type SegmentedLine = { number: number; crop_preview?: string };
 export type PageSegmentation = { id: string; lines: SegmentedLine[] };
-type PageLine = SegmentedLine & (
+export type InspectionLine = {
+  number: number;
+  box: [number, number, number, number];
+  crop_preview?: string;
+  preprocessed_preview?: string;
+  padding_color?: PaddingColor;
+  padding_tblr?: [number, number, number, number];
+  transcript?: string;
+  error?: 'empty_transcript' | 'inference_failed';
+};
+export type ImageInspection = { lines: InspectionLine[] };
+type PageLine = SegmentedLine & { preprocessed_preview?: string } & (
   { transcript: string; error?: never } |
   { transcript?: never; error: 'empty_transcript' | 'inference_failed' }
 );
@@ -37,7 +52,7 @@ async function post(url: string, signal: AbortSignal, body?: FormData) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const code = serverErrors.find((error) => error === data?.code);
-    throw new TranscriptionError(code ?? 'unknown_error');
+    throw new TranscriptionError(code ?? 'unknown_error', data?.preprocessed_preview);
   }
   return data;
 }
@@ -49,13 +64,40 @@ function imageForm(file: File) {
   return form;
 }
 
-export async function transcribe(file: File, signal: AbortSignal, model?: string): Promise<string> {
-  const query = model ? `?model=${encodeURIComponent(model)}` : '';
+function transcriptionQuery(model?: string, settings?: PreprocessingSettings) {
+  const query = new URLSearchParams();
+  if (model) query.set('model', model);
+  if (settings) {
+    query.set('padding_color', settings.paddingColor);
+    query.set('upscale', String(settings.upscale));
+    query.set('contrast', String(settings.contrast));
+  }
+  return query.size ? `?${query}` : '';
+}
+
+export async function transcribe(file: File, signal: AbortSignal, model?: string, settings?: PreprocessingSettings): Promise<{ transcript: string; preprocessed_preview?: string }> {
+  const query = transcriptionQuery(model, settings);
   const data = await post(`/api/transcriptions${query}`, signal, imageForm(file));
   if (typeof data?.transcript !== 'string' || !data.transcript.trim()) {
     throw new TranscriptionError('empty_transcript');
   }
-  return data.transcript;
+  return data;
+}
+
+export async function inspectImage(
+  file: File, signal: AbortSignal, mode: InspectionMode, segmenter?: PageSegmenter, model?: string,
+  paddingColor: PaddingColor = 'white', upscale = false, contrast = 100, preprocessBeforeSplit = false,
+): Promise<ImageInspection> {
+  const query = new URLSearchParams({ mode });
+  if (segmenter) query.set('segmenter', segmenter);
+  if (model) query.set('model', model);
+  query.set('padding_color', paddingColor);
+  query.set('upscale', String(upscale));
+  query.set('contrast', String(contrast));
+  query.set('preprocess_before_split', String(preprocessBeforeSplit));
+  const data = await post(`/api/inspections?${query.toString()}`, signal, imageForm(file));
+  if (!Array.isArray(data?.lines) || !data.lines.length) throw new TranscriptionError('unknown_error');
+  return data;
 }
 
 export async function segmentPage(
@@ -68,8 +110,8 @@ export async function segmentPage(
   return data;
 }
 
-export async function transcribeSegmentation(id: string, signal: AbortSignal, model?: string): Promise<PageLine[]> {
-  const query = model ? `?model=${encodeURIComponent(model)}` : '';
+export async function transcribeSegmentation(id: string, signal: AbortSignal, model?: string, settings?: PreprocessingSettings): Promise<PageLine[]> {
+  const query = transcriptionQuery(model, settings);
   const data = await post(`/api/page-segmentations/${encodeURIComponent(id)}/transcriptions${query}`, signal);
   if (!Array.isArray(data?.lines) || !data.lines.length) throw new TranscriptionError('unknown_error');
   return data.lines;
