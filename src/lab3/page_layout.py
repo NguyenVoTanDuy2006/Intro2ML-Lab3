@@ -5,7 +5,7 @@ from io import BytesIO
 from itertools import groupby
 from typing import NamedTuple
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 DETECTION_SIZE = 1200
 
@@ -17,39 +17,24 @@ class Box(NamedTuple):
     bottom: int
 
 
-class LineBand(NamedTuple):
-    upper: list[tuple[int, int]]
-    lower: list[tuple[int, int]]
-
-
 class PageLayout(NamedTuple):
     image: Image.Image
     orientation: int
     slope: float
     offset: float
     lines: list[Box]
-    bands: dict[Box, LineBand] | None = None
 
     def crop(self, box: Box) -> Image.Image:
         if self.slope:
             # Map the deskewed crop straight into the full-resolution source.
-            crop = self.image.transform(
+            return self.image.transform(
                 (box.right - box.left, box.bottom - box.top),
                 Image.Transform.AFFINE,
                 (1, 0, box.left, self.slope, 1, box.top + self.slope * box.left + self.offset),
                 resample=Image.Resampling.BICUBIC,
                 fillcolor=255,
             )
-        else:
-            crop = self.image.crop(box)
-        if self.bands is None:
-            return crop
-        band = self.bands[box]
-        polygon = [(x - box.left, y - box.top) for x, y in [*band.upper, *reversed(band.lower)]]
-        with Image.new("L", crop.size) as mask, Image.new("L", crop.size, 255) as paper:
-            ImageDraw.Draw(mask).polygon(polygon, fill=255)
-            crop.paste(paper, mask=ImageOps.invert(mask))
-        return crop
+        return self.image.crop(box)
 
     def source_box(self, box: Box) -> Box:
         width, height = self.image.size
@@ -91,27 +76,49 @@ def jpeg_preview(
         scale *= 0.75
 
 
-def pad_line_boxes(
-    bodies: list[tuple[float, float, float, float]], width: int,
-    vertical_bounds: tuple[int, int] | None,
-) -> list[Box]:
-    bodies.sort(key=lambda box: ((box[1] + box[3]) / 2, box[0]))
-    boxes = []
-    for index, (left, top, right, bottom) in enumerate(bodies):
-        padding = max(3, math.ceil((bottom - top) * 0.3))
-        padded_top, padded_bottom = top - padding, bottom + padding
-        if index and bodies[index - 1][3] <= top:
-            padded_top = max(padded_top, (bodies[index - 1][3] + top) / 2)
-        if index + 1 < len(bodies) and bottom <= bodies[index + 1][1]:
-            padded_bottom = min(padded_bottom, (bottom + bodies[index + 1][1]) / 2)
-        if vertical_bounds is not None:
-            padded_top = max(vertical_bounds[0], padded_top)
-            padded_bottom = min(vertical_bounds[1], padded_bottom)
-        boxes.append(Box(
-            max(0, math.floor(left - padding)), math.floor(padded_top),
-            min(width, math.ceil(right + padding)), math.ceil(padded_bottom),
+def rectangular_box(bounds: tuple[float, float, float, float], size: tuple[int, int]) -> Box | None:
+    width, height = size
+    left, top, right, bottom = bounds
+    left, top = max(0, left), max(0, top)
+    right, bottom = min(width, right), min(height, bottom)
+    if left >= right or top >= bottom:
+        return None
+    return Box(math.floor(left), math.floor(top), math.ceil(right), math.ceil(bottom))
+
+
+def line_contrast(image: Image.Image) -> Image.Image:
+    radius = max(3, min(image.size) / 140)
+    with image.filter(ImageFilter.GaussianBlur(radius)) as paper, ImageChops.subtract(paper, image) as dark:
+        return dark.point([255 if shade >= 16 else 0 for shade in range(256)])
+
+
+def separate_line_boxes(mask: Image.Image, boxes: list[Box]) -> list[Box]:
+    """Use one horizontal cut per overlapping pair in reading order."""
+    separated = list(boxes)
+    for index, (upper, lower) in enumerate(zip(boxes, boxes[1:])):
+        left, right = max(upper.left, lower.left), min(upper.right, lower.right)
+        upper_center = (upper.top + upper.bottom) / 2
+        lower_center = (lower.top + lower.bottom) / 2
+        gap = lower_center - upper_center
+        if (upper.bottom <= lower.top or gap < 3
+                or right - left < max(1, min(upper.right - upper.left, lower.right - lower.left) / 2)):
+            continue
+        middle = (upper_center + lower_center) / 2
+        start = max(lower.top, upper.top + 1, math.ceil(upper_center + gap * 0.2))
+        end = min(upper.bottom, lower.bottom - 1, math.floor(lower_center - gap * 0.2))
+        if start > end:
+            continue
+        with mask.crop((left, start - 1, right, end + 1)) as strip:
+            counts = row_counts(strip)
+        cut = min(range(start, end + 1), key=lambda y: (
+            counts[y - start] + counts[y - start + 1]
+            + (right - left) * 0.12 * abs(y - middle) / gap,
+            abs(y - middle),
         ))
-    return boxes
+        previous = separated[index]
+        separated[index] = Box(previous.left, previous.top, previous.right, cut)
+        separated[index + 1] = Box(lower.left, cut, lower.right, lower.bottom)
+    return separated
 
 
 def ink_mask(image: Image.Image) -> Image.Image:

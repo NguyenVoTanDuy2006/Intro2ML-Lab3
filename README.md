@@ -67,7 +67,7 @@ Khi PowerShell báo `Uvicorn running`, mở [web app tại cổng 8001](http://1
 
 1. Với **Ảnh một dòng**, tải JPG hoặc PNG, chọn model rồi bấm **Hoàn tất**. Bấm **Thử lại ảnh này** để nhận dạng lại ảnh đang xem. App chọn M3 mặc định nếu có checkpoint M3 và chưa đặt model mặc định riêng.
 2. Với **Ảnh nguyên trang**, tải ảnh một cột có dòng tương đối tách biệt, chọn **OCR.space** hoặc **Azure** rồi bấm **Hoàn tất** để tách dòng. Xem trước từng vùng từ trên xuống ở mục **Ảnh cắt theo dòng**.
-3. Chọn **Model OCR** trước hoặc sau khi tách dòng, rồi bấm **Nhận dạng**, **Nhận dạng lại** hoặc **Nhận dạng tất cả**. Ba thao tác đều dùng lại ảnh đã cắt trong bộ nhớ backend. Chỉ nút **Tách lại dòng** mới chạy lại bộ tách và dùng nhà cung cấp đang chọn.
+3. Chọn **Model OCR** trước hoặc sau khi tách dòng, rồi bấm **Nhận dạng**, **Nhận dạng lại** hoặc **Nhận dạng tất cả**. Ba thao tác đều dùng lại ảnh đã cắt trong bộ nhớ backend. Bấm **Tách lại dòng** để gọi lại nhà cung cấp đang chọn, kể cả sau khi trang đã được nhận dạng.
 4. Sửa hoặc sao chép bản chép ngay trong ô văn bản. Dòng nhận dạng thất bại có dấu `[Dòng n: không nhận dạng được]`. Khi lần nhận dạng thất bại hoàn toàn, ứng dụng giữ bản chép và chỉnh sửa cũ. Sau khi tách lại, bản chép cũ vẫn xuất hiện kèm nhãn cho biết nó dùng các vùng cắt trước.
 
 ### Đặt model mặc định hoặc dùng checkpoint ở vị trí khác
@@ -128,7 +128,7 @@ Chạy FastAPI với `--env-file` để đọc cấu hình. Nếu server đang c
 uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
 ```
 
-Sau khi khởi động lại backend, chọn **Azure Document Intelligence** ở mục **Bộ tách dòng**. FastAPI gửi một bản JPEG dưới 4 MB đến Azure Read, quy đổi đa giác Azure trả về ảnh gốc, căn nghiêng và chừa lề khi cắt từng dòng. Model Lab 3 đã chọn tạo bản chép từ các vùng cắt ở độ phân giải gốc. Nếu Azure lỗi hoặc hết hạn mức, có thể chọn OCR.space nếu đã cấu hình rồi bấm **Tách lại dòng**.
+Sau khi khởi động lại backend, chọn **Azure Document Intelligence** ở mục **Bộ tách dòng**. FastAPI gửi một bản JPEG dưới 4 MB đến Azure Read, quy đổi đa giác Azure về ảnh gốc và cắt theo hình chữ nhật bao đa giác. Model Lab 3 đã chọn tạo bản chép từ các vùng cắt ở độ phân giải gốc. Nếu Azure lỗi hoặc hết hạn mức, có thể chọn OCR.space nếu đã cấu hình rồi bấm **Tách lại dòng**.
 
 ```powershell
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=azure'
@@ -152,9 +152,9 @@ Khởi động lại backend bằng `uv run --env-file .env --extra ocr uvicorn 
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=ocr-space'
 ```
 
-Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ và gửi bản JPEG dưới 1 MB đến **OCR.space Engine 3**. Backend gom khung các từ thành vùng dòng, chừa lề và quy tọa độ về ảnh gốc. Gói miễn phí có 1.000 lượt Engine 3 mỗi tháng. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
+Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ bản xem trước rồi gửi bản JPEG dưới 1 MB đến **OCR.space Engine 3**. Backend lấy hình chữ nhật bao các khung từ của từng dòng và quy tọa độ về ảnh gốc để cắt. Gói miễn phí có 1.000 lượt Engine 3 mỗi tháng. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
 
-Khi các khung OCR.space chồng lên nhau, backend gộp khung trùng, bỏ dòng watermark máy ảnh dạng “Shot on …” ở góc dưới bên trái và dùng mật độ nét mực để bổ sung dòng bị bỏ sót nếu các dòng cách nhau đều. Backend tìm đường phân cách ít nét mực giữa các dòng và che phần ngoài đường cắt. Vùng mà API trả về vẫn là khung chữ nhật bao ảnh cắt, nên tọa độ của hai khung có thể chồng nhau dù vùng pixel giữ lại đã được tách. Với chữ viết tay chạm nhau, vài nét ở mép vẫn có thể bị cắt hoặc còn dính.
+Khi OCR.space hoặc Azure trả các khung chồng lấn cùng cột, backend tìm một ranh giới ngang ít nét mực để tách hai khung. Ảnh cắt có mép thẳng. Với ảnh nghiêng, OCR.space có thể áp dụng góc căn của bản xem trước khi cắt ở độ phân giải gốc. Với nét chạm giữa hai dòng, ảnh cắt vẫn có thể dính một phần nét hoặc mất nét sát mép. Ảnh cắt được lưu để dùng lại khi đổi model.
 
 ### Chạy demo hoặc phát triển giao diện
 

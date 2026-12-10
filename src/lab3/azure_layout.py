@@ -1,15 +1,13 @@
 """Use Azure Read polygons to crop the original page for local OCR."""
 
-import math
 import os
-from statistics import median
 from time import monotonic, sleep
 
 import httpx
 from PIL import Image
 from pydantic import BaseModel, Field, FiniteFloat
 
-from .page_layout import PageLayout, jpeg_preview, orient_page, pad_line_boxes
+from .page_layout import Box, PageLayout, jpeg_preview, line_contrast, orient_page, rectangular_box, separate_line_boxes
 
 API_VERSION = "2024-11-30"
 AZURE_MAX_BYTES = 4_000_000
@@ -104,35 +102,33 @@ def layout_from_polygons(upright: Image.Image, orientation: int, page: ReadPage)
     if page.width <= 0 or page.height <= 0:
         raise AzureLayoutError(502, "azure_failed")
     scale_x, scale_y = upright.width / page.width, upright.height / page.height
-    polygons = [
-        [
-            (min(upright.width, max(0, x * scale_x)), min(upright.height, max(0, y * scale_y)))
-            for x, y in zip(line.polygon[::2], line.polygon[1::2], strict=True)
-        ]
-        for line in page.lines
-    ]
-    slopes = [
-        (right[1] - left[1]) / (right[0] - left[0])
-        for points in polygons
-        for left, right in ((points[0], points[1]), (points[3], points[2]))
-        if right[0] - left[0] > 1
-    ]
-    max_slope = math.tan(math.radians(12))
-    slope = median(slopes) if slopes else 0.0
-    if not -max_slope <= slope <= max_slope:
-        slope = 0.0
-
-    bodies = []
-    for points in polygons:
-        xs = [x for x, _ in points]
-        ys = [y - slope * x for x, y in points]
-        left, right = min(xs), max(xs)
-        top, bottom = min(ys), max(ys)
-        if right <= left or bottom <= top:
+    boxes = []
+    for line in page.lines:
+        xs, ys = line.polygon[::2], line.polygon[1::2]
+        box = rectangular_box(
+            (min(xs) * scale_x, min(ys) * scale_y, max(xs) * scale_x, max(ys) * scale_y),
+            upright.size,
+        )
+        if box is None:
             raise AzureLayoutError(502, "azure_failed")
-        bodies.append((left, top, right, bottom))
-    boxes = pad_line_boxes(bodies, upright.width, None if slope else (0, upright.height))
-    return PageLayout(upright, orientation, slope, 0, boxes)
+        boxes.append(box)
+    boxes.sort(key=lambda box: (box.top + box.bottom, box.left))
+    if any(upper.bottom > lower.top for upper, lower in zip(boxes, boxes[1:])):
+        scale = min(1.0, 1800 / max(upright.size))
+        size = (max(1, round(upright.width * scale)), max(1, round(upright.height * scale)))
+        sx, sy = size[0] / upright.width, size[1] / upright.height
+        preview_boxes = [
+            Box(round(left * sx), round(top * sy), round(right * sx), round(bottom * sy))
+            for left, top, right, bottom in boxes
+        ]
+        with upright.resize(size, Image.Resampling.LANCZOS) as preview, line_contrast(preview) as mask:
+            separated = separate_line_boxes(mask, preview_boxes)
+        boxes = [
+            Box(box.left, round(crop.top / sy) if crop.top != old.top else box.top,
+                box.right, round(crop.bottom / sy) if crop.bottom != old.bottom else box.bottom)
+            for box, old, crop in zip(boxes, preview_boxes, separated, strict=True)
+        ]
+    return PageLayout(upright, orientation, 0, 0, boxes)
 
 
 def detect_azure_lines(image: Image.Image) -> PageLayout:

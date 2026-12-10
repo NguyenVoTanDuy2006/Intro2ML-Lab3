@@ -72,8 +72,7 @@ def test_azure_page_maps_preview_polygons_to_original_crops_and_orders_lines(azu
         })
 
     def transcribe(crop: Image.Image) -> str:
-        assert crop.mode == "L" and crop.width > 2800
-        assert crop.getpixel((0, 0)) == 255
+        assert crop.mode == "L" and crop.size == (2800, 80)
         calls.append(crop.getpixel((crop.width // 2, crop.height // 2)))
         return f"local line {len(calls)}"
 
@@ -87,7 +86,7 @@ def test_azure_page_maps_preview_polygons_to_original_crops_and_orders_lines(azu
     lines = response.json()["lines"]
     assert [line["transcript"] for line in lines] == ["local line 1", "local line 2"]
     assert [line["number"] for line in lines] == [1, 2]
-    assert lines[0]["box"] == ([416, 936, 544, 3784] if exif else [216, 416, 3064, 544])
+    assert lines[0]["box"] == ([440, 960, 520, 3760] if exif else [240, 440, 3040, 520])
 
 
 @pytest.mark.parametrize(("case", "expected"), [
@@ -131,7 +130,7 @@ def test_azure_is_opt_in_and_requires_configuration(azure_client, monkeypatch):
     assert (unavailable.status_code, unavailable.json()["code"]) == (503, "azure_unavailable")
 
 
-def test_slanted_azure_polygon_yields_a_deskewed_crop():
+def test_slanted_azure_polygon_yields_an_enclosing_rectangle():
     image = Image.new("L", (1000, 500), 255)
     points = [(100, 100), (900, 180), (900, 210), (100, 130)]
     ImageDraw.Draw(image).polygon(points, fill=20)
@@ -140,12 +139,27 @@ def test_slanted_azure_polygon_yields_a_deskewed_crop():
     ])
     layout = azure_layout.layout_from_polygons(image, 1, page)
     box, = layout.lines
-    assert layout.slope == pytest.approx(0.1)
-    assert layout.source_box(box).bottom > 210
-    with layout.crop(box) as crop:
-        left, top, right, bottom = crop.point(lambda value: 255 if value < 150 else 0).getbbox()
-    assert right - left >= 799
-    assert bottom - top <= 33
+    assert layout.source_box(box) == (100, 100, 900, 210)
+    with layout.crop(box) as crop, image.crop(box) as expected:
+        assert crop.size == (800, 110)
+        assert crop.tobytes() == expected.tobytes()
+
+
+def test_azure_separates_overlapping_line_polygons_at_a_straight_boundary():
+    image = Image.new("L", (400, 120), 255)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((40, 27, 360, 42), fill=30)
+    draw.rectangle((40, 65, 360, 82), fill=90)
+    page = azure_layout.ReadPage(width=400, height=120, lines=[
+        azure_layout.ReadLine(polygon=(40, 20, 360, 20, 360, 77, 40, 77)),
+        azure_layout.ReadLine(polygon=(40, 37, 360, 37, 360, 90, 40, 90)),
+    ])
+    layout = azure_layout.layout_from_polygons(image, 1, page)
+    upper, lower = layout.lines
+    assert upper.bottom == lower.top
+    with layout.crop(upper) as first, layout.crop(lower) as second:
+        assert first.histogram()[90] == 0
+        assert second.histogram()[30] == 0
 
 
 def test_azure_preview_reduces_large_payload(monkeypatch):
