@@ -10,6 +10,10 @@ Một mạng trích phong cách người viết (**SEN**) được huấn luyệ
 - Bài báo: [`requirement/`](requirement/)
 - Code tham khảo: <https://github.com/Wukong90/Fast-Writer-Adaptation> (submodule, commit `5e868b55`)
 
+## Demo OCR
+
+[Xem cách chạy demo web và cấu hình tiền xử lý](docs/OCR_DEMO.md).
+
 ## Trạng thái
 
 | Hạng mục | Trạng thái |

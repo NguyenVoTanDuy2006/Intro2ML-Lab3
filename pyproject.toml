@@ -1,15 +1,23 @@
 [project]
 name = "lab3"
 version = "0.1.0"
-description = "Handwritten text recognition experiments for Lab 3"
+description = "Handwritten text recognition experiments and OCR demo for Lab 3"
 readme = "README.md"
 authors = [
     { name = "Nguyen Vo Tan Duy", email = "nguyenvotanduy2006@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.116",
+    "httpx>=0.28",
+    "pillow>=11,<13",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.35",
+]
 
 [project.optional-dependencies]
+ocr = ["torch>=2.6", "scikit-image>=0.25"]
+
 chinese-notebooks = [
     "numpy>=1.26,<3",
     "scipy>=1.12,<2",
@@ -20,6 +28,9 @@ chinese-notebooks = [
     "nbconvert>=7.16",
 ]
 chinese-neural = ["torch>=2.2"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [project.scripts]
 lab3 = "lab3:main"

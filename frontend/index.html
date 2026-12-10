@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>OCR chữ viết tay</title>
+  <script>
+    try {
+      const saved = JSON.parse(localStorage.getItem('lab3.preferences.v1'));
+      if (saved?.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+      if (saved?.language === 'en') {
+        document.documentElement.lang = 'en';
+        document.title = 'Handwriting OCR';
+      }
+    } catch { /* Use the defaults when storage is unavailable or invalid. */ }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

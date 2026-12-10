@@ -8,6 +8,8 @@ venv/
 .jupyter_cache/
 .cache/
 dist/
+node_modules/
+*.tsbuildinfo
 build/
 *.egg-info/
 .ipynb_checkpoints/
