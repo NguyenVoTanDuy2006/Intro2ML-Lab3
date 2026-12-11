@@ -7,6 +7,9 @@ import type { ImageMode, ModelCatalog, PageSegmentation, PageSegmenter, Preproce
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
+const preprocessing: PreprocessingSettings = {
+  contrast: 150, upscale: true, paddingColor: 'white',
+};
 const modelNames: Record<string, string> = {
   m1: 'M1', m2: 'M2', m3: 'M3', 'm4-global': 'M4 Global', 'm4-local': 'M4 Local',
 };
@@ -54,9 +57,6 @@ export default function App() {
   const { t } = usePreferences();
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const [selectedModel, setSelectedModel] = useState<string>();
-  const [preprocessing, setPreprocessing] = useState<PreprocessingSettings>({
-    contrast: 100, upscale: false, paddingColor: 'white',
-  });
   const [mode, setMode] = useState<ImageMode>('line');
   const [pageSegmenters, setPageSegmenters] = useState<PageSegmenter[] | null>(null);
   const [segmenter, setSegmenter] = useState<PageSegmenter>();
@@ -320,7 +320,6 @@ export default function App() {
       <header className="site-header">
         <div className="site-header-inner">
           <p className="brand"><LocalizedText message="appName" /></p>
-          <a className="secondary site-link" href="/inspect"><LocalizedText message="inspectionDemoLink" /></a>
           <PreferenceControls />
         </div>
       </header>
@@ -590,40 +589,6 @@ export default function App() {
             )}
           </section>
         )}
-        <section className="inspection-upload preprocessing-settings" aria-labelledby="preprocessing-title">
-          <h2 id="preprocessing-title"><LocalizedText message="preprocessingSettings" /></h2>
-          <p className="muted"><LocalizedText message="preprocessingSettingsHint" /></p>
-          <div className="inspection-controls">
-            <div className="ocr-picker">
-              <label htmlFor="demo-contrast">
-                <LocalizedText message="contrastLabel" /> <output htmlFor="demo-contrast">{preprocessing.contrast}%</output>
-              </label>
-              <input id="demo-contrast" type="range" min={100} max={300} step={10}
-                value={preprocessing.contrast} onChange={(event) => {
-                  setPreprocessing({ ...preprocessing, contrast: event.currentTarget.valueAsNumber });
-                }} />
-            </div>
-            <div className="ocr-picker">
-              <label>
-                <input type="checkbox" checked={preprocessing.upscale} onChange={(event) => {
-                  setPreprocessing({ ...preprocessing, upscale: event.currentTarget.checked });
-                }} />
-                <LocalizedText message="upscaleLabel" />
-              </label>
-            </div>
-            <div className="ocr-picker">
-              <label htmlFor="demo-padding"><LocalizedText message="paddingColorLabel" /></label>
-              <select id="demo-padding" value={preprocessing.paddingColor} onChange={(event) => {
-                setPreprocessing({
-                  ...preprocessing, paddingColor: event.currentTarget.value === 'black' ? 'black' : 'white',
-                });
-              }}>
-                <option value="white">{t('whitePadding')}</option>
-                <option value="black">{t('blackPadding')}</option>
-              </select>
-            </div>
-          </div>
-        </section>
         <footer className="muted"><LocalizedText message="sessionOnly" /></footer>
       </main>
       <dialog ref={resetDialog} className="confirm-card" aria-labelledby="reset-title" aria-describedby="reset-description">

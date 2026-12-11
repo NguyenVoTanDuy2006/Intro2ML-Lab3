@@ -618,7 +618,6 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
     @app.get("/", include_in_schema=False, response_model=None)
-    @app.get("/inspect", include_in_schema=False, response_model=None)
     async def index() -> FileResponse | PlainTextResponse:
         page = FRONTEND / "index.html"
         if not page.is_file():
