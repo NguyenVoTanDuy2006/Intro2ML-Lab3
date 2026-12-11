@@ -19,7 +19,7 @@ from lab3.transcriber import load_model
 
 def notebook_definitions(name: str, definitions: set[str]) -> dict:
     """Run only the reference definitions, with no Kaggle or training cells."""
-    root = Path(__file__).resolve().parents[1] / "notebook" / "HETR"
+    root = Path(__file__).resolve().parents[2] / "notebook" / "HETR"
     path = root / ("archive/train-senocr.ipynb" if name == "train-senocr" else "train-ocr.ipynb")
     notebook = json.loads(path.read_text(encoding="utf-8"))
     nodes = []

@@ -104,7 +104,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-.preprocessing-settings { margin-top: 24px; }
 .inspection-upload h2 { margin-bottom: 14px; }
 .inspection-file-picker {
   display: flex;

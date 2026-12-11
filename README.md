@@ -12,7 +12,7 @@ Một mạng trích phong cách người viết (**SEN**) được huấn luyệ
 
 ## Demo OCR
 
-[Xem cách chạy demo web và cấu hình tiền xử lý](docs/OCR_DEMO.md).
+[Xem cách chạy demo web và cấu hình tiền xử lý](Application/README.md).
 
 ## Trạng thái
 
@@ -54,6 +54,8 @@ Cách đọc kết quả:
 ## Cấu trúc thư mục
 
 ```text
+├── Application/       # Demo OCR, frontend, API và test
+├── report/            # Nguồn LaTeX và báo cáo PDF
 ├── notebook/
 │   ├── HETR/          # IAM: train OCR, SEN, FWA và benchmark (archive/ là notebook cũ)
 │   └── HCTR/          # CASIA: notebook 01–06 dùng package src/lab3/chinese

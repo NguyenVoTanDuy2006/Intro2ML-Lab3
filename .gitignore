@@ -58,3 +58,6 @@ artifacts/chinese/
 !/data/newDataset/sources/*/README.txt
 external/Fast-Writer-Adaptation/data/IAM/lines/
 /specs/
+
+# Local demo images
+/Application/sample/
