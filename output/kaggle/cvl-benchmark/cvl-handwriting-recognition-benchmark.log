@@ -1,0 +1,547 @@
+[{"stream_name":"stderr","time":7.308128266,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.308188648,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.308193665,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.308196455,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.8922591539999996,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.8922937829999995,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.892297919,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.89230063,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":14.773957213,"data":"Configuration loaded. MODE='benchmark'; benchmark mode uses the saved CPU notebook output.\n"}
+,{"stream_name":"stdout","time":26.006406367,"data":"{\"variant\": \"M1\", \"strict_load\": \"passed\", \"logits\": [16, 222, 81], \"ctc_loss\": 533.6995239257812, \"device_shards\": {\"0\": 8, \"1\": 8}, \"style\": null}\n"}
+,{"stream_name":"stdout","time":26.339432993,"data":"{\"variant\": \"M2\", \"strict_load\": \"passed\", \"logits\": [16, 222, 81], \"ctc_loss\": 583.119873046875, \"device_shards\": {\"0\": 8, \"1\": 8}, \"style\": null}\n"}
+,{"stream_name":"stdout","time":26.339466928,"data":"{\"variant\": \"M3\", \"strict_load\": \"passed\", \"logits\": [16, 222, 81], \"ctc_loss\": 445.18206787109375, \"device_shards\": {\"0\": 8, \"1\": 8}, \"style\": null}\n"}
+,{"stream_name":"stdout","time":26.857157563,"data":"{\"variant\": \"M4-global\", \"strict_load\": \"passed\", \"logits\": [16, 222, 81], \"ctc_loss\": 482.21502685546875, \"device_shards\": {\"0\": 8, \"1\": 8}, \"style\": {\"sen_style_sequence\": [218, 1, 256], \"adapter_shapes\": [[1, 32, 1, 1], [1, 32, 1, 1], [1, 32, 1, 1]]}}\n"}
+,{"stream_name":"stdout","time":27.174585684,"data":"{\"variant\": \"M4-local\", \"strict_load\": \"passed\", \"logits\": [16, 222, 81], \"ctc_loss\": 690.740234375, \"device_shards\": {\"0\": 8, \"1\": 8}, \"style\": {\"sen_style_sequence\": [218, 1, 256], \"tau\": 3, \"adapter_shapes\": [[1, 32, 1, 1751], [1, 32, 1, 875], [1, 32, 1, 875]]}}\n"}
+,{"stream_name":"stdout","time":27.174649365,"data":"All five checkpoint preflights passed. Reading prepared CVL shards.\n"}
+,{"stream_name":"stdout","time":38.795352114,"data":"M1: 1024/95494 samples\n"}
+,{"stream_name":"stdout","time":45.91598234,"data":"M1: 2048/95494 samples\n"}
+,{"stream_name":"stdout","time":51.297292908,"data":"M1: 3072/95494 samples\n"}
+,{"stream_name":"stdout","time":56.821392673,"data":"M1: 4096/95494 samples\n"}
+,{"stream_name":"stdout","time":62.444259863,"data":"M1: 5120/95494 samples\n"}
+,{"stream_name":"stdout","time":67.990941712,"data":"M1: 6144/95494 samples\n"}
+,{"stream_name":"stdout","time":73.610894883,"data":"M1: 7168/95494 samples\n"}
+,{"stream_name":"stdout","time":79.248889476,"data":"M1: 8192/95494 samples\n"}
+,{"stream_name":"stdout","time":85.039736752,"data":"M1: 9216/95494 samples\n"}
+,{"stream_name":"stdout","time":90.245899293,"data":"M1: 10240/95494 samples\n"}
+,{"stream_name":"stdout","time":95.885739589,"data":"M1: 11264/95494 samples\n"}
+,{"stream_name":"stdout","time":102.282972282,"data":"M1: 12288/95494 samples\n"}
+,{"stream_name":"stdout","time":112.890429182,"data":"M1: 13312/95494 samples\n"}
+,{"stream_name":"stdout","time":124.209833956,"data":"M1: 14336/95494 samples\n"}
+,{"stream_name":"stdout","time":134.923970454,"data":"M1: 15360/95494 samples\n"}
+,{"stream_name":"stdout","time":145.748350919,"data":"M1: 16384/95494 samples\n"}
+,{"stream_name":"stdout","time":156.372080678,"data":"M1: 17408/95494 samples\n"}
+,{"stream_name":"stdout","time":167.796709829,"data":"M1: 18432/95494 samples\n"}
+,{"stream_name":"stdout","time":179.093611153,"data":"M1: 19456/95494 samples\n"}
+,{"stream_name":"stdout","time":190.335471553,"data":"M1: 20480/95494 samples\n"}
+,{"stream_name":"stdout","time":200.781210926,"data":"M1: 21504/95494 samples\n"}
+,{"stream_name":"stdout","time":208.181398049,"data":"M1: 22528/95494 samples\n"}
+,{"stream_name":"stdout","time":213.740848384,"data":"M1: 23552/95494 samples\n"}
+,{"stream_name":"stdout","time":218.865736298,"data":"M1: 24576/95494 samples\n"}
+,{"stream_name":"stdout","time":224.438969822,"data":"M1: 25600/95494 samples\n"}
+,{"stream_name":"stdout","time":230.165080417,"data":"M1: 26624/95494 samples\n"}
+,{"stream_name":"stdout","time":235.705511298,"data":"M1: 27648/95494 samples\n"}
+,{"stream_name":"stdout","time":241.295661648,"data":"M1: 28672/95494 samples\n"}
+,{"stream_name":"stdout","time":247.434274856,"data":"M1: 29696/95494 samples\n"}
+,{"stream_name":"stdout","time":252.531659014,"data":"M1: 30720/95494 samples\n"}
+,{"stream_name":"stdout","time":258.118455729,"data":"M1: 31744/95494 samples\n"}
+,{"stream_name":"stdout","time":263.6397203,"data":"M1: 32768/95494 samples\n"}
+,{"stream_name":"stdout","time":269.230489349,"data":"M1: 33792/95494 samples\n"}
+,{"stream_name":"stdout","time":274.857864671,"data":"M1: 34816/95494 samples\n"}
+,{"stream_name":"stdout","time":280.935340357,"data":"M1: 35840/95494 samples\n"}
+,{"stream_name":"stdout","time":286.573928432,"data":"M1: 36864/95494 samples\n"}
+,{"stream_name":"stdout","time":292.235488849,"data":"M1: 37888/95494 samples\n"}
+,{"stream_name":"stdout","time":297.808939553,"data":"M1: 38912/95494 samples\n"}
+,{"stream_name":"stdout","time":303.435976231,"data":"M1: 39936/95494 samples\n"}
+,{"stream_name":"stdout","time":309.085616335,"data":"M1: 40960/95494 samples\n"}
+,{"stream_name":"stdout","time":314.668862095,"data":"M1: 41984/95494 samples\n"}
+,{"stream_name":"stdout","time":319.732675601,"data":"M1: 43008/95494 samples\n"}
+,{"stream_name":"stdout","time":325.377438749,"data":"M1: 44032/95494 samples\n"}
+,{"stream_name":"stdout","time":330.890732356,"data":"M1: 45056/95494 samples\n"}
+,{"stream_name":"stdout","time":336.52345834,"data":"M1: 46080/95494 samples\n"}
+,{"stream_name":"stdout","time":342.046478698,"data":"M1: 47104/95494 samples\n"}
+,{"stream_name":"stdout","time":347.125106053,"data":"M1: 48128/95494 samples\n"}
+,{"stream_name":"stdout","time":352.700897387,"data":"M1: 49152/95494 samples\n"}
+,{"stream_name":"stdout","time":358.361478653,"data":"M1: 50176/95494 samples\n"}
+,{"stream_name":"stdout","time":363.941814712,"data":"M1: 51200/95494 samples\n"}
+,{"stream_name":"stdout","time":369.595543005,"data":"M1: 52224/95494 samples\n"}
+,{"stream_name":"stdout","time":375.295577095,"data":"M1: 53248/95494 samples\n"}
+,{"stream_name":"stdout","time":380.822031602,"data":"M1: 54272/95494 samples\n"}
+,{"stream_name":"stdout","time":386.357878599,"data":"M1: 55296/95494 samples\n"}
+,{"stream_name":"stdout","time":392.010994571,"data":"M1: 56320/95494 samples\n"}
+,{"stream_name":"stdout","time":397.597707886,"data":"M1: 57344/95494 samples\n"}
+,{"stream_name":"stdout","time":403.25837128,"data":"M1: 58368/95494 samples\n"}
+,{"stream_name":"stdout","time":408.829543051,"data":"M1: 59392/95494 samples\n"}
+,{"stream_name":"stdout","time":414.512978026,"data":"M1: 60416/95494 samples\n"}
+,{"stream_name":"stdout","time":419.623752057,"data":"M1: 61440/95494 samples\n"}
+,{"stream_name":"stdout","time":425.363265692,"data":"M1: 62464/95494 samples\n"}
+,{"stream_name":"stdout","time":430.916714661,"data":"M1: 63488/95494 samples\n"}
+,{"stream_name":"stdout","time":436.465577225,"data":"M1: 64512/95494 samples\n"}
+,{"stream_name":"stdout","time":442.041540172,"data":"M1: 65536/95494 samples\n"}
+,{"stream_name":"stdout","time":447.732200884,"data":"M1: 66560/95494 samples\n"}
+,{"stream_name":"stdout","time":453.376166356,"data":"M1: 67584/95494 samples\n"}
+,{"stream_name":"stdout","time":458.959490449,"data":"M1: 68608/95494 samples\n"}
+,{"stream_name":"stdout","time":464.543468565,"data":"M1: 69632/95494 samples\n"}
+,{"stream_name":"stdout","time":470.083253979,"data":"M1: 70656/95494 samples\n"}
+,{"stream_name":"stdout","time":475.778884937,"data":"M1: 71680/95494 samples\n"}
+,{"stream_name":"stdout","time":481.328957068,"data":"M1: 72704/95494 samples\n"}
+,{"stream_name":"stdout","time":487.468753549,"data":"M1: 73728/95494 samples\n"}
+,{"stream_name":"stdout","time":493.084456193,"data":"M1: 74752/95494 samples\n"}
+,{"stream_name":"stdout","time":498.709481644,"data":"M1: 75776/95494 samples\n"}
+,{"stream_name":"stdout","time":504.356562608,"data":"M1: 76800/95494 samples\n"}
+,{"stream_name":"stdout","time":510.060396539,"data":"M1: 77824/95494 samples\n"}
+,{"stream_name":"stdout","time":515.163198991,"data":"M1: 78848/95494 samples\n"}
+,{"stream_name":"stdout","time":520.830663723,"data":"M1: 79872/95494 samples\n"}
+,{"stream_name":"stdout","time":526.402443526,"data":"M1: 80896/95494 samples\n"}
+,{"stream_name":"stdout","time":531.940895981,"data":"M1: 81920/95494 samples\n"}
+,{"stream_name":"stdout","time":537.549650994,"data":"M1: 82944/95494 samples\n"}
+,{"stream_name":"stdout","time":543.17264863,"data":"M1: 83968/95494 samples\n"}
+,{"stream_name":"stdout","time":548.689603095,"data":"M1: 84992/95494 samples\n"}
+,{"stream_name":"stdout","time":554.26942488,"data":"M1: 86016/95494 samples\n"}
+,{"stream_name":"stdout","time":559.373529052,"data":"M1: 87040/95494 samples\n"}
+,{"stream_name":"stdout","time":564.99351495,"data":"M1: 88064/95494 samples\n"}
+,{"stream_name":"stdout","time":570.731605043,"data":"M1: 89088/95494 samples\n"}
+,{"stream_name":"stdout","time":576.455319498,"data":"M1: 90112/95494 samples\n"}
+,{"stream_name":"stdout","time":581.995489825,"data":"M1: 91136/95494 samples\n"}
+,{"stream_name":"stdout","time":587.608897632,"data":"M1: 92160/95494 samples\n"}
+,{"stream_name":"stdout","time":593.161694531,"data":"M1: 93184/95494 samples\n"}
+,{"stream_name":"stdout","time":598.795331847,"data":"M1: 94208/95494 samples\n"}
+,{"stream_name":"stdout","time":604.362848937,"data":"M1: 95232/95494 samples\n"}
+,{"stream_name":"stdout","time":605.705837169,"data":"M1: 95494/95494 samples\n"}
+,{"stream_name":"stdout","time":605.705874991,"data":"M1: streamed 95494 predictions\n"}
+,{"stream_name":"stdout","time":613.993577404,"data":"M2: 1024/95494 samples\n"}
+,{"stream_name":"stdout","time":621.723469341,"data":"M2: 2048/95494 samples\n"}
+,{"stream_name":"stdout","time":629.291942457,"data":"M2: 3072/95494 samples\n"}
+,{"stream_name":"stdout","time":636.798204727,"data":"M2: 4096/95494 samples\n"}
+,{"stream_name":"stdout","time":644.405348622,"data":"M2: 5120/95494 samples\n"}
+,{"stream_name":"stdout","time":651.942072557,"data":"M2: 6144/95494 samples\n"}
+,{"stream_name":"stdout","time":659.506857295,"data":"M2: 7168/95494 samples\n"}
+,{"stream_name":"stdout","time":667.117165062,"data":"M2: 8192/95494 samples\n"}
+,{"stream_name":"stdout","time":674.712645883,"data":"M2: 9216/95494 samples\n"}
+,{"stream_name":"stdout","time":682.251068534,"data":"M2: 10240/95494 samples\n"}
+,{"stream_name":"stdout","time":689.798572363,"data":"M2: 11264/95494 samples\n"}
+,{"stream_name":"stdout","time":697.376300388,"data":"M2: 12288/95494 samples\n"}
+,{"stream_name":"stdout","time":705.499575406,"data":"M2: 13312/95494 samples\n"}
+,{"stream_name":"stdout","time":713.547249228,"data":"M2: 14336/95494 samples\n"}
+,{"stream_name":"stdout","time":721.656278685,"data":"M2: 15360/95494 samples\n"}
+,{"stream_name":"stdout","time":729.743551665,"data":"M2: 16384/95494 samples\n"}
+,{"stream_name":"stdout","time":737.935091766,"data":"M2: 17408/95494 samples\n"}
+,{"stream_name":"stdout","time":746.026917199,"data":"M2: 18432/95494 samples\n"}
+,{"stream_name":"stdout","time":754.071890395,"data":"M2: 19456/95494 samples\n"}
+,{"stream_name":"stdout","time":762.247698676,"data":"M2: 20480/95494 samples\n"}
+,{"stream_name":"stdout","time":770.345255293,"data":"M2: 21504/95494 samples\n"}
+,{"stream_name":"stdout","time":778.046136787,"data":"M2: 22528/95494 samples\n"}
+,{"stream_name":"stdout","time":785.610403562,"data":"M2: 23552/95494 samples\n"}
+,{"stream_name":"stdout","time":793.186885835,"data":"M2: 24576/95494 samples\n"}
+,{"stream_name":"stdout","time":800.728067254,"data":"M2: 25600/95494 samples\n"}
+,{"stream_name":"stdout","time":808.253994375,"data":"M2: 26624/95494 samples\n"}
+,{"stream_name":"stdout","time":815.807303739,"data":"M2: 27648/95494 samples\n"}
+,{"stream_name":"stdout","time":823.399015663,"data":"M2: 28672/95494 samples\n"}
+,{"stream_name":"stdout","time":830.989435864,"data":"M2: 29696/95494 samples\n"}
+,{"stream_name":"stdout","time":838.561145903,"data":"M2: 30720/95494 samples\n"}
+,{"stream_name":"stdout","time":846.106633753,"data":"M2: 31744/95494 samples\n"}
+,{"stream_name":"stdout","time":853.68293283,"data":"M2: 32768/95494 samples\n"}
+,{"stream_name":"stdout","time":861.274071417,"data":"M2: 33792/95494 samples\n"}
+,{"stream_name":"stdout","time":868.857112414,"data":"M2: 34816/95494 samples\n"}
+,{"stream_name":"stdout","time":876.450798562,"data":"M2: 35840/95494 samples\n"}
+,{"stream_name":"stdout","time":884.003897494,"data":"M2: 36864/95494 samples\n"}
+,{"stream_name":"stdout","time":891.570538949,"data":"M2: 37888/95494 samples\n"}
+,{"stream_name":"stdout","time":899.121912597,"data":"M2: 38912/95494 samples\n"}
+,{"stream_name":"stdout","time":906.656355528,"data":"M2: 39936/95494 samples\n"}
+,{"stream_name":"stdout","time":914.160492964,"data":"M2: 40960/95494 samples\n"}
+,{"stream_name":"stdout","time":921.731511384,"data":"M2: 41984/95494 samples\n"}
+,{"stream_name":"stdout","time":929.259327096,"data":"M2: 43008/95494 samples\n"}
+,{"stream_name":"stdout","time":936.822642024,"data":"M2: 44032/95494 samples\n"}
+,{"stream_name":"stdout","time":944.369244835,"data":"M2: 45056/95494 samples\n"}
+,{"stream_name":"stdout","time":951.918308386,"data":"M2: 46080/95494 samples\n"}
+,{"stream_name":"stdout","time":959.504979215,"data":"M2: 47104/95494 samples\n"}
+,{"stream_name":"stdout","time":967.088386845,"data":"M2: 48128/95494 samples\n"}
+,{"stream_name":"stdout","time":974.661425773,"data":"M2: 49152/95494 samples\n"}
+,{"stream_name":"stdout","time":982.236075749,"data":"M2: 50176/95494 samples\n"}
+,{"stream_name":"stdout","time":989.838979179,"data":"M2: 51200/95494 samples\n"}
+,{"stream_name":"stdout","time":997.368842823,"data":"M2: 52224/95494 samples\n"}
+,{"stream_name":"stdout","time":1004.953286877,"data":"M2: 53248/95494 samples\n"}
+,{"stream_name":"stdout","time":1012.478155384,"data":"M2: 54272/95494 samples\n"}
+,{"stream_name":"stdout","time":1020.00628854,"data":"M2: 55296/95494 samples\n"}
+,{"stream_name":"stdout","time":1027.537232496,"data":"M2: 56320/95494 samples\n"}
+,{"stream_name":"stdout","time":1035.093141944,"data":"M2: 57344/95494 samples\n"}
+,{"stream_name":"stdout","time":1042.622318068,"data":"M2: 58368/95494 samples\n"}
+,{"stream_name":"stdout","time":1050.13794918,"data":"M2: 59392/95494 samples\n"}
+,{"stream_name":"stdout","time":1057.665132241,"data":"M2: 60416/95494 samples\n"}
+,{"stream_name":"stdout","time":1065.192417515,"data":"M2: 61440/95494 samples\n"}
+,{"stream_name":"stdout","time":1072.798075797,"data":"M2: 62464/95494 samples\n"}
+,{"stream_name":"stdout","time":1080.313908409,"data":"M2: 63488/95494 samples\n"}
+,{"stream_name":"stdout","time":1087.833081242,"data":"M2: 64512/95494 samples\n"}
+,{"stream_name":"stdout","time":1095.377513713,"data":"M2: 65536/95494 samples\n"}
+,{"stream_name":"stdout","time":1103.011678139,"data":"M2: 66560/95494 samples\n"}
+,{"stream_name":"stdout","time":1110.602095382,"data":"M2: 67584/95494 samples\n"}
+,{"stream_name":"stdout","time":1118.173899992,"data":"M2: 68608/95494 samples\n"}
+,{"stream_name":"stdout","time":1125.769620563,"data":"M2: 69632/95494 samples\n"}
+,{"stream_name":"stdout","time":1133.412459431,"data":"M2: 70656/95494 samples\n"}
+,{"stream_name":"stdout","time":1140.999490388,"data":"M2: 71680/95494 samples\n"}
+,{"stream_name":"stdout","time":1148.567637052,"data":"M2: 72704/95494 samples\n"}
+,{"stream_name":"stdout","time":1156.168265986,"data":"M2: 73728/95494 samples\n"}
+,{"stream_name":"stdout","time":1163.70271384,"data":"M2: 74752/95494 samples\n"}
+,{"stream_name":"stdout","time":1171.268204469,"data":"M2: 75776/95494 samples\n"}
+,{"stream_name":"stdout","time":1178.825405302,"data":"M2: 76800/95494 samples\n"}
+,{"stream_name":"stdout","time":1186.336797892,"data":"M2: 77824/95494 samples\n"}
+,{"stream_name":"stdout","time":1193.919061374,"data":"M2: 78848/95494 samples\n"}
+,{"stream_name":"stdout","time":1201.454198904,"data":"M2: 79872/95494 samples\n"}
+,{"stream_name":"stdout","time":1208.99785052,"data":"M2: 80896/95494 samples\n"}
+,{"stream_name":"stdout","time":1216.556976035,"data":"M2: 81920/95494 samples\n"}
+,{"stream_name":"stdout","time":1224.103621299,"data":"M2: 82944/95494 samples\n"}
+,{"stream_name":"stdout","time":1231.599904178,"data":"M2: 83968/95494 samples\n"}
+,{"stream_name":"stdout","time":1239.14434503,"data":"M2: 84992/95494 samples\n"}
+,{"stream_name":"stdout","time":1246.697622434,"data":"M2: 86016/95494 samples\n"}
+,{"stream_name":"stdout","time":1254.312829591,"data":"M2: 87040/95494 samples\n"}
+,{"stream_name":"stdout","time":1261.846177845,"data":"M2: 88064/95494 samples\n"}
+,{"stream_name":"stdout","time":1269.419512005,"data":"M2: 89088/95494 samples\n"}
+,{"stream_name":"stdout","time":1276.997204774,"data":"M2: 90112/95494 samples\n"}
+,{"stream_name":"stdout","time":1284.537183305,"data":"M2: 91136/95494 samples\n"}
+,{"stream_name":"stdout","time":1292.083131564,"data":"M2: 92160/95494 samples\n"}
+,{"stream_name":"stdout","time":1299.671390439,"data":"M2: 93184/95494 samples\n"}
+,{"stream_name":"stdout","time":1307.212314235,"data":"M2: 94208/95494 samples\n"}
+,{"stream_name":"stdout","time":1314.77785946,"data":"M2: 95232/95494 samples\n"}
+,{"stream_name":"stdout","time":1316.737710576,"data":"M2: 95494/95494 samples\n"}
+,{"stream_name":"stdout","time":1316.737752741,"data":"M2: streamed 95494 predictions\n"}
+,{"stream_name":"stdout","time":1324.982568796,"data":"M3: 1024/95494 samples\n"}
+,{"stream_name":"stdout","time":1332.75552302,"data":"M3: 2048/95494 samples\n"}
+,{"stream_name":"stdout","time":1340.329939435,"data":"M3: 3072/95494 samples\n"}
+,{"stream_name":"stdout","time":1347.948048167,"data":"M3: 4096/95494 samples\n"}
+,{"stream_name":"stdout","time":1355.481012006,"data":"M3: 5120/95494 samples\n"}
+,{"stream_name":"stdout","time":1363.044242819,"data":"M3: 6144/95494 samples\n"}
+,{"stream_name":"stdout","time":1370.601151217,"data":"M3: 7168/95494 samples\n"}
+,{"stream_name":"stdout","time":1378.195059849,"data":"M3: 8192/95494 samples\n"}
+,{"stream_name":"stdout","time":1385.777617189,"data":"M3: 9216/95494 samples\n"}
+,{"stream_name":"stdout","time":1393.332702389,"data":"M3: 10240/95494 samples\n"}
+,{"stream_name":"stdout","time":1400.875870314,"data":"M3: 11264/95494 samples\n"}
+,{"stream_name":"stdout","time":1408.543828561,"data":"M3: 12288/95494 samples\n"}
+,{"stream_name":"stdout","time":1416.664209705,"data":"M3: 13312/95494 samples\n"}
+,{"stream_name":"stdout","time":1424.792278876,"data":"M3: 14336/95494 samples\n"}
+,{"stream_name":"stdout","time":1432.916061164,"data":"M3: 15360/95494 samples\n"}
+,{"stream_name":"stdout","time":1441.057097111,"data":"M3: 16384/95494 samples\n"}
+,{"stream_name":"stdout","time":1449.223462754,"data":"M3: 17408/95494 samples\n"}
+,{"stream_name":"stdout","time":1457.338189061,"data":"M3: 18432/95494 samples\n"}
+,{"stream_name":"stdout","time":1465.412672948,"data":"M3: 19456/95494 samples\n"}
+,{"stream_name":"stdout","time":1473.569736556,"data":"M3: 20480/95494 samples\n"}
+,{"stream_name":"stdout","time":1481.623996416,"data":"M3: 21504/95494 samples\n"}
+,{"stream_name":"stdout","time":1489.335013103,"data":"M3: 22528/95494 samples\n"}
+,{"stream_name":"stdout","time":1496.887337067,"data":"M3: 23552/95494 samples\n"}
+,{"stream_name":"stdout","time":1504.467654973,"data":"M3: 24576/95494 samples\n"}
+,{"stream_name":"stdout","time":1512.064175225,"data":"M3: 25600/95494 samples\n"}
+,{"stream_name":"stdout","time":1519.677396785,"data":"M3: 26624/95494 samples\n"}
+,{"stream_name":"stdout","time":1527.260491265,"data":"M3: 27648/95494 samples\n"}
+,{"stream_name":"stdout","time":1534.850381881,"data":"M3: 28672/95494 samples\n"}
+,{"stream_name":"stdout","time":1542.435022012,"data":"M3: 29696/95494 samples\n"}
+,{"stream_name":"stdout","time":1550.029489163,"data":"M3: 30720/95494 samples\n"}
+,{"stream_name":"stdout","time":1557.553529181,"data":"M3: 31744/95494 samples\n"}
+,{"stream_name":"stdout","time":1565.079986565,"data":"M3: 32768/95494 samples\n"}
+,{"stream_name":"stdout","time":1572.63102421,"data":"M3: 33792/95494 samples\n"}
+,{"stream_name":"stdout","time":1580.138969677,"data":"M3: 34816/95494 samples\n"}
+,{"stream_name":"stdout","time":1587.695182147,"data":"M3: 35840/95494 samples\n"}
+,{"stream_name":"stdout","time":1595.252519842,"data":"M3: 36864/95494 samples\n"}
+,{"stream_name":"stdout","time":1602.859191667,"data":"M3: 37888/95494 samples\n"}
+,{"stream_name":"stdout","time":1610.449325959,"data":"M3: 38912/95494 samples\n"}
+,{"stream_name":"stdout","time":1618.027094185,"data":"M3: 39936/95494 samples\n"}
+,{"stream_name":"stdout","time":1625.578780576,"data":"M3: 40960/95494 samples\n"}
+,{"stream_name":"stdout","time":1633.109480539,"data":"M3: 41984/95494 samples\n"}
+,{"stream_name":"stdout","time":1640.647287476,"data":"M3: 43008/95494 samples\n"}
+,{"stream_name":"stdout","time":1648.239094593,"data":"M3: 44032/95494 samples\n"}
+,{"stream_name":"stdout","time":1655.826701541,"data":"M3: 45056/95494 samples\n"}
+,{"stream_name":"stdout","time":1663.360353615,"data":"M3: 46080/95494 samples\n"}
+,{"stream_name":"stdout","time":1670.914729193,"data":"M3: 47104/95494 samples\n"}
+,{"stream_name":"stdout","time":1678.505648311,"data":"M3: 48128/95494 samples\n"}
+,{"stream_name":"stdout","time":1686.053229371,"data":"M3: 49152/95494 samples\n"}
+,{"stream_name":"stdout","time":1693.575835904,"data":"M3: 50176/95494 samples\n"}
+,{"stream_name":"stdout","time":1701.119205105,"data":"M3: 51200/95494 samples\n"}
+,{"stream_name":"stdout","time":1708.675386997,"data":"M3: 52224/95494 samples\n"}
+,{"stream_name":"stdout","time":1716.237970125,"data":"M3: 53248/95494 samples\n"}
+,{"stream_name":"stdout","time":1723.785487728,"data":"M3: 54272/95494 samples\n"}
+,{"stream_name":"stdout","time":1731.317429502,"data":"M3: 55296/95494 samples\n"}
+,{"stream_name":"stdout","time":1738.908902013,"data":"M3: 56320/95494 samples\n"}
+,{"stream_name":"stdout","time":1746.466533664,"data":"M3: 57344/95494 samples\n"}
+,{"stream_name":"stdout","time":1753.965443094,"data":"M3: 58368/95494 samples\n"}
+,{"stream_name":"stdout","time":1761.507998107,"data":"M3: 59392/95494 samples\n"}
+,{"stream_name":"stdout","time":1769.042453742,"data":"M3: 60416/95494 samples\n"}
+,{"stream_name":"stdout","time":1776.608145413,"data":"M3: 61440/95494 samples\n"}
+,{"stream_name":"stdout","time":1784.147118649,"data":"M3: 62464/95494 samples\n"}
+,{"stream_name":"stdout","time":1791.681625575,"data":"M3: 63488/95494 samples\n"}
+,{"stream_name":"stdout","time":1799.312096762,"data":"M3: 64512/95494 samples\n"}
+,{"stream_name":"stdout","time":1806.873039612,"data":"M3: 65536/95494 samples\n"}
+,{"stream_name":"stdout","time":1814.461782946,"data":"M3: 66560/95494 samples\n"}
+,{"stream_name":"stdout","time":1821.968744906,"data":"M3: 67584/95494 samples\n"}
+,{"stream_name":"stdout","time":1829.580280456,"data":"M3: 68608/95494 samples\n"}
+,{"stream_name":"stdout","time":1837.212765413,"data":"M3: 69632/95494 samples\n"}
+,{"stream_name":"stdout","time":1844.73648371,"data":"M3: 70656/95494 samples\n"}
+,{"stream_name":"stdout","time":1852.271411799,"data":"M3: 71680/95494 samples\n"}
+,{"stream_name":"stdout","time":1859.831790223,"data":"M3: 72704/95494 samples\n"}
+,{"stream_name":"stdout","time":1867.359854832,"data":"M3: 73728/95494 samples\n"}
+,{"stream_name":"stdout","time":1874.872606409,"data":"M3: 74752/95494 samples\n"}
+,{"stream_name":"stdout","time":1882.483610011,"data":"M3: 75776/95494 samples\n"}
+,{"stream_name":"stdout","time":1890.000673705,"data":"M3: 76800/95494 samples\n"}
+,{"stream_name":"stdout","time":1897.543570037,"data":"M3: 77824/95494 samples\n"}
+,{"stream_name":"stdout","time":1905.111997604,"data":"M3: 78848/95494 samples\n"}
+,{"stream_name":"stdout","time":1912.636678553,"data":"M3: 79872/95494 samples\n"}
+,{"stream_name":"stdout","time":1920.142247758,"data":"M3: 80896/95494 samples\n"}
+,{"stream_name":"stdout","time":1927.754577862,"data":"M3: 81920/95494 samples\n"}
+,{"stream_name":"stdout","time":1935.289722663,"data":"M3: 82944/95494 samples\n"}
+,{"stream_name":"stdout","time":1942.867869109,"data":"M3: 83968/95494 samples\n"}
+,{"stream_name":"stdout","time":1950.407709164,"data":"M3: 84992/95494 samples\n"}
+,{"stream_name":"stdout","time":1957.95103803,"data":"M3: 86016/95494 samples\n"}
+,{"stream_name":"stdout","time":1965.484470198,"data":"M3: 87040/95494 samples\n"}
+,{"stream_name":"stdout","time":1973.036463358,"data":"M3: 88064/95494 samples\n"}
+,{"stream_name":"stdout","time":1980.559478491,"data":"M3: 89088/95494 samples\n"}
+,{"stream_name":"stdout","time":1988.1033825,"data":"M3: 90112/95494 samples\n"}
+,{"stream_name":"stdout","time":1995.618510979,"data":"M3: 91136/95494 samples\n"}
+,{"stream_name":"stdout","time":2003.137438407,"data":"M3: 92160/95494 samples\n"}
+,{"stream_name":"stdout","time":2010.644737317,"data":"M3: 93184/95494 samples\n"}
+,{"stream_name":"stdout","time":2018.147599798,"data":"M3: 94208/95494 samples\n"}
+,{"stream_name":"stdout","time":2025.669144384,"data":"M3: 95232/95494 samples\n"}
+,{"stream_name":"stdout","time":2027.625631597,"data":"M3: 95494/95494 samples\n"}
+,{"stream_name":"stdout","time":2027.625666548,"data":"M3: streamed 95494 predictions\n"}
+,{"stream_name":"stdout","time":2036.960209928,"data":"M4-global: 1024/95494 samples\n"}
+,{"stream_name":"stdout","time":2045.840700722,"data":"M4-global: 2048/95494 samples\n"}
+,{"stream_name":"stdout","time":2054.546594309,"data":"M4-global: 3072/95494 samples\n"}
+,{"stream_name":"stdout","time":2063.286874128,"data":"M4-global: 4096/95494 samples\n"}
+,{"stream_name":"stdout","time":2071.998798924,"data":"M4-global: 5120/95494 samples\n"}
+,{"stream_name":"stdout","time":2080.697422581,"data":"M4-global: 6144/95494 samples\n"}
+,{"stream_name":"stdout","time":2089.386861555,"data":"M4-global: 7168/95494 samples\n"}
+,{"stream_name":"stdout","time":2098.049464814,"data":"M4-global: 8192/95494 samples\n"}
+,{"stream_name":"stdout","time":2106.725596713,"data":"M4-global: 9216/95494 samples\n"}
+,{"stream_name":"stdout","time":2115.390819163,"data":"M4-global: 10240/95494 samples\n"}
+,{"stream_name":"stdout","time":2124.102271031,"data":"M4-global: 11264/95494 samples\n"}
+,{"stream_name":"stdout","time":2132.818809087,"data":"M4-global: 12288/95494 samples\n"}
+,{"stream_name":"stdout","time":2142.107600452,"data":"M4-global: 13312/95494 samples\n"}
+,{"stream_name":"stdout","time":2151.311313168,"data":"M4-global: 14336/95494 samples\n"}
+,{"stream_name":"stdout","time":2160.561588085,"data":"M4-global: 15360/95494 samples\n"}
+,{"stream_name":"stdout","time":2169.805389984,"data":"M4-global: 16384/95494 samples\n"}
+,{"stream_name":"stdout","time":2179.04131423,"data":"M4-global: 17408/95494 samples\n"}
+,{"stream_name":"stdout","time":2188.250628801,"data":"M4-global: 18432/95494 samples\n"}
+,{"stream_name":"stdout","time":2197.519642899,"data":"M4-global: 19456/95494 samples\n"}
+,{"stream_name":"stdout","time":2206.775376242,"data":"M4-global: 20480/95494 samples\n"}
+,{"stream_name":"stdout","time":2216.035336021,"data":"M4-global: 21504/95494 samples\n"}
+,{"stream_name":"stdout","time":2224.844083407,"data":"M4-global: 22528/95494 samples\n"}
+,{"stream_name":"stdout","time":2233.54097824,"data":"M4-global: 23552/95494 samples\n"}
+,{"stream_name":"stdout","time":2242.183163584,"data":"M4-global: 24576/95494 samples\n"}
+,{"stream_name":"stdout","time":2250.833696459,"data":"M4-global: 25600/95494 samples\n"}
+,{"stream_name":"stdout","time":2259.536848902,"data":"M4-global: 26624/95494 samples\n"}
+,{"stream_name":"stdout","time":2268.240045988,"data":"M4-global: 27648/95494 samples\n"}
+,{"stream_name":"stdout","time":2276.936669392,"data":"M4-global: 28672/95494 samples\n"}
+,{"stream_name":"stdout","time":2285.634788199,"data":"M4-global: 29696/95494 samples\n"}
+,{"stream_name":"stdout","time":2294.28815036,"data":"M4-global: 30720/95494 samples\n"}
+,{"stream_name":"stdout","time":2302.99721471,"data":"M4-global: 31744/95494 samples\n"}
+,{"stream_name":"stdout","time":2311.684441121,"data":"M4-global: 32768/95494 samples\n"}
+,{"stream_name":"stdout","time":2320.371462112,"data":"M4-global: 33792/95494 samples\n"}
+,{"stream_name":"stdout","time":2329.056444966,"data":"M4-global: 34816/95494 samples\n"}
+,{"stream_name":"stdout","time":2337.758185932,"data":"M4-global: 35840/95494 samples\n"}
+,{"stream_name":"stdout","time":2346.448739236,"data":"M4-global: 36864/95494 samples\n"}
+,{"stream_name":"stdout","time":2355.163880463,"data":"M4-global: 37888/95494 samples\n"}
+,{"stream_name":"stdout","time":2363.835064913,"data":"M4-global: 38912/95494 samples\n"}
+,{"stream_name":"stdout","time":2372.537611153,"data":"M4-global: 39936/95494 samples\n"}
+,{"stream_name":"stdout","time":2381.175180314,"data":"M4-global: 40960/95494 samples\n"}
+,{"stream_name":"stdout","time":2389.840737199,"data":"M4-global: 41984/95494 samples\n"}
+,{"stream_name":"stdout","time":2398.510207483,"data":"M4-global: 43008/95494 samples\n"}
+,{"stream_name":"stdout","time":2407.213800758,"data":"M4-global: 44032/95494 samples\n"}
+,{"stream_name":"stdout","time":2415.86713275,"data":"M4-global: 45056/95494 samples\n"}
+,{"stream_name":"stdout","time":2424.538143332,"data":"M4-global: 46080/95494 samples\n"}
+,{"stream_name":"stdout","time":2433.220271128,"data":"M4-global: 47104/95494 samples\n"}
+,{"stream_name":"stdout","time":2441.895881504,"data":"M4-global: 48128/95494 samples\n"}
+,{"stream_name":"stdout","time":2450.53712844,"data":"M4-global: 49152/95494 samples\n"}
+,{"stream_name":"stdout","time":2459.21497171,"data":"M4-global: 50176/95494 samples\n"}
+,{"stream_name":"stdout","time":2467.900633902,"data":"M4-global: 51200/95494 samples\n"}
+,{"stream_name":"stdout","time":2476.620715088,"data":"M4-global: 52224/95494 samples\n"}
+,{"stream_name":"stdout","time":2485.295421796,"data":"M4-global: 53248/95494 samples\n"}
+,{"stream_name":"stdout","time":2493.990640262,"data":"M4-global: 54272/95494 samples\n"}
+,{"stream_name":"stdout","time":2502.639374902,"data":"M4-global: 55296/95494 samples\n"}
+,{"stream_name":"stdout","time":2511.344071215,"data":"M4-global: 56320/95494 samples\n"}
+,{"stream_name":"stdout","time":2520.054646875,"data":"M4-global: 57344/95494 samples\n"}
+,{"stream_name":"stdout","time":2528.721198458,"data":"M4-global: 58368/95494 samples\n"}
+,{"stream_name":"stdout","time":2537.402162985,"data":"M4-global: 59392/95494 samples\n"}
+,{"stream_name":"stdout","time":2546.087252583,"data":"M4-global: 60416/95494 samples\n"}
+,{"stream_name":"stdout","time":2554.758966002,"data":"M4-global: 61440/95494 samples\n"}
+,{"stream_name":"stdout","time":2563.431399524,"data":"M4-global: 62464/95494 samples\n"}
+,{"stream_name":"stdout","time":2572.128764819,"data":"M4-global: 63488/95494 samples\n"}
+,{"stream_name":"stdout","time":2580.903497385,"data":"M4-global: 64512/95494 samples\n"}
+,{"stream_name":"stdout","time":2589.583743683,"data":"M4-global: 65536/95494 samples\n"}
+,{"stream_name":"stdout","time":2598.298306773,"data":"M4-global: 66560/95494 samples\n"}
+,{"stream_name":"stdout","time":2606.957308181,"data":"M4-global: 67584/95494 samples\n"}
+,{"stream_name":"stdout","time":2615.699405717,"data":"M4-global: 68608/95494 samples\n"}
+,{"stream_name":"stdout","time":2624.385599421,"data":"M4-global: 69632/95494 samples\n"}
+,{"stream_name":"stdout","time":2633.053018828,"data":"M4-global: 70656/95494 samples\n"}
+,{"stream_name":"stdout","time":2641.689958757,"data":"M4-global: 71680/95494 samples\n"}
+,{"stream_name":"stdout","time":2650.398144525,"data":"M4-global: 72704/95494 samples\n"}
+,{"stream_name":"stdout","time":2659.031505278,"data":"M4-global: 73728/95494 samples\n"}
+,{"stream_name":"stdout","time":2667.680508688,"data":"M4-global: 74752/95494 samples\n"}
+,{"stream_name":"stdout","time":2676.373205169,"data":"M4-global: 75776/95494 samples\n"}
+,{"stream_name":"stdout","time":2685.129244475,"data":"M4-global: 76800/95494 samples\n"}
+,{"stream_name":"stdout","time":2693.803085878,"data":"M4-global: 77824/95494 samples\n"}
+,{"stream_name":"stdout","time":2702.452387447,"data":"M4-global: 78848/95494 samples\n"}
+,{"stream_name":"stdout","time":2711.165063689,"data":"M4-global: 79872/95494 samples\n"}
+,{"stream_name":"stdout","time":2719.91877747,"data":"M4-global: 80896/95494 samples\n"}
+,{"stream_name":"stdout","time":2728.639227553,"data":"M4-global: 81920/95494 samples\n"}
+,{"stream_name":"stdout","time":2737.335258911,"data":"M4-global: 82944/95494 samples\n"}
+,{"stream_name":"stdout","time":2746.024291265,"data":"M4-global: 83968/95494 samples\n"}
+,{"stream_name":"stdout","time":2754.759588161,"data":"M4-global: 84992/95494 samples\n"}
+,{"stream_name":"stdout","time":2763.455380721,"data":"M4-global: 86016/95494 samples\n"}
+,{"stream_name":"stdout","time":2772.087427383,"data":"M4-global: 87040/95494 samples\n"}
+,{"stream_name":"stdout","time":2780.807807442,"data":"M4-global: 88064/95494 samples\n"}
+,{"stream_name":"stdout","time":2789.501855606,"data":"M4-global: 89088/95494 samples\n"}
+,{"stream_name":"stdout","time":2798.146739076,"data":"M4-global: 90112/95494 samples\n"}
+,{"stream_name":"stdout","time":2806.818229858,"data":"M4-global: 91136/95494 samples\n"}
+,{"stream_name":"stdout","time":2815.517689131,"data":"M4-global: 92160/95494 samples\n"}
+,{"stream_name":"stdout","time":2824.242145375,"data":"M4-global: 93184/95494 samples\n"}
+,{"stream_name":"stdout","time":2832.868327618,"data":"M4-global: 94208/95494 samples\n"}
+,{"stream_name":"stdout","time":2841.602619317,"data":"M4-global: 95232/95494 samples\n"}
+,{"stream_name":"stdout","time":2843.858694566,"data":"M4-global: 95494/95494 samples\n"}
+,{"stream_name":"stdout","time":2843.858731596,"data":"M4-global: streamed 95494 predictions\n"}
+,{"stream_name":"stdout","time":2854.857343537,"data":"M4-local: 1024/95494 samples\n"}
+,{"stream_name":"stdout","time":2864.647816643,"data":"M4-local: 2048/95494 samples\n"}
+,{"stream_name":"stdout","time":2873.59541957,"data":"M4-local: 3072/95494 samples\n"}
+,{"stream_name":"stdout","time":2882.632457428,"data":"M4-local: 4096/95494 samples\n"}
+,{"stream_name":"stdout","time":2891.615983329,"data":"M4-local: 5120/95494 samples\n"}
+,{"stream_name":"stdout","time":2900.584457499,"data":"M4-local: 6144/95494 samples\n"}
+,{"stream_name":"stdout","time":2909.50729185,"data":"M4-local: 7168/95494 samples\n"}
+,{"stream_name":"stdout","time":2918.444539704,"data":"M4-local: 8192/95494 samples\n"}
+,{"stream_name":"stdout","time":2927.39471215,"data":"M4-local: 9216/95494 samples\n"}
+,{"stream_name":"stdout","time":2936.176551515,"data":"M4-local: 10240/95494 samples\n"}
+,{"stream_name":"stdout","time":2945.407256792,"data":"M4-local: 11264/95494 samples\n"}
+,{"stream_name":"stdout","time":2954.631880855,"data":"M4-local: 12288/95494 samples\n"}
+,{"stream_name":"stdout","time":2966.105818126,"data":"M4-local: 13312/95494 samples\n"}
+,{"stream_name":"stdout","time":2977.693580127,"data":"M4-local: 14336/95494 samples\n"}
+,{"stream_name":"stdout","time":2989.161565402,"data":"M4-local: 15360/95494 samples\n"}
+,{"stream_name":"stdout","time":3000.754459296,"data":"M4-local: 16384/95494 samples\n"}
+,{"stream_name":"stdout","time":3012.041249023,"data":"M4-local: 17408/95494 samples\n"}
+,{"stream_name":"stdout","time":3023.496315586,"data":"M4-local: 18432/95494 samples\n"}
+,{"stream_name":"stdout","time":3035.290572498,"data":"M4-local: 19456/95494 samples\n"}
+,{"stream_name":"stdout","time":3046.915887662,"data":"M4-local: 20480/95494 samples\n"}
+,{"stream_name":"stdout","time":3058.347435687,"data":"M4-local: 21504/95494 samples\n"}
+,{"stream_name":"stdout","time":3068.219035998,"data":"M4-local: 22528/95494 samples\n"}
+,{"stream_name":"stdout","time":3077.234724776,"data":"M4-local: 23552/95494 samples\n"}
+,{"stream_name":"stdout","time":3085.975307811,"data":"M4-local: 24576/95494 samples\n"}
+,{"stream_name":"stdout","time":3094.96752386,"data":"M4-local: 25600/95494 samples\n"}
+,{"stream_name":"stdout","time":3103.889852573,"data":"M4-local: 26624/95494 samples\n"}
+,{"stream_name":"stdout","time":3112.841253404,"data":"M4-local: 27648/95494 samples\n"}
+,{"stream_name":"stdout","time":3121.830098676,"data":"M4-local: 28672/95494 samples\n"}
+,{"stream_name":"stdout","time":3131.07250398,"data":"M4-local: 29696/95494 samples\n"}
+,{"stream_name":"stdout","time":3139.822839976,"data":"M4-local: 30720/95494 samples\n"}
+,{"stream_name":"stdout","time":3148.74304001,"data":"M4-local: 31744/95494 samples\n"}
+,{"stream_name":"stdout","time":3157.751046287,"data":"M4-local: 32768/95494 samples\n"}
+,{"stream_name":"stdout","time":3166.717379762,"data":"M4-local: 33792/95494 samples\n"}
+,{"stream_name":"stdout","time":3175.766309459,"data":"M4-local: 34816/95494 samples\n"}
+,{"stream_name":"stdout","time":3184.86820201,"data":"M4-local: 35840/95494 samples\n"}
+,{"stream_name":"stdout","time":3193.815981587,"data":"M4-local: 36864/95494 samples\n"}
+,{"stream_name":"stdout","time":3202.778238134,"data":"M4-local: 37888/95494 samples\n"}
+,{"stream_name":"stdout","time":3211.786320437,"data":"M4-local: 38912/95494 samples\n"}
+,{"stream_name":"stdout","time":3220.67619487,"data":"M4-local: 39936/95494 samples\n"}
+,{"stream_name":"stdout","time":3229.613661933,"data":"M4-local: 40960/95494 samples\n"}
+,{"stream_name":"stdout","time":3238.609194203,"data":"M4-local: 41984/95494 samples\n"}
+,{"stream_name":"stdout","time":3247.372881351,"data":"M4-local: 43008/95494 samples\n"}
+,{"stream_name":"stdout","time":3256.299245177,"data":"M4-local: 44032/95494 samples\n"}
+,{"stream_name":"stdout","time":3265.290826583,"data":"M4-local: 45056/95494 samples\n"}
+,{"stream_name":"stdout","time":3274.317179546,"data":"M4-local: 46080/95494 samples\n"}
+,{"stream_name":"stdout","time":3283.277907272,"data":"M4-local: 47104/95494 samples\n"}
+,{"stream_name":"stdout","time":3292.051801673,"data":"M4-local: 48128/95494 samples\n"}
+,{"stream_name":"stdout","time":3301.009115647,"data":"M4-local: 49152/95494 samples\n"}
+,{"stream_name":"stdout","time":3310.025868489,"data":"M4-local: 50176/95494 samples\n"}
+,{"stream_name":"stdout","time":3318.960129525,"data":"M4-local: 51200/95494 samples\n"}
+,{"stream_name":"stdout","time":3327.925956737,"data":"M4-local: 52224/95494 samples\n"}
+,{"stream_name":"stdout","time":3336.86987153,"data":"M4-local: 53248/95494 samples\n"}
+,{"stream_name":"stdout","time":3345.802362093,"data":"M4-local: 54272/95494 samples\n"}
+,{"stream_name":"stdout","time":3354.711448856,"data":"M4-local: 55296/95494 samples\n"}
+,{"stream_name":"stdout","time":3363.645741525,"data":"M4-local: 56320/95494 samples\n"}
+,{"stream_name":"stdout","time":3372.58988044,"data":"M4-local: 57344/95494 samples\n"}
+,{"stream_name":"stdout","time":3381.544636659,"data":"M4-local: 58368/95494 samples\n"}
+,{"stream_name":"stdout","time":3390.587406342,"data":"M4-local: 59392/95494 samples\n"}
+,{"stream_name":"stdout","time":3399.595342881,"data":"M4-local: 60416/95494 samples\n"}
+,{"stream_name":"stdout","time":3408.309513777,"data":"M4-local: 61440/95494 samples\n"}
+,{"stream_name":"stdout","time":3417.344415744,"data":"M4-local: 62464/95494 samples\n"}
+,{"stream_name":"stdout","time":3426.459307441,"data":"M4-local: 63488/95494 samples\n"}
+,{"stream_name":"stdout","time":3435.38041574,"data":"M4-local: 64512/95494 samples\n"}
+,{"stream_name":"stdout","time":3444.465731092,"data":"M4-local: 65536/95494 samples\n"}
+,{"stream_name":"stdout","time":3453.457082101,"data":"M4-local: 66560/95494 samples\n"}
+,{"stream_name":"stdout","time":3462.522998613,"data":"M4-local: 67584/95494 samples\n"}
+,{"stream_name":"stdout","time":3471.450070366,"data":"M4-local: 68608/95494 samples\n"}
+,{"stream_name":"stdout","time":3480.643928073,"data":"M4-local: 69632/95494 samples\n"}
+,{"stream_name":"stdout","time":3489.60451252,"data":"M4-local: 70656/95494 samples\n"}
+,{"stream_name":"stdout","time":3498.644731806,"data":"M4-local: 71680/95494 samples\n"}
+,{"stream_name":"stdout","time":3507.532557082,"data":"M4-local: 72704/95494 samples\n"}
+,{"stream_name":"stdout","time":3516.849498768,"data":"M4-local: 73728/95494 samples\n"}
+,{"stream_name":"stdout","time":3525.807404419,"data":"M4-local: 74752/95494 samples\n"}
+,{"stream_name":"stdout","time":3534.785547354,"data":"M4-local: 75776/95494 samples\n"}
+,{"stream_name":"stdout","time":3543.730510967,"data":"M4-local: 76800/95494 samples\n"}
+,{"stream_name":"stdout","time":3552.754124546,"data":"M4-local: 77824/95494 samples\n"}
+,{"stream_name":"stdout","time":3561.506960884,"data":"M4-local: 78848/95494 samples\n"}
+,{"stream_name":"stdout","time":3570.573407476,"data":"M4-local: 79872/95494 samples\n"}
+,{"stream_name":"stdout","time":3579.557146731,"data":"M4-local: 80896/95494 samples\n"}
+,{"stream_name":"stdout","time":3588.570287253,"data":"M4-local: 81920/95494 samples\n"}
+,{"stream_name":"stdout","time":3597.482844017,"data":"M4-local: 82944/95494 samples\n"}
+,{"stream_name":"stdout","time":3606.403995589,"data":"M4-local: 83968/95494 samples\n"}
+,{"stream_name":"stdout","time":3615.282696231,"data":"M4-local: 84992/95494 samples\n"}
+,{"stream_name":"stdout","time":3624.19307016,"data":"M4-local: 86016/95494 samples\n"}
+,{"stream_name":"stdout","time":3632.928700365,"data":"M4-local: 87040/95494 samples\n"}
+,{"stream_name":"stdout","time":3641.863292285,"data":"M4-local: 88064/95494 samples\n"}
+,{"stream_name":"stdout","time":3650.795893084,"data":"M4-local: 89088/95494 samples\n"}
+,{"stream_name":"stdout","time":3659.741234906,"data":"M4-local: 90112/95494 samples\n"}
+,{"stream_name":"stdout","time":3668.722023469,"data":"M4-local: 91136/95494 samples\n"}
+,{"stream_name":"stdout","time":3677.749885589,"data":"M4-local: 92160/95494 samples\n"}
+,{"stream_name":"stdout","time":3686.695672414,"data":"M4-local: 93184/95494 samples\n"}
+,{"stream_name":"stdout","time":3695.701559936,"data":"M4-local: 94208/95494 samples\n"}
+,{"stream_name":"stdout","time":3704.561868808,"data":"M4-local: 95232/95494 samples\n"}
+,{"stream_name":"stdout","time":3706.8774353,"data":"M4-local: 95494/95494 samples\n"}
+,{"stream_name":"stdout","time":3706.877468475,"data":"M4-local: streamed 95494 predictions\n"}
+,{"stream_name":"stdout","time":3742.573433084,"data":"{\n"}
+,{"stream_name":"stdout","time":3742.573458348,"data":"  \"benchmark_id\": \"cvl-benchmark-20261205T053651109892Z-ee05f1f6\",\n"}
+,{"stream_name":"stdout","time":3742.573462837,"data":"  \"mode\": \"benchmark\",\n"}
+,{"stream_name":"stdout","time":3742.573466027,"data":"  \"status\": \"incomplete\",\n"}
+,{"stream_name":"stdout","time":3742.57346908,"data":"  \"stage\": \"prediction_reconciliation\",\n"}
+,{"stream_name":"stdout","time":3742.573477602,"data":"  \"variant\": \"M4-local\",\n"}
+,{"stream_name":"stdout","time":3742.573480065,"data":"  \"sample_key\": null,\n"}
+,{"stream_name":"stdout","time":3742.573482381,"data":"  \"batch_sample_keys\": [],\n"}
+,{"stream_name":"stdout","time":3742.573484716,"data":"  \"completed_samples_for_current_model\": 95494,\n"}
+,{"stream_name":"stdout","time":3742.573486979,"data":"  \"error_type\": \"ValueError\",\n"}
+,{"stream_name":"stdout","time":3742.573489321,"data":"  \"error\": \"Reconciliation must produce exactly five overall and twenty group rows\",\n"}
+,{"stream_name":"stdout","time":3742.573493703,"data":"  \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/ipykernel_23/4023336565.py\\\", line 256, in run_benchmark\\n    summary_rows, group_rows, counts = compute_accumulators_from_predictions(\\n                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\\n        prediction_partial, eligible, validated,\\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n    )\\n    ^\\n  File \\\"/tmp/ipykernel_23/3738903826.py\\\", line 289, in compute_accumulators_from_predictions\\n    raise ValueError(\\\"Reconciliation must produce exactly five overall and twenty group rows\\\")\\nValueError: Reconciliation must produce exactly five overall and twenty group rows\\n\"\n"}
+,{"stream_name":"stdout","time":3742.573499419,"data":"}\n"}
+,{"stream_name":"stderr","time":3747.867328933,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":3747.868682948,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":3747.868703805,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
+,{"stream_name":"stderr","time":3747.868711706,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":3747.868716458,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":3747.86872045,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":3747.868724058,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":3747.868728425,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":3747.868732559,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":3747.868796907,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":3747.868817564,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":3747.868822258,"data":"Exception encountered at \"In [6]\":\n"}
+,{"stream_name":"stderr","time":3747.868826333,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":3747.868830527,"data":"ValueError                                Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":3747.868834014,"data":"/tmp/ipykernel_23/4023336565.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":3747.868837546,"data":"    320 \n"}
+,{"stream_name":"stderr","time":3747.868840873,"data":"    321 \n"}
+,{"stream_name":"stderr","time":3747.868844516,"data":"--\u003e 322 BENCHMARK_RESULT = run_benchmark()\n"}
+,{"stream_name":"stderr","time":3747.86885881,"data":"\n"}
+,{"stream_name":"stderr","time":3747.868862737,"data":"/tmp/ipykernel_23/4023336565.py in run_benchmark()\n"}
+,{"stream_name":"stderr","time":3747.868866365,"data":"    254         transition(\"reconciling\")\n"}
+,{"stream_name":"stderr","time":3747.868870284,"data":"    255         persist_manifest()\n"}
+,{"stream_name":"stderr","time":3747.868874097,"data":"--\u003e 256         summary_rows, group_rows, counts = compute_accumulators_from_predictions(\n"}
+,{"stream_name":"stderr","time":3747.868877792,"data":"    257             prediction_partial, eligible, validated,\n"}
+,{"stream_name":"stderr","time":3747.868881465,"data":"    258         )\n"}
+,{"stream_name":"stderr","time":3747.868885176,"data":"\n"}
+,{"stream_name":"stderr","time":3747.868888496,"data":"/tmp/ipykernel_23/3738903826.py in compute_accumulators_from_predictions(prediction_path, eligible, checkpoint_inputs)\n"}
+,{"stream_name":"stderr","time":3747.868892106,"data":"    287         group_rows.extend(rows[1:])\n"}
+,{"stream_name":"stderr","time":3747.868895658,"data":"    288     if len(summary_rows) != 5 or len(group_rows) != 20:\n"}
+,{"stream_name":"stderr","time":3747.868898984,"data":"--\u003e 289         raise ValueError(\"Reconciliation must produce exactly five overall and twenty group rows\")\n"}
+,{"stream_name":"stderr","time":3747.868902602,"data":"    290     return summary_rows, group_rows, dict(counts)\n"}
+,{"stream_name":"stderr","time":3747.868906183,"data":"    291 \n"}
+,{"stream_name":"stderr","time":3747.868909449,"data":"\n"}
+,{"stream_name":"stderr","time":3747.868912822,"data":"ValueError: Reconciliation must produce exactly five overall and twenty group rows\n"}
+,{"stream_name":"stderr","time":3747.868916572,"data":"\n"}
+,{"stream_name":"stderr","time":3750.618841616,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3750.618870237,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3750.832536253,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3750.832562317,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3751.717637232,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":3751.848412866,"data":"[NbConvertApp] Writing 122620 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":3754.373304404,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3755.428908231,"data":"[NbConvertApp] Writing 676751 bytes to __results__.html\n"}
+]

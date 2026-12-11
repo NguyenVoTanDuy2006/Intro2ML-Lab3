@@ -1,0 +1,61 @@
+{
+  "collection_id": "lab3-cvl-handwriting",
+  "declared_version": null,
+  "manifest_sha256": "568f38f42f089bcd5f1512c382d5b869178b793c470370945144d314082b29a5",
+  "metadata_sha256": "a97ca47d5c8d115dc0dcda00a78fb42661dfee665b5e7782d8476722edee6f49",
+  "referenced_content_sha256": "31a9ad4ba6b858554d24c52baf8805b3c385e667883a013f25699de704d1718f",
+  "referenced_file_count": 118189,
+  "source_provenance_hashes": {
+    "sources/cvl/readme.txt": "b97388230a7f63fc4a46cead28e45f28ef0a642a01a57c265bb386c1c5128592"
+  },
+  "row_count": 116585,
+  "decision_counts": {
+    "unscorable": 2615,
+    "excluded_german": 18476,
+    "eligible": 95494
+  },
+  "eligible_group_counts": {
+    "CVL-1.1/line": 10980,
+    "CVL-1.1/word": 84514
+  },
+  "excluded_german_count": 18476,
+  "unscorable_count": 2615,
+  "eligible_count": 95494,
+  "eligible_list_sha256": "eea724539007544df156c2e59c1449ada9f6b5f59b3fd4cdd52766d9ba37cf74",
+  "reference_denominators": {
+    "CVL-1.1/line": {
+      "reference_chars": 470842,
+      "reference_words": 84514
+    },
+    "CVL-1.1/word": {
+      "reference_chars": 397308,
+      "reference_words": 84514
+    }
+  },
+  "oov_character_counts": {
+    "ä": 614,
+    "ü": 1232
+  },
+  "oov_character_sample_examples": {
+    "ä": [
+      "CVL-1.1:sources/cvl/trainset/lines/0001/0001-3-9.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0002/0002-3-8.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0003/0003-3-7.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0004/0004-3-9.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0005/0005-3-10.tif"
+    ],
+    "ü": [
+      "CVL-1.1:sources/cvl/trainset/lines/0001/0001-3-0.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0001/0001-3-8.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0002/0002-3-0.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0002/0002-3-7.tif",
+      "CVL-1.1:sources/cvl/trainset/lines/0003/0003-3-0.tif"
+    ]
+  },
+  "eligible_official_split_counts": {
+    "train": 12194,
+    "test": 83300
+  },
+  "policy_id": "cvl-plain-text-v1",
+  "policy_sha256": "8c4adde977aa7584248bfeb6482753c55077904f52658961cf6829d032011624"
+}
