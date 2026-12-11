@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" role="img" aria-labelledby="title desc">
+  <title id="title">Hai nhánh của M4 và ba điểm cộng bias trước BatchNorm</title>
+  <desc id="desc">Cùng một ảnh X vào SEN và OCR. Ba adapter cấp bias cho đầu ra của b0_c1, b1_c1 và b1_c2. Đường tắt b1 nối từ sau pooling của b0 đến phép cộng residual.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#41556b"/>
+    </marker>
+    <marker id="bias-arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#704aa8"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #f7f9fc; stroke: #8396a9; stroke-width: 1.45; }
+    .ocr { fill: #eff5fc; stroke: #426c9c; }
+    .sen { fill: #edf7f4; stroke: #418476; }
+    .out { fill: #f7f4eb; stroke: #8b7750; }
+    .adapt { fill: #f4effa; stroke: #704aa8; }
+    text { text-anchor: middle; fill: #162c44; font-family: 'DejaVu Sans', sans-serif; }
+    .name { font-size: 16px; font-weight: 700; }
+    .math { font-size: 17px; font-family: 'DejaVu Serif', serif; font-style: italic; }
+    .detail { font-size: 14px; }
+    .small { font-size: 12.5px; }
+    .lane { text-anchor: start; font-size: 15px; font-weight: 700; }
+    .edge { fill: none; stroke: #41556b; stroke-width: 1.65; stroke-linejoin: round; }
+    .optional { stroke-dasharray: 5 4; }
+    .bias { stroke: #704aa8; stroke-width: 2; }
+    .bias-text { fill: #67428f; font-weight: 700; }
+  </style>
+
+<text class="lane" x="110" y="19">SEN · Trích xuất phong cách</text>
+<rect class="box " x="7" y="42" width="65" height="57" rx="6"/>
+<text class="name" x="39.5" y="65.5">Ảnh</text>
+<text class="detail" x="39.5" y="85.5">X</text>
+<path class="edge " d="M72 70 H110" marker-end="url(#arrow)"/>
+<path class="edge " d="M90 70 V306 H110" marker-end="url(#arrow)"/>
+<circle cx="90" cy="70" r="3" fill="#41556b"/>
+<rect class="box sen" x="110" y="32" width="250" height="77" rx="6"/>
+<text class="name" x="235.0" y="55.5">Bốn khối Conv 3×3</text>
+<text class="detail" x="235.0" y="75.5">16 → 32 → 64 → 128 kênh</text>
+<text class="detail" x="235.0" y="95.5">ReLU và MP sau mỗi Conv</text>
+<path class="edge " d="M360 70 H381" marker-end="url(#arrow)"/>
+<rect class="box sen" x="381" y="32" width="192" height="77" rx="6"/>
+<text class="name" x="477.0" y="55.5">Trung bình chiều cao</text>
+<text class="detail" x="477.0" y="75.5">A = Avgₕ(CNN(X))</text>
+<text class="detail" x="477.0" y="95.5">218 × 128</text>
+<path class="edge " d="M573 70 H594" marker-end="url(#arrow)"/>
+<rect class="box sen" x="594" y="32" width="160" height="77" rx="6"/>
+<text class="name" x="674.0" y="55.5">Phép chiếu</text>
+<text class="detail" x="674.0" y="75.5">Q = P(A)</text>
+<text class="detail" x="674.0" y="95.5">128 → 32</text>
+<path class="edge " d="M754 70 H776" marker-end="url(#arrow)"/>
+<rect class="box sen" x="776" y="32" width="215" height="77" rx="6"/>
+<text class="name" x="883.5" y="55.5">Một BiLSTM</text>
+<text class="detail" x="883.5" y="75.5">H = BiLSTM(Q)</text>
+<text class="detail" x="883.5" y="95.5">218 × 256</text>
+<text class="lane" x="240" y="143">StyleBridge</text>
+<path class="edge " d="M883 109 V123 H203 V154" marker-end="url(#arrow)"/>
+<path class="edge optional" d="M476 123 V154" marker-end="url(#arrow)"/>
+<circle cx="476" cy="123" r="3" fill="#41556b"/>
+<rect class="box sen" x="110" y="154" width="186" height="72" rx="6"/>
+<text class="name" x="203.0" y="175.0">Toàn cục</text>
+<text class="detail" x="203.0" y="195.0">u = φg(Avgₜ H)</text>
+<text class="detail" x="203.0" y="215.0">256 → 256 → 128</text>
+<rect class="box sen" x="313" y="154" width="300" height="72" rx="6"/>
+<text class="name" x="463.0" y="175.0">Cục bộ · chỉ M4-local</text>
+<text class="detail" x="463.0" y="195.0">lₜ = φₗ(hₜ₋₃ ⊕ hₜ ⊕ hₜ₊₃)</text>
+<text class="detail" x="463.0" y="215.0">768 → 256 → 128</text>
+<path class="edge " d="M296 190 H304 V234 H625 V182 H644" marker-end="url(#arrow)"/>
+<path class="edge optional" d="M613 201 H644" marker-end="url(#arrow)"/>
+<rect class="box adapt" x="644" y="154" width="347" height="72" rx="6"/>
+<text class="name" x="817.5" y="175.0">Ba adapter độc lập</text>
+<text class="detail" x="817.5" y="195.0">M4-global dùng u · M4-local dùng u ⊕ lₜ</text>
+<text class="detail" x="817.5" y="215.0">Bᵢ = Aᵢ(s) · local nội suy theo rộng</text>
+<path class="edge bias" d="M696 226 V244 H204 V293" marker-end="url(#bias-arrow)"/>
+<path class="edge bias" d="M816 226 V255 H510 V293" marker-end="url(#bias-arrow)"/>
+<path class="edge bias" d="M939 226 V266 H752 V293" marker-end="url(#bias-arrow)"/>
+<text class="detail bias-text" x="327" y="258">B₁</text>
+<text class="detail bias-text" x="564" y="271">B₂</text>
+<text class="detail bias-text" x="873" y="280">B₃</text>
+<text class="lane" x="110" y="281">OCR · M3</text>
+<rect class="box ocr" x="110" y="284" width="75" height="47" rx="6"/>
+<text class="name" x="147.5" y="302.5">Conv</text>
+<text class="detail" x="147.5" y="322.5">b0_c1</text>
+<rect class="box ocr" x="225" y="279" width="90" height="63" rx="6"/>
+<text class="name" x="270.0" y="295.5">BN₁</text>
+<text class="small" x="270.0" y="315.5">ReLU · SimAM</text>
+<text class="small" x="270.0" y="335.5">SE</text>
+<rect class="box ocr" x="331" y="284" width="78" height="47" rx="6"/>
+<text class="name" x="370.0" y="302.5">Pool b0</text>
+<text class="detail" x="370.0" y="322.5">3×3 / 2</text>
+<rect class="box ocr" x="426" y="284" width="67" height="47" rx="6"/>
+<text class="name" x="459.5" y="302.5">Conv</text>
+<text class="detail" x="459.5" y="322.5">b1_c1</text>
+<rect class="box ocr" x="531" y="279" width="104" height="63" rx="6"/>
+<text class="name" x="583.0" y="305.5">BN₂</text>
+<text class="small" x="583.0" y="325.5">ReLU · SimAM</text>
+<rect class="box ocr" x="651" y="284" width="82" height="47" rx="6"/>
+<text class="name" x="692.0" y="302.5">Conv</text>
+<text class="detail" x="692.0" y="322.5">b1_c2</text>
+<rect class="box ocr" x="774" y="284" width="79" height="47" rx="6"/>
+<text class="name" x="813.5" y="312.5">BN₃</text>
+<rect class="box ocr" x="916" y="279" width="76" height="63" rx="6"/>
+<text class="small" x="954.0" y="295.5">ReLU</text>
+<text class="small" x="954.0" y="315.5">SimAM · SE</text>
+<text class="small" x="954.0" y="335.5">MP 2×2 / 2</text>
+<circle cx="204" cy="306" r="12" fill="#fff" stroke="#704aa8" stroke-width="2"/>
+<text class="name" x="204" y="311">+</text>
+<circle cx="510" cy="306" r="12" fill="#fff" stroke="#704aa8" stroke-width="2"/>
+<text class="name" x="510" y="311">+</text>
+<circle cx="752" cy="306" r="12" fill="#fff" stroke="#704aa8" stroke-width="2"/>
+<text class="name" x="752" y="311">+</text>
+<circle cx="884" cy="306" r="12" fill="#fff" stroke="#426c9c" stroke-width="2"/>
+<text class="name" x="884" y="311">+</text>
+<path class="edge " d="M185 306 H192"/>
+<path class="edge " d="M216 306 H225"/>
+<path class="edge " d="M315 306 H331" marker-end="url(#arrow)"/>
+<path class="edge " d="M409 306 H426" marker-end="url(#arrow)"/>
+<path class="edge " d="M493 306 H498"/>
+<path class="edge " d="M522 306 H531"/>
+<path class="edge " d="M635 306 H651" marker-end="url(#arrow)"/>
+<path class="edge " d="M733 306 H740"/>
+<path class="edge " d="M764 306 H774"/>
+<path class="edge " d="M853 306 H872" marker-end="url(#arrow)"/>
+<path class="edge " d="M896 306 H916" marker-end="url(#arrow)"/>
+<path class="edge " d="M418 306 V350 H884 V318" marker-end="url(#arrow)"/>
+<circle cx="418" cy="306" r="3" fill="#41556b"/>
+<text class="detail" x="655" y="371">Đường tắt b1</text>
+<path class="edge " d="M954 342 V384 H96 V426 H109" marker-end="url(#arrow)"/>
+<rect class="box ocr" x="110" y="398" width="228" height="65" rx="6"/>
+<text class="name" x="224.0" y="415.5">Khối b2 → b3 → b4</text>
+<text class="detail" x="224.0" y="435.5">64 → 128 → 512 kênh</text>
+<text class="detail" x="224.0" y="455.5">X₄ · 512 × 8 × 222</text>
+<path class="edge " d="M338 430 H357" marker-end="url(#arrow)"/>
+<rect class="box ocr" x="357" y="398" width="173" height="65" rx="6"/>
+<text class="name" x="443.5" y="415.5">Pool chiều cao</text>
+<text class="detail" x="443.5" y="435.5">V = Avgₕ(X₄)</text>
+<text class="detail" x="443.5" y="455.5">222 × 512</text>
+<path class="edge " d="M530 430 H550" marker-end="url(#arrow)"/>
+<rect class="box ocr" x="550" y="398" width="216" height="65" rx="6"/>
+<text class="name" x="658.0" y="415.5">Chiếu và BiLSTM 1</text>
+<text class="detail" x="658.0" y="435.5">U = BiLSTM₁(P(V))</text>
+<text class="detail" x="658.0" y="455.5">512 → 64 → 512</text>
+<path class="edge " d="M766 430 H786" marker-end="url(#arrow)"/>
+<rect class="box ocr" x="786" y="398" width="205" height="65" rx="6"/>
+<text class="name" x="888.5" y="415.5">BiLSTM 2</text>
+<text class="detail" x="888.5" y="435.5">C = BiLSTM₂(U)</text>
+<text class="detail" x="888.5" y="455.5">222 × 512</text>
+<path class="edge " d="M889 463 V490 H308 V501" marker-end="url(#arrow)"/>
+<path class="edge " d="M444 463 V476 H239 V501" marker-end="url(#arrow)"/>
+<text class="small" x="343" y="473">V</text>
+<text class="small" x="630" y="486">C</text>
+<rect class="box ocr" x="110" y="501" width="250" height="66" rx="6"/>
+<text class="name" x="235.0" y="519.0">Ghép đặc trưng</text>
+<text class="detail" x="235.0" y="539.0">F = V ⊕ C</text>
+<text class="detail" x="235.0" y="559.0">222 × 1.024</text>
+<path class="edge " d="M360 534 H398" marker-end="url(#arrow)"/>
+<rect class="box out" x="398" y="501" width="235" height="66" rx="6"/>
+<text class="name" x="515.5" y="519.0">Phân loại</text>
+<text class="detail" x="515.5" y="539.0">zₜ = Wfₜ + b</text>
+<text class="detail" x="515.5" y="559.0">222 × 81</text>
+<path class="edge " d="M633 534 H672" marker-end="url(#arrow)"/>
+<rect class="box out" x="672" y="501" width="319" height="66" rx="6"/>
+<text class="name" x="831.5" y="519.0">Greedy CTC</text>
+<text class="detail" x="831.5" y="539.0">ŷ = Dec(Z)</text>
+<text class="detail" x="831.5" y="559.0">Chuỗi ký tự</text>
+</svg>

@@ -1,130 +1,103 @@
-\section{Results and Discussion}
+\section{Kết quả và thảo luận}
 \label{sec:results}
 
-\subsection{Reproduction of the IAM Comparison}
+\subsection{Kết quả tái lập trên IAM}
 
-Table~\ref{tab:main_results} compares our runs with the published values. On
-the test set, our CER differs from the published value by 0.15, 0.26, 0.03, and
-0.02 points for the baseline, HAM, fusion, and global--local adaptation
-configurations, respectively, and the ordering of the four configurations
-agrees with the paper. The closeness of these numbers should be read with the
-filter of Section~\ref{sec:setup} in mind, since the two test sets may not be
-identical.
+Bảng~\ref{tab:main_results} trình bày kết quả tái lập trên IAM. So với các giá
+trị công bố ở Bảng~\ref{tab:original_iam_results}, CER trên test chênh lần lượt
+0.15, 0.26, 0.03 và 0.02 điểm phần trăm ở M1, M2, M3 và M4-local, với cùng thứ
+tự giữa bốn cấu hình. M4-local được đối chiếu với cấu hình +HAM +Vis +SEN vì
+phương pháp trong bài báo mô tả cả style toàn cục và cục bộ. Phép đối chiếu chỉ
+mang tính tham khảo vì nhóm chấm trên 1,480 dòng có trạng thái segmentation
+\texttt{ok}, còn bài báo liệt kê 1,861 dòng trong phần chia test gốc.
 
-\subsection{Effect of Each Component}
+\begin{table}[t]
+\caption{CER và WER (\%) của các cấu hình tái lập trên IAM.}
+\label{tab:main_results}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Validation1} & \multicolumn{2}{c}{Test} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Mô hình & CER & WER & CER & WER \\
+\midrule
+M1 & 5.45 & 20.29 & 6.54 & 22.24 \\
+M2 & 4.72 & 18.18 & 5.90 & 20.22 \\
+M3 & 4.60 & 17.64 & 5.53 & 18.96 \\
+M4-global & \textbf{4.42} & 17.00 & 5.49 & 18.77 \\
+M4-local & 4.45 & \textbf{16.77} & \textbf{5.32} & \textbf{18.36} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Fig.~\ref{fig:bootstrap} shows the paired differences on the test set. Adding
-HAM to the baseline lowers CER by 0.65 points, with a 95\% interval of 0.42 to
-0.87, and adding fusion lowers it by a further 0.37 points (0.17 to 0.56).
-Together the two changes cost fewer than 80,000 additional parameters. Global
-style adaptation changes CER by only $-0.04$ points relative to M3, with an
-interval from $-0.22$ to $+0.14$, so no improvement can be claimed for it on
-this test set. The global--local variant changes CER by $-0.21$ points
-($-0.40$ to $-0.03$) and WER by $-0.60$ points ($-1.22$ to $-0.01$) relative to
-M3. These intervals exclude zero only narrowly, and several comparisons are
-shown without correction for multiplicity. The direct difference between
-M4-local and M4-global, $-0.17$ points of CER, has an interval that includes
-zero.
+\subsection{So sánh ghép cặp giữa các checkpoint IAM}
+
+Trên cùng tập test, CER thấp hơn 0.65 điểm phần trăm ở M2 so với M1 và thấp
+hơn 0.37 điểm ở M3 so với M2. Hai khoảng 95\% đều nằm dưới 0 khi lấy mẫu
+theo form hoặc theo người viết. M4-global và M4-local có CER thấp hơn M3
+lần lượt 0.04 và 0.21 điểm. Với M4-local, khoảng bootstrap theo form vừa
+loại 0, còn khoảng theo người viết chứa 0. Bằng chứng về chênh lệch giữa
+M4-local và M3 vì vậy nhạy với đơn vị lấy mẫu. Các khoảng trong
+Bảng~\ref{tab:iam_bootstrap_units} chưa hiệu chỉnh cho nhiều phép so sánh.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_bootstrap.pdf}
-\caption{Differences in IAM test error rates between model pairs, in percentage
-points, with 95\% paired bootstrap intervals over forms. Negative values favour
-the first model.}
+\caption{Chênh lệch error rate trên IAM test giữa các cặp mô hình (điểm phần
+trăm), kèm khoảng paired bootstrap 95\% theo form. Giá trị âm nghiêng về mô hình
+đứng trước.}
 \label{fig:bootstrap}
 \end{figure}
 
-Validation CER alone would not have identified the variant that is better on
-test: M4-global has the lower validation CER (4.42\% against 4.45\%), while
-M4-local has the lower validation WER and both lower test error rates. We report
-both variants and do not use the test set to choose between them.
-
-\begin{table*}[t]
-\caption{Selected Test Predictions; Numbers in Parentheses Are Character Errors}
-\label{tab:examples}
+\begin{table}[t]
+\caption{Chênh lệch CER trên IAM test và khoảng bootstrap 95\% theo hai đơn vị lấy mẫu (điểm phần trăm).}
+\label{tab:iam_bootstrap_units}
 \centering
 \footnotesize
-\begin{tabular}{@{}lll@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Line and case & Source & Text \\
+Cặp & $\Delta$ CER & Theo form & Theo người viết \\
 \midrule
-\texttt{m04-024-05} & Reference & \texttt{new world she was entering there might} \\
-(improvement) & M1 (9) & \texttt{mon world shr mus intiring thire might} \\
- & M3 (6) & \texttt{men world she hus intering thire might} \\
- & M4-local (2) & \texttt{men world she was entering there might} \\
-\midrule
-\texttt{n06-123-05} & Reference & \texttt{into draws , circling a big mesa by a} \\
-(regression) & M1 (5) & \texttt{into daws , circding a big mbe by a} \\
- & M3 (1) & \texttt{ainto draws , circling a big mesa by a} \\
- & M4-local (8) & \texttt{witer daws , aircling a big maa by a} \\
-\midrule
-\texttt{m01-049-08} & Reference & \texttt{his toes . He stretched his arms} \\
-(common failure) & M1 (9) & \texttt{lis 10es . He shielcled his osms} \\
- & M3 (9) & \texttt{lis 1oes . He stelcled lis uuns} \\
- & M4-local (10) & \texttt{lis 1oes . He prielcled his ac} \\
+M2 $-$ M1 & $-0.65$ & [$-0.87$, $-0.42$] & [$-0.91$, $-0.40$] \\
+M3 $-$ M2 & $-0.37$ & [$-0.56$, $-0.17$] & [$-0.60$, $-0.13$] \\
+M4-global $-$ M3 & $-0.04$ & [$-0.22$, $+0.14$] & [$-0.28$, $+0.19$] \\
+M4-local $-$ M3 & $-0.21$ & [$-0.40$, $-0.03$] & [$-0.43$, $+0.01$] \\
+M4-local $-$ M4-global & $-0.17$ & [$-0.37$, $+0.04$] & [$-0.46$, $+0.11$] \\
+M4-local $-$ M1 & $-1.22$ & [$-1.47$, $-0.98$] & [$-1.52$, $-0.93$] \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
-\subsection{Style Extractor and Training Behaviour}
+% \textbf{Giới hạn quan trọng.} Hai biến thể M4 được tinh chỉnh từ M3 và chọn lại checkpoint
+% trên Validation1. Cần đối chứng tiếp tục huấn luyện M3 với cùng ngân sách,
+% giữ nguyên kiến trúc, để tách tác động của bước tinh chỉnh khỏi đóng góp của
+% thông tin phong cách.
 
-The style extractor reaches a top-1 accuracy of 76.34\% on the 448 holdout lines
-at epoch 338, in a 283-class problem. This shows that a single line carries
-substantial information about its writer among known writers. It does not by
-itself show that the representation separates unseen writers or that the
-recognizer exploits it.
+\subsection{Phân tích lỗi trên IAM}
 
-Fig.~\ref{fig:curves} shows the validation histories. In the global run, 22 of
-the 60 epochs from 60 to 119 had a validation CER above 10\%, with a maximum of
-113.5\%. In the 281 epochs after the restart with recalibration, no epoch
-exceeded 5.35\%. This is consistent with the explanation that stale
-normalization statistics caused the collapse. It is not a controlled
-experiment, however: the restart also loaded earlier weights and reset the
-optimizer, one earlier epoch before the change of parallel execution mode had
-already exceeded 10\%, and the contribution of each factor was not isolated by
-the training runs. The local run showed no comparable collapse in its 19 epochs
-before recalibration, which is too short a period to conclude that it is immune.
+Trên tập dùng để chọn checkpoint SEN, mô hình phân loại đúng ID
+người viết ở 342 trong 448 dòng (top-1 76.34\%, epoch 338).
+Phân tích nhận dạng dưới đây dùng riêng 1,480 dòng IAM test. Bảng~\ref{tab:error_types} cho thấy thay thế
+là nhóm lỗi lớn nhất ở mọi cấu hình. Từ M1 đến M4-local, tổng số lỗi giảm
+789, chủ yếu nhờ giảm 584 lỗi thay thế và 201 lỗi xóa. So với M3, mức
+giảm nhỏ hơn, gồm 114 lỗi thay thế, 5 lỗi xóa và 17 lỗi chèn. Số dòng
+đúng hoàn toàn chỉ tăng từ 369 lên 372.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig_learning_curves.pdf}
-\caption{Validation1 CER per epoch. (a) Writer-independent recognizers, with the
-axis limited to 12\%. (b) Adapted recognizers on a logarithmic axis; dashed
-lines mark the restarts with batch normalization recalibration.}
-\label{fig:curves}
-\end{figure}
-
-The recalibrated runs remain noisy. After recalibration, the median validation
-CER is 4.80\% for M4-global and 4.82\% for M4-local, with minima of 4.42\% and
-4.45\%. For comparison, the median over the last 100 epochs of M3 is 4.93\% and
-its minimum 4.60\%. The differences between M3 and M4 are therefore smaller than
-the range of fluctuation between epochs of a single run, and every selected
-checkpoint benefits from being chosen among a few hundred candidates.
-
-\subsection{Error Analysis}
-
-Table~\ref{tab:error_types} decomposes the test errors along one optimal
-alignment per line. Substitutions are the largest category for all models. The
-reduction from M1 to M4-local comes mainly from substitutions (584 fewer) and
-deletions (201 fewer). The two adapted variants have similar totals but trade
-error types: M4-global makes fewer deletions and more insertions. For M4-local,
-the most frequent substitutions are between visually similar lowercase letters:
-\texttt{o} read as \texttt{a} (70 times) and the reverse (58), \texttt{u} as
-\texttt{n} (44), \texttt{s} as \texttt{n} (40), and \texttt{n} as \texttt{u}
-(37). The space is the most often deleted character, which merges neighbouring
-words and affects WER strongly. The median per-form CER decreases from 5.36\%
-for M1 to 4.68\% for M3 and 4.24\% for M4-local, while that of M4-global is
-4.73\%.
+M4-local vẫn thường nhầm \texttt{o} thành \texttt{a} (70 lần),
+\texttt{u} thành \texttt{n} (44 lần) và \texttt{s} thành \texttt{n} (40
+lần). Dấu cách là ký tự bị xóa nhiều nhất. Khi mất dấu cách, hai từ liền
+nhau có thể bị ghép thành một từ và làm tăng WER.
 
 \begin{table}[t]
-\caption{Test Error Decomposition and Exactly Transcribed Lines}
+\caption{Phân rã lỗi test và số dòng nhận dạng chính xác hoàn toàn trên tập \texttt{IAM}}
 \label{tab:error_types}
 \centering
 \footnotesize
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Model & Subst. & Del. & Ins. & Total & Exact lines \\
+Mô hình & Subst. & Del. & Ins. & Tổng & Dòng đúng hết \\
 \midrule
 M1 & 2,891 & 913 & 417 & 4,221 & 280 (18.9\%) \\
 M2 & 2,583 & 735 & 487 & 3,805 & 301 (20.3\%) \\
@@ -135,38 +108,352 @@ M4-local & 2,307 & 712 & 413 & 3,432 & 372 (25.1\%) \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:examples} gives examples chosen to show an improvement, a
-regression, and a failure common to all models; they were selected by their
-error counts and are not a random sample. Line by line, M4-local has fewer
-character errors than M3 on 470 lines, more on 430, and the same number on 580.
-The small aggregate gain is thus the balance of many changes in both
-directions.
+Bảng~\ref{tab:examples} chọn có chủ đích bốn dòng IAM, xếp từ nhiều đến ít
+lỗi theo M3, rồi đối chiếu cả năm cấu hình trên cùng ảnh dòng và phiên âm.
+Trên toàn bộ 1,480 dòng, M4-local ít lỗi hơn M3 trên 470 dòng (31.8\%),
+nhiều lỗi hơn trên 430 dòng (29.1\%) và bằng nhau trên 580 dòng (39.2\%).
+Bốn ví dụ minh họa các kiểu thay đổi quan sát được trên tập test.
 
-\subsection{Evaluation on the Additional Collection}
+\begin{table*}[t]
+\caption{Ảnh dòng IAM và dự đoán của năm cấu hình. Các ví dụ được xếp theo số lỗi ký tự của M3.}
+\label{tab:examples}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\noindent
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Nhiều lỗi ở mọi mô hình} \quad \texttt{n06-082-05}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/iam_examples/n06-082-05.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{But I reckon they 'll be too busy shooting at} & \\
+M1 & \texttt{But Irecdon they 'll he too burg chod ; , at} & 11 \\
+M2 & \texttt{But Iredon they ill he too bouny chootj ut} & 12 \\
+M3 & \texttt{But Irecdion they 'll he too buny bmooly at} & 11 \\
+M4-global & \texttt{But Irecdon they 'll he too buny mods at} & 11 \\
+M4-local & \texttt{But Iredon they 'll he too buny mooky at} & 11 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Sửa được một cụm từ} \quad \texttt{m04-024-05}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/iam_examples/m04-024-05.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{new world she was entering there might} & \\
+M1 & \texttt{mon world shr mus intiring thire might} & 9 \\
+M2 & \texttt{mon world she was intering thive might} & 6 \\
+M3 & \texttt{men world she hus intering thire might} & 6 \\
+M4-global & \texttt{men world shr nus intiring thire might} & 8 \\
+M4-local & \texttt{men world she was entering there might} & 2 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\par\medskip\noindent
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Dòng gần đúng bị đọc sai thêm} \quad \texttt{n06-123-05}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/iam_examples/n06-123-05.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{into draws , circling a big mesa by a} & \\
+M1 & \texttt{into daws , circding a big mbe by a} & 5 \\
+M2 & \texttt{into draws , aircding a big ma by a} & 4 \\
+M3 & \texttt{ainto draws , circling a big mesa by a} & 1 \\
+M4-global & \texttt{ainto draws , arcling a big maa by a} & 5 \\
+M4-local & \texttt{witer daws , aircling a big maa by a} & 8 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Sửa lỗi ký tự còn sót} \quad \texttt{m01-160-05}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/iam_examples/m01-160-05.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{Heather he found a welcome relief in her} & \\
+M1 & \texttt{Heather he found a weliome reliet in her} & 2 \\
+M2 & \texttt{Heather he found a welome relief in her} & 1 \\
+M3 & \texttt{Heather he found a welome relief in her} & 1 \\
+M4-global & \texttt{Heather he found a welciome reliet in her} & 2 \\
+M4-local & \texttt{Heather he found a welcome relief in her} & 0 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{table*}
 
-The benchmark for CVL and Washington described in
-Section~\ref{subsec:cross_dataset_setup} fixes the checkpoints, data snapshot,
-and reference conversion in advance. Its output files were not available when
-this version was written. We therefore report no CVL or Washington error rates
-and draw no conclusion about generalization beyond IAM.
+\textbf{Điểm mạnh.} Trên IAM test, M4-local đạt CER 5.32\% và WER
+18.36\%, thấp nhất trong năm cấu hình. So với M3 (5.53\% và 18.96\%),
+hai chỉ số giảm lần lượt 0.21 và 0.60 điểm phần trăm. Phần lớn mức giảm
+lỗi ký tự đến từ lỗi thay thế (114 trong 136 lỗi giảm ròng ở
+Bảng~\ref{tab:error_types}). Các ví dụ cho thấy M4-local có thể sửa cả
+một cụm sai và một ký tự bị bỏ sót. Trên \texttt{m04-024-05}, M4-local
+khôi phục \texttt{was entering there}, giảm từ 6 xuống 2 lỗi.
+Trên \texttt{m01-160-05}, mô hình khôi phục chữ \texttt{c} trong
+\texttt{welcome} và nhận dạng đúng cả dòng.
 
-\begin{quote}
-\raggedright\color{red}
-[Pending before submission: run the notebook
-\texttt{benchmark-handwriting-} \texttt{collection} in benchmark mode and insert
-the CER and WER of M1--M4 by source and sample type here.]
-\end{quote}
+\textbf{Điểm yếu.} Mức cải thiện trung bình nhỏ so với biến động giữa các
+dòng. Trên \texttt{n06-123-05}, số lỗi tăng từ 1 lên 8 khi chuyển từ M3
+sang M4-local. Dự đoán làm sai thêm \texttt{draws} và \texttt{mesa},
+hai từ M3 vốn đọc đúng. Trên \texttt{n06-082-05}, cả năm cấu hình đều
+nhầm \texttt{be} thành \texttt{he} và đọc sai \texttt{shooting}.
+M3 và cả hai biến thể M4 cùng mắc 11 lỗi ký tự. Các ví dụ này
+cho thấy cấu hình thích nghi có thể giữ nguyên lỗi khó hoặc làm xấu đi
+một dự đoán vốn gần đúng.
 
-\subsection{Limitations}
+\textbf{Vai trò của SEN.} SEN cung cấp tín hiệu phong cách để
+\texttt{StyleBridge} điều chỉnh đặc trưng CNN của OCR. M4-global dùng một
+tín hiệu chung cho cả dòng, còn M4-local bổ sung tín hiệu thay đổi theo
+vị trí. So với M3, M4-global chỉ giảm 0.04 điểm CER và 0.19 điểm WER.
 
-The main limitation concerns attribution. M4 differs from M3 not only by style
-conditioning but also by up to 400 further epochs of joint fine-tuning of the
-recognizer and a second checkpoint selection. No control run continues to train
-M3 without the style bias, and no test replaces the style vector with a constant
-or with that of another line. The results therefore do not establish that the
-gain of M4 over M3 is caused by writer style. Further limitations are that every
-configuration was trained with one seed; the global and local runs have
-different restart histories; M4-local has about 240,000 more parameters than
-M4-global; $\tau$ was not tuned for IAM; and the test set follows our
-segmentation filter. Finally, the style estimate uses a single line, so short
-lines provide little evidence about the writer.
+\textbf{Kiểm định giả thuyết.} Xét $H_0$: chênh lệch CER giữa M4-local
+và M3 bằng 0. Khoảng tin cậy 95\% bằng paired bootstrap theo người viết
+là $[-0.43,+0.01]$ điểm phần trăm. Khoảng này chứa 0, nên chưa đủ bằng
+chứng bác bỏ $H_0$ ở mức ý nghĩa 5\%. Khoảng tin cậy của chênh lệch CER
+giữa M4-local và M4-global cũng chứa 0 ($[-0.46,+0.11]$).
+Cả hai biến thể M4 được
+tinh chỉnh thêm từ M3. Cần đối chứng M3 được tinh chỉnh với cùng ngân
+sách để ước lượng đóng góp riêng của SEN.
+
+\subsection{Kết quả trên ảnh dòng CVL}
+
+Tất cả các cấu hình được chấm trên cùng 10,980 ảnh dòng tiếng Anh của CVL.
+Với phiên âm gốc, M3 có CER thấp nhất (17.29\%), còn M4-local có WER thấp
+nhất (51.49\%). Bảng~\ref{tab:cvl_results} ghi riêng phép chấm với phiên âm
+gốc và phân tích độ nhạy khi chuẩn hóa dấu câu trên cùng tập ảnh dòng.
+
+\begin{table}[t]
+\caption{CER và WER (\%) trên 10,980 ảnh dòng CVL. Phép chuẩn hóa dấu câu là phân tích độ nhạy sau khi xem kết quả.}
+\label{tab:cvl_results}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Phiên âm gốc} & \multicolumn{2}{c}{Chuẩn hóa dấu câu} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Mô hình & CER & WER & CER & WER \\
+\midrule
+M1 & 18.43 & 55.19 & 12.88 & 38.99 \\
+M2 & 17.52 & 51.92 & 11.94 & 36.32 \\
+M3 & \textbf{17.29} & 51.53 & 11.60 & 35.13 \\
+M4-global & 17.37 & 51.79 & 11.56 & 35.14 \\
+M4-local & 17.39 & \textbf{51.49} & \textbf{11.54} & \textbf{34.80} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Chênh lệch CER (điểm phần trăm) trên ảnh dòng CVL với phiên âm gốc. Khoảng 95\% được tính bằng paired bootstrap theo người viết.}
+\label{tab:cvl_pairs}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Cặp mô hình & Chênh lệch CER & Khoảng 95\% \\
+\midrule
+M2 $-$ M1 & $-0.91$ & [$-1.12$, $-0.72$] \\
+M3 $-$ M2 & $-0.23$ & [$-0.37$, $-0.08$] \\
+M4-global $-$ M3 & $+0.08$ & [$-0.05$, $+0.22$] \\
+M4-local $-$ M3 & $+0.10$ & [$-0.03$, $+0.23$] \\
+M4-local $-$ M4-global & $+0.01$ & [$-0.11$, $+0.14$] \\
+M4-local $-$ M1 & $-1.04$ & [$-1.23$, $-0.87$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên ảnh dòng CVL, HAM giảm CER 0.91 điểm phần trăm và phép ghép đặc trưng
+giảm thêm 0.23 điểm. Hai khoảng bootstrap đều nằm dưới 0
+(Bảng~\ref{tab:cvl_pairs}). So với M3, CER của M4-global và M4-local cao hơn
+lần lượt 0.08 và 0.10 điểm. Cả hai khoảng đều chứa 0, nên kết quả chưa cho
+thấy lợi ích về CER khi thêm thích nghi phong cách trên tập dòng CVL.
+M4-local có WER thấp hơn M3 0.04 điểm phần trăm, với khoảng bootstrap 95\%
+từ $-0.36$ đến $+0.28$ điểm.
+
+\subsection{Phân tích lỗi trên ảnh dòng CVL}
+
+Phân tích dùng 10,980 ảnh dòng tiếng Anh từ 310 người viết CVL.
+Cả năm checkpoint đều được huấn luyện trên IAM và áp dụng trực tiếp
+sang CVL. Số lỗi dưới đây được tính với phiên âm tham chiếu gốc.
+
+\begin{table}[t]
+\caption{Phân rã lỗi ký tự và số dòng nhận dạng đúng hoàn toàn trên CVL.}
+\label{tab:cvl_error_types}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Mô hình & Thay thế & Xóa & Chèn & Tổng & Đúng hết \\
+\midrule
+M1 & 45,887 & 9,029 & \textbf{31,860} & 86,776 & 198 \\
+M2 & 41,527 & 7,401 & 33,555 & 82,483 & 196 \\
+M3 & \textbf{40,639} & 7,104 & 33,662 & \textbf{81,405} & \textbf{250} \\
+M4-global & 40,716 & \textbf{6,230} & 34,855 & 81,801 & 214 \\
+M4-local & 40,716 & 8,548 & 32,605 & 81,869 & 205 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kết quả tổng hợp.} M3 đạt CER thấp nhất và nhận dạng đúng hoàn
+toàn nhiều dòng nhất (Bảng~\ref{tab:cvl_results} và~\ref{tab:cvl_error_types}). Từ M1 đến M3,
+số lỗi ký tự giảm 5,371, chủ yếu nhờ giảm lỗi thay thế và lỗi xóa.
+So với M3, M4-local ít lỗi hơn trên 4,019 dòng, nhiều lỗi hơn trên
+4,224 dòng và bằng nhau trên 2,737 dòng. M4-local giảm 1,057 lỗi chèn,
+nhưng tăng 1,444 lỗi xóa và 77 lỗi thay thế. Cả hai mô hình thường
+nhầm \texttt{a} thành \texttt{o}, với 1,972 lỗi ở M3 và 2,036 lỗi ở
+M4-local.
+
+\textbf{Ảnh hưởng của phiên âm.} Dấu câu xuất hiện trong
+78.6--80.3\% dự đoán dòng và 15.7\% tham chiếu. Trên ảnh
+\texttt{0053-1-2}, các dấu phẩy viết tay nhìn thấy được nhưng vắng
+trong tham chiếu. Cả năm mô hình vẫn đọc sai \texttt{Hexagons}. Ví dụ
+này cho thấy điểm CER gộp cả lỗi đọc chữ và chênh lệch quy ước dấu câu.
+Khi chuẩn hóa dấu câu ở cả dự đoán và tham chiếu, CER của M3 và
+M4-local lần lượt là 11.60\% và 11.54\%. Đây là phân tích độ nhạy
+thực hiện sau khi xem kết quả.
+
+\begin{table*}[t]
+\caption{Ảnh dòng CVL và phiên âm của năm cấu hình theo thứ tự lỗi ký tự
+giảm dần của M3. Ký hiệu \ensuremath{\sqcup} biểu thị dấu cách ở cuối dự đoán.}
+\label{tab:cvl_draft_examples}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\noindent
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Nhiều lỗi ở mọi mô hình} \quad \texttt{0053-1-2}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/cvl_examples/0053-1-2.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{Lines Triangles Squares Pentagons Hexagons} & \\
+M1 & \texttt{hins , Trangles , Squerer , Pertriangen , theeagon ,} & 23 \\
+M2 & \texttt{lins , Trrangles , Sopeves , Pertagon , Hlexagoms ,} & 20 \\
+M3 & \texttt{lines , Trmangles , Sqmares , Perhagior , Hhevagonms ,} & 20 \\
+M4-global & \texttt{lines , Trmagles , Squaes , Perhagor , thevagons ,} & 20 \\
+M4-local & \texttt{himes , Truangles , Squares , Pertargern , Hhevagos ,} & 20 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Sửa được nhiều từ} \quad \texttt{0024-7-8}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/cvl_examples/0024-7-8.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{You are shallow and stupid} & \\
+M1 & \texttt{Yax aure shallow and stupid .} & 5 \\
+M2 & \texttt{Youu cure shallow and sturpid .} & 6 \\
+M3 & \texttt{Yax sure shallow and stapid .} & 7 \\
+M4-global & \texttt{gad are shallow and stupid .} & 5 \\
+M4-local & \texttt{You are shallow and stupid .} & 2 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\par\medskip\noindent
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Dòng gần đúng bị đọc sai thêm} \quad \texttt{0184-4-0}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/cvl_examples/0184-4-0.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{When we look to the individuals} & \\
+M1 & \texttt{When we lach to the indinvcstmals} & 8 \\
+M2 & \texttt{When ve looh-to the indiscluads} & 7 \\
+M3 & \texttt{When we lopk to the indiv iduals} & 2 \\
+M4-global & \texttt{When we lockto the indis dupls .} & 7 \\
+M4-local & \texttt{When we look to the indircehehals\ensuremath{\sqcup}} & 7 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{\columnwidth}
+\raggedright
+\textbf{Sửa lỗi ký tự còn sót} \quad \texttt{0052-1-0}\par
+\parbox[c][10mm][c]{\linewidth}{\includegraphics[width=\linewidth]{figures/cvl_examples/0052-1-0.png}}
+\par
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Nguồn & Phiên âm & Lỗi \\
+\midrule
+Tham chiếu & \texttt{Imagine a vast sheet of paper on which} & \\
+M1 & \texttt{Tmagine a wast sheet of paper on which} & 2 \\
+M2 & \texttt{Imagine a vart sheet of paper on which} & 1 \\
+M3 & \texttt{Imagine a wast sheet of paper on which} & 1 \\
+M4-global & \texttt{unagine a wast sheet of paper on which} & 3 \\
+M4-local & \texttt{Imagine a vast sheet of paper on which} & 0 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{table*}
+
+\textbf{Điểm mạnh.} M4-local đạt WER thấp nhất, 51.49\% so với 51.53\%
+của M3. Trong Bảng~\ref{tab:cvl_draft_examples}, M4-local khôi phục
+\texttt{You are} và \texttt{stupid} trên dòng \texttt{0024-7-8},
+giảm từ 7 xuống 2 lỗi. Hai lỗi còn lại đến từ dấu chấm có trên ảnh
+và dấu cách đứng trước nó trong dự đoán. Trên dòng \texttt{0052-1-0},
+M4-local sửa \texttt{wast} thành \texttt{vast} và đọc đúng cả dòng.
+
+\textbf{Điểm yếu.} Sửa được một từ có thể đi kèm lỗi mới ở từ khác.
+Trên \texttt{0184-4-0}, M4-local khôi phục \texttt{look}, nhưng dự
+đoán \texttt{indircehehals} lệch nhiều hơn so với \texttt{individuals}.
+Số lỗi ký tự của dòng tăng từ 2 lên 7. Các ví dụ cho thấy một số dòng
+được hưởng lợi từ cấu hình thích nghi, trong khi tổng CER vẫn tăng.
+
+\textbf{Vai trò của SEN và kiểm định giả thuyết.} So với M3, CER
+tăng 0.08 điểm phần trăm ở M4-global và 0.10 điểm ở M4-local.
+Giả thuyết không $H_0$ cho rằng chênh lệch CER bằng 0. Kiểm định
+dựa trên khoảng tin cậy 95\% từ paired bootstrap theo người viết. Khoảng của M4-global
+so với M3 là $[-0.05,+0.22]$, và của M4-local so với M3 là
+$[-0.03,+0.23]$ điểm phần trăm. Cả hai khoảng chứa 0, nên chưa đủ bằng
+chứng bác bỏ $H_0$ ở mức ý nghĩa 5\%. Khoảng 95\% cho chênh lệch
+WER giữa M4-local và M3 cũng chứa 0 ($[-0.36,+0.28]$). Do cả hai biến
+thể M4 được tinh chỉnh thêm từ M3, phép so sánh này phản ánh kết quả
+chuyển sang CVL của các checkpoint đã huấn luyện trên IAM. Muốn ước
+lượng đóng góp riêng của SEN, cần đối chứng M3 với cùng ngân sách
+tinh chỉnh.
+
+\subsection{Hạn chế}
+
+(i) Chưa tách được đóng góp của phong cách ở các biến thể M4. (ii) Mỗi cấu hình chỉ
+chạy một seed; hai lần chạy global và local có lịch sử khởi động lại khác nhau;
+M4-local có nhiều hơn M4-global 242,048 tham số; $\tau$ không được tinh chỉnh
+cho IAM. (iii) Test IAM phụ thuộc bộ lọc segmentation của chúng tôi. (iv) Style
+chỉ được ước lượng từ một dòng, nên dòng ngắn cho ít bằng chứng. (v) Trên CVL,
+mọi người viết chép cùng vài đoạn văn, điều không được phản ánh khi lấy mẫu lại
+theo người viết; quy ước tham chiếu ảnh hưởng giá trị tuyệt đối; và mã chuẩn bị
+đầu vào CVL chưa có trong repository.

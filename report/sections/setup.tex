@@ -1,182 +1,181 @@
-\section{Experimental Setup}
+\section{Tái lập thí nghiệm và thí nghiệm bổ sung}
 \label{sec:setup}
 
-\subsection{IAM Data and Splits}
+\subsection{Tái lập trên IAM}
 
-Table~\ref{tab:iam_split} lists the IAM partitions~\cite{marti2002iam}. Our
-loaders keep only lines whose segmentation status is marked \texttt{ok} in the
-IAM metadata, which removes 1,424 of the 9,862 lines in the four main
-partitions. The paper reports the unfiltered sizes and does not mention such a
-filter, so our test set of 1,480 lines may differ from the 1,861 lines of the
-published protocol. The four main partitions share neither lines nor writers.
+\subsubsection{Dữ liệu và cách chia}
+
+Bảng~\ref{tab:iam_split} cho các phần chia của IAM~\cite{marti2002iam}. Loader
+của chúng tôi chỉ giữ dòng có trạng thái segmentation \texttt{ok}, loại 1,424
+trong 9,862 dòng. Riêng tập test giữ 1,480 trong 1,861 dòng (loại 20.5\%).
+Bảng 3 của bài báo liệt kê kích thước trước khi lọc. Danh sách dòng thực sự
+được chấm trong Bảng 6 chưa được xác nhận. Train, validation1,
+validation2 và test không chung dòng cũng không chung người viết. Tập train dùng
+để học tham số, validation1 để chọn checkpoint, và test chỉ dùng để báo cáo sau
+khi mọi lựa chọn đã chốt. Vì người viết ở validation và test chưa từng gặp,
+không thể validation writer identification trên đó; SEN được chọn trên một tập
+holdout tách từ phần train.
 
 \begin{table}[t]
-\caption{IAM Partitions Used in This Study}
+\caption{Các phần chia IAM dùng trong nghiên cứu}
 \label{tab:iam_split}
 \centering
 \footnotesize
 \begin{tabular}{@{}lrrrl@{}}
 \toprule
-Partition & Listed & Used & Writers & Purpose \\
+Phần chia & Gốc & Dùng & Writer & Mục đích \\
 \midrule
-Train & 6,161 & 5,419 & 283 & Parameter fitting \\
-Validation1 & 900 & 747 & 46 & Model selection \\
-Validation2 & 940 & 792 & 43 & Not used \\
-Test & 1,861 & 1,480 & 128 & Final report \\
+Train & 6,161 & 5,419 & 283 & Học tham số \\
+Validation1 & 900 & 747 & 46 & Chọn mô hình \\
+Validation2 & 940 & 792 & 43 & Không dùng \\
+Test & 1,861 & 1,480 & 128 & Báo cáo cuối \\
 \midrule
-SEN train & 5,661 & 4,970 & 282 & Writer classifier \\
-SEN holdout & 500 & 448 & 178 & Classifier selection \\
+SEN train & 5,661 & 4,970 & 282 & Học writer classifier \\
+SEN holdout & 500 & 448 & 178 & Chọn classifier \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Training data fit the parameters, validation data choose the checkpoint, and
-test data estimate performance on unseen writers after all choices are made.
-Because validation and test writers are unseen, writer identification cannot be
-validated on them. The style extractor is instead selected on a holdout carved
-from the training partition. One holdout line whose writer has no usable
-training line is excluded.
+\subsubsection{Cấu hình và môi trường huấn luyện}
 
-\subsection{Training Protocol}
-
-Table~\ref{tab:hyper} summarizes the settings. All runs use FP32 arithmetic,
-no learning rate schedule, and no gradient clipping. The recognizers minimize
-the CTC loss summed over a batch, and the style extractor minimizes the
-cross-entropy form of \eqref{eq:writer_identification_loss}. For recognizers,
-the checkpoint with the lowest validation1 CER is selected, with WER and then
-the earlier epoch breaking ties. For the style extractor, the highest holdout
-top-1 accuracy is selected. M4 is initialized from the selected M3 and SEN
-checkpoints.
+Bảng~\ref{tab:hyper} tóm tắt thiết lập. Mọi lần chạy dùng FP32, không
+learning-rate schedule, không gradient clipping, seed 42. Recognizer tối thiểu
+hóa CTC loss lấy tổng trên batch, SEN tối thiểu hóa cross-entropy
+\eqref{eq:writer_identification_loss}. Recognizer được chọn theo validation1 CER
+thấp nhất (hòa thì xét WER); SEN được chọn theo top-1 accuracy cao nhất trên
+holdout. M4 khởi tạo từ checkpoint M3 và SEN đã chọn. Môi trường: Python 3.13.16,
+PyTorch 2.11.0 với CUDA 13.0~\cite{paszke2019pytorch}, NumPy 2.1.3, Pillow 13.0.0,
+scikit-image 0.25.2 trên Kaggle (GPU Tesla T4).
 
 \begin{table}[t]
-\caption{Training Settings. Slashes Separate M1/M2/M3 and M4-global/M4-local}
+\caption{Thiết lập huấn luyện bộ nhận dạng và SEN. Các giá trị trong cùng ô ghi lần lượt cho M1, M2 và M3.}
 \label{tab:hyper}
 \centering
 \footnotesize
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Setting & M1--M3 & SEN & M4 \\
+Thiết lập & M1--M3 & SEN \\
 \midrule
-Optimizer & RMSProp & RMSProp & RMSProp \\
-Learning rate & 0.0005 & 0.0005 & 0.0005 \\
-Batch size & 20 & 64 & 16 \\
-Maximum epochs & 400 & 400 & 400 \\
-Early stopping & 60 epochs & none & none \\
-Augmentation & yes & no & yes \\
-Tesla T4 GPUs & 1 & 2 & 2 \\
-Epochs run & 252/213/282 & 400 & 400/400 \\
-Selected epoch & 192/153/222 & 338 & 334/356 \\
-Epoch time sum (h) & 15.2/18.8/25.0 & 7.3 & 19.4/19.3 \\
+Optimizer, learning rate & \multicolumn{2}{c}{RMSProp, 0.0005} \\
+Batch size & 20 & 64 \\
+Số epoch tối đa & 400 & 400 \\
+Early stopping & 60 epoch & không \\
+Augmentation & có & không \\
+Số GPU & 1 & 2 \\
+Số epoch đã chạy & 252/213/282 & 400 \\
+Epoch được chọn & 192/153/222 & 338 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The environment was Python 3.13.16, PyTorch 2.11.0 with CUDA
-13.0~\cite{paszke2019pytorch}, NumPy 2.1.3, Pillow 13.0.0, and scikit-image
-0.25.2 on Kaggle. Times in Table~\ref{tab:hyper} are sums of recorded epoch
-durations and exclude session start-up.
+\subsubsection{Chỉ số đánh giá}
 
-\begin{table*}[t]
-\caption{CER and WER (\%) on IAM. Published Values Are From Table 6 of Wang and Du; Both M4 Variants Correspond to Their HAM + Vis + SEN Row}
-\label{tab:main_results}
-\centering
-\footnotesize
-\begin{tabular}{@{}llcccccccc@{}}
-\toprule
- & & \multicolumn{4}{c}{This work} & \multicolumn{4}{c}{Wang and Du~\cite{wang2022fast}} \\
-\cmidrule(lr){3-6}\cmidrule(l){7-10}
- & & \multicolumn{2}{c}{Validation1} & \multicolumn{2}{c}{Test} &
-\multicolumn{2}{c}{Validation} & \multicolumn{2}{c}{Test} \\
-Model & Configuration & CER & WER & CER & WER & CER & WER & CER & WER \\
-\midrule
-M1 & Baseline & 5.45 & 20.29 & 6.54 & 22.24 & 5.29 & 19.83 & 6.39 & 22.03 \\
-M2 & + HAM & 4.72 & 18.18 & 5.90 & 20.22 & 4.72 & 18.02 & 5.64 & 20.39 \\
-M3 & + HAM + Vis & 4.60 & 17.64 & 5.53 & 18.96 & 4.58 & 17.40 & 5.50 & 19.50 \\
-M4-global & + HAM + Vis + SEN (global) & \textbf{4.42} & 17.00 & 5.49 & 18.77 &
--- & -- & -- & -- \\
-M4-local & + HAM + Vis + SEN (global, local) & 4.45 & \textbf{16.77} &
-\textbf{5.32} & \textbf{18.36} & 4.40 & 16.60 & 5.30 & 18.50 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{Evaluation Metrics}
-
-Test lines are decoded greedily by taking the most probable class at each of the
-222 steps, collapsing repeats, and removing blanks. No lexicon or language
-model is used. For line $u$ with $N_u$ reference units and $S_u$
-substitutions, $D_u$ deletions, and $I_u$ insertions in a minimum edit
-alignment, the corpus error rate is
+Các dòng test được greedy decoding: lấy class xác suất cao nhất tại mỗi bước,
+gộp ký tự lặp, bỏ blank; không dùng lexicon hay language model. Với dòng $u$ có
+$N_u$ đơn vị tham chiếu và $S_u$, $D_u$, $I_u$ là số substitution, deletion,
+insertion trong một alignment có edit distance nhỏ nhất, error rate trên toàn
+corpus là
 \begin{equation}
 \mathrm{ER} = \frac{\sum_u (S_u + D_u + I_u)}{\sum_u N_u}\times 100\%.
 \label{eq:error_rate}
 \end{equation}
-CER takes characters, including spaces, as units, and WER takes
-whitespace-separated tokens. Both metrics suit the task because they penalize
-all three kinds of transcription error; CER measures local recognition quality,
-while WER is stricter since one wrong character invalidates a word. Lower is
-better, and values can exceed 100\% when many characters are inserted. Writer
-identification is measured by top-1 accuracy.
+\textbf{CER} lấy ký tự (gồm dấu cách) làm đơn vị, \textbf{WER} lấy token tách
+bằng khoảng trắng. Cả hai đều phạt ba loại lỗi transcription và càng thấp càng
+tốt; CER đo chất lượng nhận dạng cục bộ, còn WER khắt khe hơn vì một ký tự sai
+là sai cả từ. Giá trị có thể vượt 100\% khi chèn thừa nhiều ký tự.
 
-Lines from the same page are correlated, so the uncertainty of differences
-between models is estimated with a paired bootstrap~\cite{efron1993bootstrap}
-that resamples the 232 test forms with replacement 10,000 times (seed 42) and
-recomputes \eqref{eq:error_rate} for both models on each sample. The intervals
-reported are 95\% percentile intervals. They reflect the sampling of test forms
-only, not the variability across training runs, and they do not account for the
-correlation between forms of one writer.
+Nhóm ước lượng độ bất định bằng paired bootstrap~\cite{efron1993bootstrap},
+trước hết lấy mẫu lại 232 form trên tập test. Vì một người viết có thể đóng
+góp nhiều form, nhóm tính thêm khoảng theo cụm người viết, dùng
+\texttt{forms.txt} để ghép các form của cùng một người trong số 128 người
+viết. Mỗi cách lấy mẫu dùng 10,000 lượt có hoàn lại với seed 42, dùng chung
+cụm mẫu cho các mô hình và báo cáo khoảng percentile 95\%. Các khoảng này
+phản ánh biến thiên do lấy mẫu tập test. Biến thiên giữa các lần huấn luyện
+cần được đánh giá bằng nhiều seed.
 
-\subsection{Evaluation on Other Handwriting Collections}
+\subsection{Đánh giá chuyển bộ dữ liệu trên CVL}
 \label{subsec:cross_dataset_setup}
 
-For evaluation outside the data of the original study, we assembled a collection
-from CVL 1.1~\cite{kleber2013cvl} and the Washington
-database~\cite{fischer2012washington}. CVL contains modern handwriting from
-several hundred writers, whereas Washington consists of binarized and
-normalized historical English manuscript images. The benchmark is defined to
-score all labeled English lines and words of all original splits with the five
-locked IAM checkpoints, with the same preprocessing and decoding and without
-training, tuning, or normalization recalibration. Of 122,135 catalogued images,
-18,476 belonging to the German CVL text are excluded, 2,615 cannot be scored,
-such as page images without a line transcription, and 101,044 are eligible
-(Table~\ref{tab:collection}). Washington token transcriptions are converted to
-readable text by a fixed, versioned table. Both databases are distributed for
-non-commercial research.
+\subsubsection{Dữ liệu và cách chia}
+
+Phạm vi đánh giá CVL 1.1~\cite{kleber2013cvl} trong báo cáo giới hạn ở ảnh
+dòng tiếng Anh (\texttt{line}) có phiên âm tham chiếu xác định được. Nhóm lấy ảnh dòng từ
+cả \texttt{trainset} và \texttt{testset}, giữ tên phần chia gốc để truy vết
+và dùng toàn bộ các dòng đủ điều kiện để đánh giá chuyển bộ dữ liệu.
+
+Tập đánh giá gồm 10,980 ảnh dòng của 310 người viết
+(Bảng~\ref{tab:cvl_split}). Phiên âm tham chiếu của các dòng này chứa
+470,842 ký tự và 84,514 từ.
 
 \begin{table}[t]
-\caption{Eligible Samples of the Additional Collection}
-\label{tab:collection}
+\caption{Số ảnh dòng tiếng Anh của CVL dùng để đánh giá theo phần chia gốc.}
+\label{tab:cvl_split}
 \centering
 \footnotesize
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}lr@{}}
 \toprule
-Source & Lines & Words \\
+Phần chia gốc & Ảnh dòng \\
 \midrule
-CVL 1.1 & 10,980 & 84,514 \\
-Washington v1.0 & 656 & 4,894 \\
+\texttt{trainset} & 1,396 \\
+\texttt{testset} & 9,584 \\
+\midrule
+Tổng & 10,980 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Line and word images overlap in content, so an overall score over both is not an
-estimate from independent samples, and none of these scores is directly
-comparable with the IAM line results.
+\subsubsection{Cấu hình và môi trường đánh giá}
 
-\subsection{Code, Data, and Reproduction}
+Nhóm nạp năm checkpoint M1, M2, M3, M4-global và M4-local đã chọn trên IAM,
+đối chiếu SHA-256 với lần đánh giá IAM, rồi cho từng mô hình nhận dạng cùng
+danh sách ảnh CVL. Dữ liệu CVL chỉ dùng để suy luận, với trọng số và thống
+kê BatchNorm được giữ cố định. Ảnh được chuyển sang thang xám, thu nhỏ giữ
+tỉ lệ khi vượt khung rồi đệm vào giữa khung $124\times1751$ pixel. Lần
+đánh giá chạy trên Kaggle với hai GPU Tesla T4, PyTorch 2.11.0, CUDA 13.0
+và batch size 16.
 
-The source code is hosted at
-\url{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}, with the English
-notebooks in \texttt{notebook/HETR/} on branch \texttt{train-ocr/sen}. To
-reproduce the IAM results,
-attach an IAM copy containing \texttt{lines/}, \texttt{lines.txt},
-\texttt{forms.txt}, and the split lists to a Kaggle GPU notebook; run
-\texttt{train-ocr} once for each of M1, M2, and M3; run \texttt{train-sen}; run
-\texttt{train-fwa} once for each style variant using the selected M3 and SEN
-checkpoints; and run \texttt{benchmark-iam-ocr} in benchmark mode. Training
-notebooks should first be run in their check modes, and resumption verifies the
-stored run contract. The result figures and bootstrap intervals of this report
-are regenerated from the saved histories and predictions by
-\texttt{report/analysis/make\_results.py}. The recalibrated M4 runs additionally
-require the step of \eqref{eq:bn_recalibration}; the routine appears in the
-diagnostic notebook, but the revision of the training notebook that produced the
-final M4 checkpoints is not included in the branch at the time of writing.
+\subsubsection{Chỉ số đánh giá}
+
+Với mỗi ảnh dòng, mô hình dùng cùng bộ ký tự và greedy CTC như ở IAM. CER
+được tính trên các ký tự và WER được tính trên các từ trong phiên âm của
+từng dòng theo phương trình~\eqref{eq:error_rate}. Phép chấm chính dùng
+nguyên văn phiên âm CVL, gồm chữ hoa, chữ thường và dấu câu. Sau khi xem
+kết quả, nhóm tính thêm CER và WER khi chuẩn hóa dấu câu ở cả dự đoán và
+tham chiếu để khảo sát độ nhạy với quy ước phiên âm.
+
+Để so sánh CER trên ảnh dòng, mỗi lượt paired bootstrap lấy mẫu có hoàn
+lại từ 310 người viết và dùng cùng mẫu người viết cho cả hai mô hình. Nhóm
+thực hiện 10,000 lượt với seed 42 và báo cáo khoảng percentile 95\%.
+
+\subsection{Mã nguồn và bộ dữ liệu}
+
+\textbf{Mã nguồn và trọng số.} Repository
+\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}{Intro2ML-Lab3 trên GitHub}
+hiện ở chế độ riêng tư. Các notebook IAM và bản ghi dự đoán IAM/CVL được
+định vị tại commit
+\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/tree/ea8aec3e700aa046e4197017cdda8e88ac5317d5}{\texttt{ea8aec3}}
+của nhánh \texttt{train-ocr/sen}. Các trọng số dùng để đánh giá nằm trong
+\href{https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints}{bộ checkpoint IAM trên Kaggle},
+phiên bản 13. Cần được cấp quyền để truy cập repository và bộ trọng số.
+Khi đánh giá lại, đối chiếu SHA-256 của các tệp \texttt{best.pt} với
+manifest của lần chạy. Notebook \texttt{train-fwa} tại commit này thiếu bước
+hiệu chỉnh BatchNorm của hai lượt huấn luyện tạo checkpoint M4 cuối
+(Mục~\ref{sec:difficulties}).
+
+\textbf{Tính lại số liệu từ dự đoán.} Lấy thư mục \texttt{output/} từ commit
+\texttt{ea8aec3} và tệp \texttt{forms.txt} từ bộ IAM. Từ checkout nhánh
+\texttt{report}, chạy lệnh dưới đây, với \texttt{OUTPUT} và \texttt{FORMS}
+là hai đường dẫn tương ứng. Lệnh tính lại CER/WER test, phân tích lỗi và
+khoảng bootstrap mà không cần nạp checkpoint.
+\begin{verbatim}
+python report/analysis/make_results.py \
+  "$OUTPUT" --stats-only \
+  --iam-forms "$FORMS"
+\end{verbatim}
+
+\textbf{Bộ dữ liệu.} Dự án dùng hai bộ dữ liệu chữ viết tay công khai.
+\href{https://zenodo.org/records/19003721}{IAM Handwriting Database~3.0}~\cite{marti2002iam}
+được dùng để huấn luyện, chọn mô hình và đánh giá trên tập test.
+\href{https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/}{CVL Database~1.1}~\cite{kleber2013cvl}
+cung cấp ảnh dòng tiếng Anh để đánh giá khả năng chuyển sang dữ liệu khác
+của các mô hình đã huấn luyện trên IAM.

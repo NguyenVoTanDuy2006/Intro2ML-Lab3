@@ -1,36 +1,72 @@
-\subsection{Evaluation Reported in the Original Study}
+\section{Đánh giá trong bài báo gốc}
+\label{sec:original_evaluation}
+
+\subsection{Dữ liệu}
+
+Với tiếng Anh, Wang và Du~\cite{wang2022fast} dùng phần chia chuẩn cho bài toán
+nhận dạng dòng chữ không phụ thuộc người viết của IAM~\cite{marti2002iam}.
+Bảng 3 của bài báo liệt kê 9,862 dòng của 500 người viết, gồm 6,161 dòng
+huấn luyện, 900 dòng từ 46 người viết ở Validation1, 940 dòng từ 43 người viết
+ở Validation2 và 1,861 dòng test. Mỗi người viết chỉ xuất hiện trong một tập.
+
+Hai tập validation có sẵn trong phần chia chuẩn của IAM.\footnote{\href{https://zenodo.org/records/19003721}{Tài liệu bộ dữ liệu IAM}, mục \emph{Large Writer Independent Text Line Recognition Task}.}
+Việc có tập thứ hai cho phép kiểm tra mô hình trên một nhóm người viết khác
+sau khi đã chọn mô hình bằng tập thứ nhất, trong khi vẫn dành tập test cho
+đánh giá cuối. Tài liệu IAM liệt kê hai tập nhưng không quy định vai trò
+riêng cho từng tập. Ở Mục 4.3, Wang và Du dùng Validation1 để chọn mô hình
+nhận dạng cho đánh giá trên test và huấn luyện kết hợp. Bài báo không mô tả
+việc sử dụng Validation2. Bản tái lập cũng chỉ dùng Validation1 để chọn
+checkpoint nhận dạng (Bảng~\ref{tab:iam_split}).
+
+Với tiếng Trung, các tác giả huấn luyện trên CASIA HWDB~\cite{liu2011casia}
+với 7,360 lớp đầu ra, rồi đánh giá trên 3,432 dòng từ 60 người viết trong tập
+thi ICDAR 2013. Những người viết này không xuất hiện trong tập huấn luyện.
+
+\subsection{Chỉ số đánh giá}
+
+Bài báo dùng tỷ lệ lỗi ký tự (CER) cho cả hai ngôn ngữ và báo cáo thêm tỷ lệ lỗi
+từ (WER) cho tiếng Anh. CER tính lỗi thay thế, xóa và chèn theo ký tự, còn WER
+tính các lỗi tương ứng theo từ. Công thức tính trong bản tái lập được trình bày
+ở phương trình~\eqref{eq:error_rate}.
+
+\subsection{Kết quả của bài báo gốc}
 \label{subsec:original_results}
 
-\textit{Datasets and settings.} For HCTR, the authors train on the CASIA
-offline isolated character sets HWDB1.0--1.2 and the training text sets
-HWDB2.0--2.2~\cite{liu2011casia} and evaluate on the ICDAR 2013 competition set,
-which contains 3,432 text lines from 60 writers outside the training data. The
-character inventory has 7,360 classes. For HETR, they use IAM, with 9,862 lines
-from 500 writers divided into one training, two validation, and one test
-set~\cite{marti2002iam}. The IAM recognizer receives line images of height 124
-and width 1751, is augmented with random rotation and shear, and is trained
-with batch size 20 and RMSProp with initial learning rate 0.0005 for 400
-epochs. The IAM style extractor uses batch size 64, the same optimizer and
-learning rate, 400 epochs, and a verification set of 500 lines taken from the
-training set. The experiments were implemented with Kaldi and PyTorch.
+Trên IAM, CER và WER trên tập test giảm qua từng cấu hình khi lần lượt thêm
+HAM, đặc trưng thị giác (Vis) và SEN. Cấu hình cuối đạt CER 5.30\% và WER 18.50\%
+(Bảng~\ref{tab:original_iam_results}).
 
-\textit{Findings.} The character error rate (CER) and, for English, the word
-error rate (WER) are the reported metrics. On ICDAR 2013, the baseline reaches
-a CER of 9.17\%. Connecting separately transformed global and local style
-information gives 8.71\% when the local range is $\tau=3$, and a second epoch of
-joint training lowers this to 8.51\%. Writer-code adaptation using a single
-sentence gives 9.53\% and needs about 40 lines of adaptation data to reach a
-comparable level, while also requiring additional decoding passes. On IAM, the
-test CER falls from 6.39\% for the baseline to 5.64\% with HAM, 5.50\% after
-adding visual features, and 5.30\% after adding SEN; the test WER falls from
-22.03\% to 20.39\%, 19.50\%, and 18.50\%. A t-SNE projection in the paper shows
-that style vectors of the same writer tend to cluster.
+\begin{table}[t]
+\caption{CER và WER (\%) trên IAM, theo Bảng 6 của Wang và Du~\cite{wang2022fast}.}
+\label{tab:original_iam_results}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Validation} & \multicolumn{2}{c}{Test} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Cấu hình & CER & WER & CER & WER \\
+\midrule
+Baseline & 5.29 & 19.83 & 6.39 & 22.03 \\
++ HAM & 4.72 & 18.02 & 5.64 & 20.39 \\
++ HAM + Vis & 4.58 & 17.40 & 5.50 & 19.50 \\
++ HAM + Vis + SEN & 4.40 & 16.60 & 5.30 & 18.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textit{Strengths, limitations, and open problems.} The main strength is that
-adaptation is performed on the line being decoded, with no pseudo-labels or
-per-writer optimization. On the other hand, the style estimate is limited to the
-information in one line. The authors state this and propose a memory mechanism
-that accumulates style information over a writer's data as future work. We also
-note that the IAM comparison does not report repeated runs and that the
-treatment of the recognizer parameters during joint training is described less
-explicitly for IAM than for the Chinese experiments.
+Trên ICDAR 2013, CER giảm từ 9.17\% ở baseline xuống 8.71\% khi kết hợp style
+toàn cục và cục bộ theo Connection 2 với $\tau=3$ (Bảng 5 của bài báo), rồi
+xuống 8.51\% sau hai epoch joint training. Phương pháp writer code đạt CER
+9.53\% khi dùng một dòng và cần khoảng 40 dòng để đạt mức tương đương.
+
+\subsection{Điểm mạnh và hạn chế}
+
+Phương pháp thích nghi từ chính dòng đang nhận dạng, không cần nhãn giả hay
+tối ưu riêng cho từng người viết. Tuy vậy, một dòng ngắn có thể chứa quá ít
+ký tự để thể hiện rõ nét chữ của người viết. Để tận dụng thông tin từ nhiều
+dòng, Wang và Du~\cite{wang2022fast} đề xuất một cơ chế bộ nhớ có thể lưu và
+cập nhật biểu diễn phong cách khi hệ thống nhận dạng thêm dòng của cùng
+người viết. Thông tin tích lũy từ những dòng trước có thể bổ sung cho biểu
+diễn trích từ dòng đang nhận dạng, nhất là khi dòng đó có ít ký tự. Bài báo
+trình bày cơ chế này như một hướng nghiên cứu tiếp theo.

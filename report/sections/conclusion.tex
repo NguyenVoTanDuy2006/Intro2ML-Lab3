@@ -1,24 +1,12 @@
-\section{Conclusion}
+\section{Kết luận}
 \label{sec:conclusion}
 
-We reproduced the English experiments of fast writer adaptation with a style
-extractor network. A rebuilt pipeline obtains test error rates close to the
-published ones for the baseline, the backbone ablations, and the adapted model
-with global and local style, which reaches 5.32\% CER and 18.36\% WER. The
-largest and most reliable gains come from hybrid attention and visual feature
-fusion. Restoring the local style path gave the best test result, but its
-advantage over the unadapted backbone is small, its advantage over global-only
-adaptation is not resolved by our test set, and neither can yet be separated
-from the effect of longer training. We also found that biases injected before
-batch normalization can be accompanied by severe validation instability, and
-that re-estimating the affected statistics from training data, together with a
-restart, was followed by stable validation behaviour.
-
-The immediate next steps are to complete the CVL and Washington evaluation; to
-train a control that fine-tunes M3 for the same budget without style input; to
-evaluate shuffled or constant style vectors; to repeat the key runs with several
-seeds and identical restart histories; and to test whether recalibration alone,
-or a normalization layer placed before the injected bias, removes the
-instability from the start. In the longer term, accumulating style information
-over several lines of a writer, as suggested by the original authors, is a
-natural extension.
+Chúng tôi đã tái lập các thí nghiệm tiếng Anh của fast writer adaptation bằng
+pipeline tự cài đặt. Trên tập IAM sau lọc, CER test là 6.54\% với baseline,
+5.53\% với M3 và 5.32\% (WER 18.36\%) với M4-local. Các giá trị này gần số
+công bố, với giao thức đánh giá khác. Hai bước thêm HAM và ghép đặc trưng
+đều đi kèm mức giảm CER trên IAM và CVL. Trên IAM, khoảng bootstrap theo
+người viết của chênh lệch CER giữa M4-local và M3 chứa 0. Các phép so sánh
+checkpoint chưa tách được đóng góp của phong cách khỏi tác động của việc
+tinh chỉnh thêm. Trên ảnh dòng CVL, hai biến thể M4 cũng chưa cho thấy lợi
+ích về CER so với M3.

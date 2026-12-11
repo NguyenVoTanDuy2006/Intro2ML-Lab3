@@ -1,23 +1,5 @@
 \begin{abstract}
-Fast writer adaptation conditions a writer-independent handwritten text
-recognizer on a style representation extracted from the input line, so that no
-transcription or parameter update is needed for a new writer. We study the
-method of Wang and Du and reproduce its English line recognition experiments on
-the IAM database. Because the released code is incomplete, we rebuilt the
-pipeline as self-contained notebooks and trained three recognizer
-configurations, a writer identification network, and two adapted recognizers,
-one using only the global style vector and one that restores the local style
-path described in the paper. We also report a mismatch between training and
-validation behaviour in the adapted network and a recalibration of the affected
-batch normalization statistics. On the 1,480 usable IAM test lines, the
-character error rate falls from 6.54 percent for the baseline to 5.53 percent
-with hybrid attention and visual feature fusion, to 5.49 percent with global
-style adaptation, and to 5.32 percent with global and local style adaptation;
-the corresponding word error rates are 22.24, 18.96, 18.77, and 18.36 percent.
-These values are close to the published ones. A paired bootstrap shows that the
-gains of the two backbone components are much clearer than the gain of style
-adaptation, which is small and cannot be separated from the effect of
-additional fine-tuning. An evaluation protocol on the CVL and Washington
-databases has been prepared, but its recognition results are not included in
-this version.
+    Thích nghi nhanh theo người viết (Fast Writer Adaptation) điều kiện hóa bộ nhận dạng độc lập với người viết bằng biểu diễn phong cách trích từ chính dòng chữ đầu vào. Khi nhận dạng chữ của người viết mới, mô hình không cần phiên âm hay cập nhật tham số. Chúng tôi tái lập các thí nghiệm tiếng Anh của Wang và Du trên IAM bằng một pipeline tự cài đặt dựa trên bài báo và mã công bố. Sau khi lọc theo trạng thái phân đoạn, tập đánh giá còn 1,480 trong 1,861 dòng test IAM, tương ứng loại 20.5\%. CER lần lượt là 6.54\% ở baseline, 5.53\% ở cấu hình có hybrid attention và ghép đặc trưng thị giác, và 5.32\% ở cấu hình thích nghi phong cách toàn cục kết hợp cục bộ. Mức 5.32\% gần với 5.30\% của Wang và Du, trong khi hai kết quả được đo theo các giao thức đánh giá khác nhau.
+    Để khắc phục CER tăng đột biến khi đánh giá bản tái lập, chúng tôi hiệu chỉnh thống kê BatchNorm ở ba lớp nhận bias phong cách. Trên cùng checkpoint M4-global với trọng số giữ nguyên, CER trên 747 dòng Validation1 giảm từ 18.57\% xuống 4.76\%.
+    Khi áp dụng không huấn luyện thêm lên 10,980 ảnh dòng của 310 người viết thuộc bộ CVL, mô hình có style adaptation không tốt hơn backbone (CER 17.37\% và 17.39\% so với 17.29\%). Sau khi chuẩn hóa dấu câu ở cả dự đoán và tham chiếu, CER trên CVL giảm từ 17.29--18.43\% xuống 11.54--12.88\% trong một phân tích độ nhạy thực hiện sau khi xem kết quả.
 \end{abstract}
