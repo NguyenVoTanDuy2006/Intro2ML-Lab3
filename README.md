@@ -137,7 +137,7 @@ Notebook [`benchmark-iam-ocr.ipynb`](notebook/HETR/benchmark-iam-ocr.ipynb):
 2. Chạy với `MODE = "preflight"` để kiểm tra hash, contract và forward của 5 mô hình.
 3. Đổi `MODE = "benchmark"` để tính CER/WER trên IAM test.
 
-### 2. Train lại từ đầu
+### 2. Huấn luyện và tinh chỉnh
 
 Seed 42, ảnh 124×1751, RMSProp 0,0005, tối đa 400 epoch.
 
@@ -147,12 +147,12 @@ Seed 42, ảnh 124×1751, RMSProp 0,0005, tối đa 400 epoch.
 | SEN | [`train-sen.ipynb`](notebook/HETR/train-sen.ipynb) | 2 GPU, batch 64; chọn theo top-1 trên holdout |
 | M4 | [`train-fwa.ipynb`](notebook/HETR/train-fwa.ipynb) | `STYLE_VARIANT` = `global` hoặc `connection2_tau3`; DDP 2 GPU, batch 16 |
 
-- Chạy theo thứ tự `MODE = "smoke"` → `"preflight"` → `"train"`. Riêng `train-fwa.ipynb` đang để mặc định `"train"`, hãy đổi trước khi chạy lần đầu.
+- Chạy theo thứ tự `MODE = "smoke"` → `"preflight"` → `"train"`. `train-fwa.ipynb` mặc định `"preflight"`.
 - `train-fwa.ipynb` tìm `M3_best.pt` và `SEN_best.pt` trong dataset `iam-fast-english-checkpoints`. Nếu dùng bộ `output/checkpoints/`, sửa `M3_CHECKPOINT` và `SEN_CHECKPOINT`.
 - Session Kaggle có giới hạn thời gian; gắn output cũ làm input và để `RESUME = "auto"`.
 - Checkpoint chọn bằng validation1 CER, hòa thì xét WER. Test chỉ chạy khi bật `RUN_FINAL_TEST` sau khi đã khóa checkpoint.
 
-> **Tái huấn luyện M4.** Hai checkpoint cuối khởi tạo từ các lượt trước (global ở epoch 119, local ở epoch 19) và có hiệu chỉnh BatchNorm trên ba lớp nhận bias trước validation. `train-fwa.ipynb` trong snapshot `ea8aec3` chưa có bước hiệu chỉnh đã dùng khi tạo các checkpoint cuối. Xem cấu hình tại [manifest M4-global](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/checkpoints/M4/global/run_manifest.json) và [M4-local](https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/blob/ea8aec3e700aa046e4197017cdda8e88ac5317d5/output/checkpoints/M4/local/run_manifest.json). Dùng checkpoint v13 để đánh giá lại; huấn luyện từ notebook hiện có có thể cho số khác.
+> **Tinh chỉnh M4.** Notebook hợp nhất hai lượt Kaggle global v37 và local v12. Hai biến thể khởi tạo từ checkpoint của lượt trước (epoch 119 và 19) và hiệu chỉnh thống kê BatchNorm trên ba lớp nhận bias trước Validation1. Để chạy lại từ điểm khởi đầu, cần đúng `best.pt` và `history.json` đã ghim SHA-256. Để tiếp tục, dùng checkpoint của lượt tinh chỉnh tương thích. Bộ checkpoint v13 dùng để đánh giá lại hai checkpoint đã khóa ở epoch 334 và 356.
 
 Chi tiết từng notebook: [`notebook/HETR/README.md`](notebook/HETR/README.md).
 

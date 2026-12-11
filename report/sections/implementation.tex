@@ -15,8 +15,8 @@ sang bộ dữ liệu khác.
 Mã do tác giả công bố ở commit
 \href{https://github.com/Wukong90/Fast-Writer-Adaptation/tree/5e868b55eafb7acdfef915b995ffb827fc5b03bd}{\texttt{5e868b55}}
 cung cấp ba giai đoạn xử lý cho IAM. Repository thiếu checkpoint và danh
-sách phiên bản thư viện. Các script huấn luyện cũng giả định các thư mục ghi
-log và trọng số đã tồn tại, còn script \texttt{test.py} có lỗi cú pháp.
+sách phiên bản thư viện. Các mã nguồn huấn luyện cũng giả định các thư mục ghi
+log và trọng số đã tồn tại, còn mã nguồn \texttt{test.py} có lỗi cú pháp.
 Ở bước gom batch, mã công bố truyền chiều rộng của ảnh cho
 \texttt{pack\_padded\_sequence} nhưng đặt kênh ở trục mà hàm này đọc như chiều
 chuỗi. Các notebook tái lập đệm ảnh về cùng kích thước rồi xếp trực tiếp
@@ -260,6 +260,6 @@ M4-local & M3 + SEN encoder + global--local bridge & 5,715,345 \\
 
 Các adapter là phép chiếu linear, không có activation $f$ trong
 \eqref{eq:style_transformation}. Joint training
-cập nhật cả recognizer, như script tiếng Anh công bố, dù giai đoạn (3) của bài
+cập nhật cả recognizer, như script tiếng Anh công bố, khác với giai đoạn (3) của bài
 báo chỉ nêu $\Gamma$ và $\Lambda$. Batch 16 được chia trên hai GPU, nên mỗi
 replica tính thống kê batch normalization từ tám dòng.

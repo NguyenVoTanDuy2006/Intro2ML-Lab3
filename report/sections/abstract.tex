@@ -1,5 +1,18 @@
 \begin{abstract}
-    Thích nghi nhanh theo người viết (Fast Writer Adaptation) điều kiện hóa bộ nhận dạng độc lập với người viết bằng biểu diễn phong cách trích từ chính dòng chữ đầu vào. Khi nhận dạng chữ của người viết mới, mô hình không cần phiên âm hay cập nhật tham số. Chúng tôi tái lập các thí nghiệm tiếng Anh của Wang và Du trên IAM bằng một pipeline tự cài đặt dựa trên bài báo và mã công bố. Sau khi lọc theo trạng thái phân đoạn, tập đánh giá còn 1,480 trong 1,861 dòng test IAM, tương ứng loại 20.5\%. CER lần lượt là 6.54\% ở baseline, 5.53\% ở cấu hình có hybrid attention và ghép đặc trưng thị giác, và 5.32\% ở cấu hình thích nghi phong cách toàn cục kết hợp cục bộ. Mức 5.32\% gần với 5.30\% của Wang và Du, trong khi hai kết quả được đo theo các giao thức đánh giá khác nhau.
-    Để khắc phục CER tăng đột biến khi đánh giá bản tái lập, chúng tôi hiệu chỉnh thống kê BatchNorm ở ba lớp nhận bias phong cách. Trên cùng checkpoint M4-global với trọng số giữ nguyên, CER trên 747 dòng Validation1 giảm từ 18.57\% xuống 4.76\%.
-    Khi áp dụng không huấn luyện thêm lên 10,980 ảnh dòng của 310 người viết thuộc bộ CVL, mô hình có style adaptation không tốt hơn backbone (CER 17.37\% và 17.39\% so với 17.29\%). Sau khi chuẩn hóa dấu câu ở cả dự đoán và tham chiếu, CER trên CVL giảm từ 17.29--18.43\% xuống 11.54--12.88\% trong một phân tích độ nhạy thực hiện sau khi xem kết quả.
+Chúng tôi tái lập phương pháp thích nghi nhanh theo người viết của Wang và Du
+cho bài toán nhận dạng chữ viết tay tiếng Anh. Phương pháp dùng mạng trích
+xuất phong cách (SEN) để điều chỉnh bộ nhận dạng theo nét viết trong chính
+ảnh dòng đầu vào. Trên IAM, cấu hình kết hợp phong cách toàn cục và cục bộ
+đạt tỷ lệ lỗi ký tự (CER) và tỷ lệ lỗi từ (WER) thấp nhất trong năm cấu hình
+được đánh giá. Khi chỉ chấm 1.480 dòng test có trạng thái phân đoạn
+\texttt{ok}, CER và WER lần lượt là 5,32\% và 18,36\%. Khi chấm đủ
+1.861 dòng bằng cùng bộ trọng số, hai tỷ lệ tăng lên 6,31\% và 20,53\%.
+Trong một phép đối chứng trên tập xác thực IAM, việc ước lượng lại thống kê
+BatchNorm từ ảnh huấn luyện làm CER của một checkpoint dùng phong cách toàn
+cục giảm từ 18,57\% xuống 4,76\% với trọng số giữ cố định.
+Trên 10.980 dòng CVL, cấu hình kết hợp hai loại phong cách đạt CER 17,39\%,
+trong khi bộ nhận dạng chưa bổ sung SEN đạt 17,29\%.
+Chúng tôi tích hợp bộ nhận dạng vào ứng dụng tách dòng và tạo bản chép
+có thể hiệu đính. Trên bốn trang bản thảo Bentham R0, CER trước hiệu đính
+là 68,42\%.
 \end{abstract}

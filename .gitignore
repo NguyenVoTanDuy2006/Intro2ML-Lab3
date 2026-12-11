@@ -50,6 +50,7 @@ artifacts/chinese/
 !/data/**/
 !/data/raw/**/README.md
 !/data/raw/**/dataset-metadata.json
+!/data/bentham-selected-pages/result.csv
 !/data/newDataset/README.md
 !/data/newDataset/*.py
 !/data/newDataset/manifest.csv

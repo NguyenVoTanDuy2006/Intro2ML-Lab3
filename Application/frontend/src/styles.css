@@ -336,7 +336,7 @@ h2 { margin: 0; font-size: 23px; }
 .result-panel { display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0; }
 .result-panel p { margin: 0; }
 .line-crops, .result-transcript { margin-top: 20px; }
-.result-panel .preprocessed-results { margin-top: 0; }
+.result-panel .result-transcript { margin-top: 0; }
 .line-crops h4 { margin: 0 0 8px; font-size: 15px; }
 .line-crops ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .line-crops li {

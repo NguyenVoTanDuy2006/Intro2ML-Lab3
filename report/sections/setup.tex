@@ -5,9 +5,11 @@
 
 \subsubsection{Dữ liệu và cách chia}
 
-Bảng~\ref{tab:iam_split} cho các phần chia của IAM~\cite{marti2002iam}. Loader
-của chúng tôi chỉ giữ dòng có trạng thái segmentation \texttt{ok}, loại 1,424
-trong 9,862 dòng. Riêng tập test giữ 1,480 trong 1,861 dòng (loại 20.5\%).
+Bảng~\ref{tab:iam_split} cho các phần chia của IAM~\cite{marti2002iam}.
+Bộ lọc \texttt{ok} chỉ giữ các dòng được đánh dấu phân đoạn thành công.
+Nhóm dùng bộ lọc này khi huấn luyện, chọn checkpoint và trong lượt chấm
+1,480 dòng test \texttt{ok}. Lượt chấm thứ hai tắt bộ lọc riêng cho test,
+đọc đủ 1,861 dòng với cùng checkpoint, tiền xử lý và giải mã.
 Bảng 3 của bài báo liệt kê kích thước trước khi lọc. Danh sách dòng thực sự
 được chấm trong Bảng 6 chưa được xác nhận. Train, validation1,
 validation2 và test không chung dòng cũng không chung người viết. Tập train dùng
@@ -23,7 +25,7 @@ holdout tách từ phần train.
 \footnotesize
 \begin{tabular}{@{}lrrrl@{}}
 \toprule
-Phần chia & Gốc & Dùng & Writer & Mục đích \\
+Phần chia & Gốc & Có lọc & Writer & Mục đích \\
 \midrule
 Train & 6,161 & 5,419 & 283 & Học tham số \\
 Validation1 & 900 & 747 & 46 & Chọn mô hình \\
@@ -68,6 +70,47 @@ Epoch được chọn & 192/153/222 & 338 \\
 \end{tabular}
 \end{table}
 
+\subsubsection{Huấn luyện và chọn checkpoint M4}
+
+Hai lượt huấn luyện M4 ban đầu khởi tạo từ M3 (epoch 222) và SEN
+(epoch 338). Để tạo các checkpoint dùng trong benchmark, nhóm nạp lại
+trọng số \texttt{best.pt} của chính từng biến thể ở epoch ghi trong
+Bảng~\ref{tab:m4_checkpoint_selection}, rồi khởi tạo lại optimizer và
+trạng thái sinh số ngẫu nhiên. Nhóm hiệu chỉnh thống kê của ba lớp BatchNorm
+nhận bias phong cách khi chấm lại checkpoint khởi đầu và trước mỗi lần
+chấm Validation1 sau một epoch. Bước hiệu chỉnh dùng $64\times8$ ảnh có
+áp dụng augmentation từ tập huấn luyện IAM, với seed 123. Sau khi chấm,
+nhóm khôi phục thống kê trước hiệu chỉnh để tiếp tục huấn luyện và lưu
+thống kê đã hiệu chỉnh vào \texttt{best.pt} khi checkpoint được chọn.
+
+\begin{table}[t]
+\caption{Huấn luyện và chọn checkpoint M4 trên Validation1}
+\label{tab:m4_checkpoint_selection}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lXXXr@{}}
+\toprule
+Biến thể  & Optimizer & Hiệu chỉnh BN & Epoch chọn \\
+\midrule
+M4-global & RMSProp mới, $0{,}0005$ &
+Trước mỗi lần chấm & 334 \\
+M4-local & RMSProp mới, $0{,}0005$ &
+Trước mỗi lần chấm & 356 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nhóm chọn checkpoint theo CER thấp nhất trên Validation1, rồi xét WER
+thấp hơn và epoch sớm hơn nếu hòa. CER Validation1 của hai checkpoint
+được chọn lần lượt là $4{,}42\%$ và $4{,}45\%$. Notebook \texttt{train-fwa.ipynb} tại commit \texttt{ea8aec3}
+thiếu bước hiệu chỉnh này, nên riêng notebook đó chưa đủ để lặp lại hai
+lượt huấn luyện cuối.
+
+Phép chẩn đoán ở Phụ lục~\ref{sec:difficulties} ghi nhận CER Validation1
+giảm từ $18{,}57\%$ xuống $4{,}76\%$ khi hiệu chỉnh checkpoint
+M4-global \texttt{last326}. Benchmark IAM và CVL dùng hai tệp
+\texttt{best.pt} ở epoch 334 và 356.
+
 \subsubsection{Chỉ số đánh giá}
 
 Các dòng test được greedy decoding: lấy class xác suất cao nhất tại mỗi bước,
@@ -85,7 +128,7 @@ tốt; CER đo chất lượng nhận dạng cục bộ, còn WER khắt khe hơ
 là sai cả từ. Giá trị có thể vượt 100\% khi chèn thừa nhiều ký tự.
 
 Nhóm ước lượng độ bất định bằng paired bootstrap~\cite{efron1993bootstrap},
-trước hết lấy mẫu lại 232 form trên tập test. Vì một người viết có thể đóng
+trước hết lấy mẫu lại 232 form trên 1,480 dòng test \texttt{ok}. Vì một người viết có thể đóng
 góp nhiều form, nhóm tính thêm khoảng theo cụm người viết, dùng
 \texttt{forms.txt} để ghép các form của cùng một người trong số 128 người
 viết. Mỗi cách lấy mẫu dùng 10,000 lượt có hoàn lại với seed 42, dùng chung
@@ -94,88 +137,152 @@ phản ánh biến thiên do lấy mẫu tập test. Biến thiên giữa các l
 cần được đánh giá bằng nhiều seed.
 
 \subsection{Đánh giá chuyển bộ dữ liệu trên CVL}
+% \label{subsec:cross_dataset_setup}
+
+% \subsubsection{Dữ liệu và cách chia}
+
+% Phạm vi đánh giá CVL 1.1~\cite{kleber2013cvl} trong báo cáo giới hạn ở ảnh
+% dòng tiếng Anh (\texttt{line}) có phiên âm tham chiếu xác định được. Nhóm lấy ảnh dòng từ
+% cả \texttt{trainset} và \texttt{testset}, giữ tên phần chia gốc để truy vết
+% và dùng toàn bộ các dòng đủ điều kiện để đánh giá chuyển bộ dữ liệu.
+
+% Tập đánh giá gồm 10,980 ảnh dòng của 310 người viết
+% (Bảng~\ref{tab:cvl_split}). Phiên âm tham chiếu của các dòng này chứa
+% 470,842 ký tự và 84,514 từ.
+
+% \begin{table}[t]
+% \caption{Số ảnh dòng tiếng Anh của CVL dùng để đánh giá theo phần chia gốc.}
+% \label{tab:cvl_split}
+% \centering
+% \footnotesize
+% \begin{tabular}{@{}lr@{}}
+% \toprule
+% Phần chia gốc & Ảnh dòng \\
+% \midrule
+% \texttt{trainset} & 1,396 \\
+% \texttt{testset} & 9,584 \\
+% \midrule
+% Tổng & 10,980 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+% \subsubsection{Tạo danh sách ảnh và phiên âm đánh giá}
+
+% Nhóm giữ ảnh \texttt{line} của CVL 1.1 từ cả \texttt{trainset} và
+% \texttt{testset} khi xác định được một vùng phiên âm cho dòng. Nhóm loại
+% đoạn \emph{Faust} tiếng Đức theo mã văn bản 6 trong ID mẫu. Mã \path{data/newDataset/build_manifest.py}
+% lấy ID dòng từ tên ảnh và bỏ chỉ số dòng cuối để tìm ID trang. Trong tệp
+% PAGE XML của trang, mã tìm vùng dòng có cùng ID với ảnh, lấy thuộc tính
+% \texttt{text} của các vùng từ theo thứ tự XML và nối chúng bằng một dấu
+% cách. Phép chấm chính đọc nguyên chuỗi \texttt{plain\_text} trong manifest,
+% giữ chữ hoa, chữ thường, dấu câu và dấu phụ. Phép chuẩn hóa dấu câu ở mục
+% chỉ số đánh giá được thực hiện riêng sau khi có dự đoán.
+
+% Danh sách đã lưu tại \path{output/benchmark/CVL/eligible_samples.csv.gz}.
+% Khi tái chấm, lọc \texttt{source\_id=CVL-1.1} và
+% \texttt{sample\_type=line}, lấy ảnh theo \texttt{image\_path}, rồi ghép
+% dự đoán với \texttt{reference\_text} bằng \texttt{sample\_key} cho từng
+% mô hình. Danh sách này có $1\,396 + 9\,584 = 10\,980$ dòng,
+% $470\,842$ ký tự kể cả dấu cách và $84\,514$ từ khi tách bằng khoảng trắng.
+
+% \subsubsection{Cấu hình và môi trường đánh giá}
+
+% Nhóm nạp năm checkpoint M1, M2, M3, M4-global và M4-local đã chọn trên IAM,
+% đối chiếu SHA-256 với lần đánh giá IAM, rồi cho từng mô hình nhận dạng cùng
+% danh sách ảnh CVL. Dữ liệu CVL chỉ dùng để suy luận, với trọng số và thống
+% kê BatchNorm được giữ cố định. Ảnh được chuyển sang thang xám, thu nhỏ giữ
+% tỉ lệ khi vượt khung rồi đệm vào giữa khung $124\times1751$ pixel. Lần
+% đánh giá chạy trên Kaggle với hai GPU Tesla T4, PyTorch 2.11.0, CUDA 13.0
+% và batch size 16.
+
+% \subsubsection{Chỉ số đánh giá}
+
+% Với mỗi ảnh dòng, mô hình dùng cùng bộ ký tự và greedy CTC như ở IAM. CER
+% được tính trên các ký tự và WER được tính trên các từ trong phiên âm của
+% từng dòng theo phương trình~\eqref{eq:error_rate}. Phép chấm chính dùng
+% nguyên văn phiên âm CVL, gồm chữ hoa, chữ thường và dấu câu. Sau khi xem
+% kết quả, nhóm tính thêm CER và WER khi chuẩn hóa dấu câu ở cả dự đoán và
+% tham chiếu để khảo sát độ nhạy với quy ước phiên âm.
+
+% Để so sánh CER trên ảnh dòng, mỗi lượt paired bootstrap lấy mẫu có hoàn
+% lại từ 310 người viết và dùng cùng mẫu người viết cho cả hai mô hình. Nhóm
+% thực hiện 10,000 lượt với seed 42 và báo cáo khoảng percentile 95\%.
+
+
 \label{subsec:cross_dataset_setup}
 
-\subsubsection{Dữ liệu và cách chia}
+\subsubsection{Dữ liệu đánh giá}
 
-Phạm vi đánh giá CVL 1.1~\cite{kleber2013cvl} trong báo cáo giới hạn ở ảnh
-dòng tiếng Anh (\texttt{line}) có phiên âm tham chiếu xác định được. Nhóm lấy ảnh dòng từ
-cả \texttt{trainset} và \texttt{testset}, giữ tên phần chia gốc để truy vết
-và dùng toàn bộ các dòng đủ điều kiện để đánh giá chuyển bộ dữ liệu.
+Nhằm đánh giá khả năng tổng quát hóa của mô hình trên bộ dữ liệu
+khác với dữ liệu huấn luyện, nhóm sử dụng bộ dữ liệu CVL 1.1~\cite{kleber2013cvl}.
 
-Tập đánh giá gồm 10,980 ảnh dòng của 310 người viết
-(Bảng~\ref{tab:cvl_split}). Phiên âm tham chiếu của các dòng này chứa
-470,842 ký tự và 84,514 từ.
+Phạm vi đánh giá giới hạn ở các ảnh dòng chữ viết tay tiếng Anh
+có phiên âm tham chiếu xác định được. Các mẫu được thu thập từ
+cả hai tập \texttt{trainset} và \texttt{testset} của CVL,
+đồng thời loại bỏ các mẫu thuộc văn bản tiếng Đức.
+
+Tập đánh giá cuối cùng gồm 10,980 ảnh dòng của 310 người viết,
+với tổng cộng 470,842 ký tự và 84,514 từ.
+Phân bố dữ liệu được trình bày trong Bảng~\ref{tab:cvl_split}.
 
 \begin{table}[t]
-\caption{Số ảnh dòng tiếng Anh của CVL dùng để đánh giá theo phần chia gốc.}
+\caption{Phân bố dữ liệu CVL sử dụng trong đánh giá.}
 \label{tab:cvl_split}
 \centering
 \footnotesize
 \begin{tabular}{@{}lr@{}}
 \toprule
-Phần chia gốc & Ảnh dòng \\
+Phần chia gốc & Số ảnh dòng \\
 \midrule
 \texttt{trainset} & 1,396 \\
-\texttt{testset} & 9,584 \\
+\texttt{testset}  & 9,584 \\
 \midrule
 Tổng & 10,980 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsubsection{Cấu hình và môi trường đánh giá}
+Phiên âm tham chiếu được trích xuất từ dữ liệu chú thích
+đi kèm của CVL và giữ nguyên chữ hoa, chữ thường,
+dấu câu và dấu phụ nhằm bảo đảm tính nhất quán
+trong quá trình đánh giá.
 
-Nhóm nạp năm checkpoint M1, M2, M3, M4-global và M4-local đã chọn trên IAM,
-đối chiếu SHA-256 với lần đánh giá IAM, rồi cho từng mô hình nhận dạng cùng
-danh sách ảnh CVL. Dữ liệu CVL chỉ dùng để suy luận, với trọng số và thống
-kê BatchNorm được giữ cố định. Ảnh được chuyển sang thang xám, thu nhỏ giữ
-tỉ lệ khi vượt khung rồi đệm vào giữa khung $124\times1751$ pixel. Lần
-đánh giá chạy trên Kaggle với hai GPU Tesla T4, PyTorch 2.11.0, CUDA 13.0
-và batch size 16.
+\subsubsection{Phương pháp đánh giá}
+
+Nhóm sử dụng năm mô hình M1, M2, M3, M4-global và M4-local
+đã được huấn luyện và lựa chọn trên bộ dữ liệu IAM để
+đánh giá trực tiếp trên CVL.
+
+Toàn bộ trọng số và thống kê BatchNorm của các mô hình
+được giữ nguyên, không thực hiện huấn luyện bổ sung
+hay tinh chỉnh trên dữ liệu CVL. Điều này cho phép
+đánh giá khả năng tổng quát hóa của từng kiến trúc
+khi chuyển sang một bộ dữ liệu khác.
+
+Các ảnh đầu vào được tiền xử lý theo cùng quy trình
+đã sử dụng trên IAM, bao gồm chuyển sang ảnh thang xám,
+điều chỉnh kích thước và đệm ảnh vào khung
+$124\times1751$ pixel. Tất cả mô hình được đánh giá
+trên cùng một tập dữ liệu để bảo đảm tính nhất quán
+khi so sánh kết quả.
 
 \subsubsection{Chỉ số đánh giá}
 
-Với mỗi ảnh dòng, mô hình dùng cùng bộ ký tự và greedy CTC như ở IAM. CER
-được tính trên các ký tự và WER được tính trên các từ trong phiên âm của
-từng dòng theo phương trình~\eqref{eq:error_rate}. Phép chấm chính dùng
-nguyên văn phiên âm CVL, gồm chữ hoa, chữ thường và dấu câu. Sau khi xem
-kết quả, nhóm tính thêm CER và WER khi chuẩn hóa dấu câu ở cả dự đoán và
-tham chiếu để khảo sát độ nhạy với quy ước phiên âm.
+Hiệu quả nhận dạng được đánh giá thông qua hai chỉ số
+CER (Character Error Rate) và WER (Word Error Rate)
+theo phương trình~\eqref{eq:error_rate}.
 
-Để so sánh CER trên ảnh dòng, mỗi lượt paired bootstrap lấy mẫu có hoàn
-lại từ 310 người viết và dùng cùng mẫu người viết cho cả hai mô hình. Nhóm
-thực hiện 10,000 lượt với seed 42 và báo cáo khoảng percentile 95\%.
+Các mô hình sử dụng cùng bộ ký tự và phương pháp
+giải mã greedy CTC như trong đánh giá trên IAM.
+Kết quả chính được tính dựa trên phiên âm gốc của CVL.
+Ngoài ra, nhóm thực hiện đánh giá bổ sung với dấu câu
+được chuẩn hóa nhằm khảo sát ảnh hưởng của sự khác biệt
+về quy ước phiên âm giữa hai bộ dữ liệu.
 
-\subsection{Mã nguồn và bộ dữ liệu}
+Để đánh giá độ tin cậy của sự chênh lệch CER giữa
+các mô hình, nhóm sử dụng phương pháp paired bootstrap
+theo người viết với 10,000 lượt lấy mẫu và báo cáo
+khoảng tin cậy 95\%.
 
-\textbf{Mã nguồn và trọng số.} Repository
-\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}{Intro2ML-Lab3 trên GitHub}
-hiện ở chế độ riêng tư. Các notebook IAM và bản ghi dự đoán IAM/CVL được
-định vị tại commit
-\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3/tree/ea8aec3e700aa046e4197017cdda8e88ac5317d5}{\texttt{ea8aec3}}
-của nhánh \texttt{train-ocr/sen}. Các trọng số dùng để đánh giá nằm trong
-\href{https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints}{bộ checkpoint IAM trên Kaggle},
-phiên bản 13. Cần được cấp quyền để truy cập repository và bộ trọng số.
-Khi đánh giá lại, đối chiếu SHA-256 của các tệp \texttt{best.pt} với
-manifest của lần chạy. Notebook \texttt{train-fwa} tại commit này thiếu bước
-hiệu chỉnh BatchNorm của hai lượt huấn luyện tạo checkpoint M4 cuối
-(Mục~\ref{sec:difficulties}).
-
-\textbf{Tính lại số liệu từ dự đoán.} Lấy thư mục \texttt{output/} từ commit
-\texttt{ea8aec3} và tệp \texttt{forms.txt} từ bộ IAM. Từ checkout nhánh
-\texttt{report}, chạy lệnh dưới đây, với \texttt{OUTPUT} và \texttt{FORMS}
-là hai đường dẫn tương ứng. Lệnh tính lại CER/WER test, phân tích lỗi và
-khoảng bootstrap mà không cần nạp checkpoint.
-\begin{verbatim}
-python report/analysis/make_results.py \
-  "$OUTPUT" --stats-only \
-  --iam-forms "$FORMS"
-\end{verbatim}
-
-\textbf{Bộ dữ liệu.} Dự án dùng hai bộ dữ liệu chữ viết tay công khai.
-\href{https://zenodo.org/records/19003721}{IAM Handwriting Database~3.0}~\cite{marti2002iam}
-được dùng để huấn luyện, chọn mô hình và đánh giá trên tập test.
-\href{https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/}{CVL Database~1.1}~\cite{kleber2013cvl}
-cung cấp ảnh dòng tiếng Anh để đánh giá khả năng chuyển sang dữ liệu khác
-của các mô hình đã huấn luyện trên IAM.
+Xem Phụ lục~\ref{app:resources} để truy cập mã nguồn, dữ liệu và hướng dẫn tái tạo các bảng kết quả.

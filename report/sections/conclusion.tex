@@ -2,11 +2,17 @@
 \label{sec:conclusion}
 
 Chúng tôi đã tái lập các thí nghiệm tiếng Anh của fast writer adaptation bằng
-pipeline tự cài đặt. Trên tập IAM sau lọc, CER test là 6.54\% với baseline,
-5.53\% với M3 và 5.32\% (WER 18.36\%) với M4-local. Các giá trị này gần số
-công bố, với giao thức đánh giá khác. Hai bước thêm HAM và ghép đặc trưng
-đều đi kèm mức giảm CER trên IAM và CVL. Trên IAM, khoảng bootstrap theo
-người viết của chênh lệch CER giữa M4-local và M3 chứa 0. Các phép so sánh
-checkpoint chưa tách được đóng góp của phong cách khỏi tác động của việc
-tinh chỉnh thêm. Trên ảnh dòng CVL, hai biến thể M4 cũng chưa cho thấy lợi
-ích về CER so với M3.
+pipeline tự cài đặt. Trên 1,480 dòng IAM test có lọc theo tác giả, M4-local đạt
+5.32\% CER và 18.36\% WER. Trên toàn bộ 1,861 dòng, cùng checkpoint đạt
+6.31\% CER và 20.53\% WER. M4-local có CER và WER thấp nhất trong năm cấu
+hình ở cả hai lượt chấm. Hai bước thêm HAM và ghép đặc trưng
+đều đi kèm mức giảm CER trên IAM và CVL. Trên 1,480 dòng IAM có lọc nhãn, khoảng bootstrap theo
+người viết của chênh lệch CER giữa M4-local và M3 chứa 0.
+
+Nhóm tích hợp bộ nhận dạng vào ứng dụng số hóa ảnh trang viết tay
+tiếng Anh và thử trên bốn trang Bentham R0. CER trước hiệu đính đạt
+68,42\% theo bản ghi của lượt thử. Thời gian hoàn thành sau hiệu
+đính chưa được xác định. Hai bản chép cuối trùng nội dung trên hai
+trang và nguồn gốc độc lập của chúng chưa được xác nhận, nên chưa
+đủ bằng chứng để kết luận về độ chính xác tương đương hoặc mức
+tiết kiệm thời gian so với gõ tay.

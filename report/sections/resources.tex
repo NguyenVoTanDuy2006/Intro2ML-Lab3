@@ -1,0 +1,65 @@
+\section{Mã nguồn và bộ dữ liệu}
+\label{app:resources}
+
+\textbf{Mã nguồn và trọng số.} Repository
+\href{https://github.com/NguyenVoTanDuy2006/Intro2ML-Lab3}{Intro2ML-Lab3 trên GitHub}.  Các checkpoint dùng để đánh giá nằm trong
+\href{https://www.kaggle.com/datasets/nvtd1796/iam-fast-fwa-checkpoints}{bộ checkpoint IAM trên Kaggle},
+phiên bản 13.
+Khi đánh giá lại, đối chiếu SHA-256 của các tệp \texttt{best.pt} với
+manifest của lần chạy. Notebook \texttt{train-fwa} tại commit này thiếu bước
+hiệu chỉnh BatchNorm của hai lượt huấn luyện tạo checkpoint M4 cuối
+(Phụ lục~\ref{sec:difficulties}).
+
+\begin{table*}[t]
+\caption{Cách tái tạo các bảng kết quả}
+\label{tab:reproduce_results}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{.16\textwidth}XXX@{}}
+\toprule
+Kết quả & Đầu vào & Notebook hoặc script & Đầu ra để đối chiếu \\
+\midrule
+CER/WER trên IAM test có lọc &
+IAM test sau lọc và năm checkpoint IAM v13 &
+\path{notebook/HETR/benchmark-iam-ocr.ipynb} với \texttt{MODE="benchmark"} &
+\texttt{summary.csv} của lượt có lọc, $1\,480$ dòng mỗi mô hình. \\
+\addlinespace
+CER/WER trên IAM test tắt lọc &
+Toàn bộ IAM test và cùng năm checkpoint IAM v13 &
+Cấu hình benchmark tắt lọc \texttt{ok} riêng cho test. Có thể tính lại
+CER/WER từ \texttt{predictions-4.csv} theo phương trình~\eqref{eq:error_rate}. &
+\path{IAM/without_ok_loader/summary.csv}, $1\,861$ dòng mỗi mô hình. \\
+\addlinespace
+CER/WER trên ảnh dòng CVL &
+Gói CVL, danh sách mẫu đã lưu và cùng năm checkpoint IAM v13 &
+\texttt{benchmark-\allowbreak handwriting-\allowbreak collection.ipynb} mô tả quy trình tham khảo.
+Để kiểm tra lại bảng từ dự đoán đã lưu, lọc nhóm \texttt{CVL-1.1/line} và tổng hợp theo mô hình. &
+\path{output/benchmark/CVL/summary_line.csv}, $10\,980$ dòng mỗi mô hình. \\
+\addlinespace
+Phân tích lỗi và khoảng bootstrap &
+Dự đoán IAM và CVL đã lưu cùng \texttt{forms.txt} của IAM &
+\path{report/analysis/make_results.py} với \texttt{--stats-only} và \texttt{--iam-forms} &
+CER/WER, thống kê lỗi và khoảng bootstrap dùng trong mục Kết quả. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Hồ sơ hai lượt IAM nằm dưới \path{output/benchmark/IAM/}, trong các thư mục
+\texttt{with\_ok \_loader} (tên thư mục có một dấu cách) và
+\texttt{without\_ok\_loader}. Mỗi thư mục có \texttt{summary.csv}, dự đoán
+theo dòng và manifest. Notebook ở commit \texttt{ea8aec3} kiểm tra số dòng
+test và fingerprint theo lượt có lọc. 
+
+Phiên CVL trên Kaggle đọc ảnh từ gói đã tiền xử lý \texttt{cvl-prepared}.
+Tệp \path{output/benchmark/CVL/predictions.csv.partial.gz} chứa đủ
+$477\,470$ dự đoán, gồm $54\,900$ dự đoán ảnh dòng. Nhóm khôi phục
+\texttt{summary\_line.csv} trên CPU bằng cách cộng số lỗi và số đơn vị
+tham chiếu theo mô hình trên nhóm ảnh dòng, rồi tính CER/WER theo
+phương trình~\eqref{eq:error_rate}.
+
+\textbf{Bộ dữ liệu.} Dự án dùng hai bộ dữ liệu chữ viết tay công khai.
+\href{https://zenodo.org/records/19003721}{IAM Handwriting Database~3.0} \href{https://www.kaggle.com/datasets/khangl123/iam-dataset}{(Kaggle)}~\cite{marti2002iam}
+được dùng để huấn luyện, chọn mô hình và đánh giá trên tập test.
+\href{https://cvl.tuwien.ac.at/research/cvl-databases/an-off-line-database-for-writer-retrieval-writer-identification-and-word-spotting/}{CVL Database~1.1} (\href{https://www.kaggle.com/datasets/nvduykhoa/cvl-handwriting-recognition-lab3-structured}{Kaggle})~\cite{kleber2013cvl}
+cung cấp ảnh dòng tiếng Anh để đánh giá khả năng chuyển sang dữ liệu khác
+của các mô hình đã huấn luyện trên IAM.

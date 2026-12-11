@@ -3,37 +3,52 @@
 
 \subsection{Kết quả tái lập trên IAM}
 
-Bảng~\ref{tab:main_results} trình bày kết quả tái lập trên IAM. So với các giá
-trị công bố ở Bảng~\ref{tab:original_iam_results}, CER trên test chênh lần lượt
-0.15, 0.26, 0.03 và 0.02 điểm phần trăm ở M1, M2, M3 và M4-local, với cùng thứ
-tự giữa bốn cấu hình. M4-local được đối chiếu với cấu hình +HAM +Vis +SEN vì
-phương pháp trong bài báo mô tả cả style toàn cục và cục bộ. Phép đối chiếu chỉ
-mang tính tham khảo vì nhóm chấm trên 1,480 dòng có trạng thái segmentation
-\texttt{ok}, còn bài báo liệt kê 1,861 dòng trong phần chia test gốc.
+Bảng~\ref{tab:main_results} đối chiếu hai lượt chấm IAM trên cùng năm
+checkpoint đã chọn bằng Validation1. Khi bật bộ lọc \texttt{ok}, loader
+giữ 1,480 dòng có trạng thái phân đoạn \texttt{ok}. Khi tắt bộ lọc riêng
+cho test, loader đọc toàn bộ 1,861 dòng, gồm thêm 381 dòng \texttt{err}.
+Dự đoán của mỗi checkpoint trên 1,480 dòng chung trùng nhau giữa hai lượt.
 
 \begin{table}[t]
-\caption{CER và WER (\%) của các cấu hình tái lập trên IAM.}
+\caption{CER và WER (\%) trên IAM. Test với bộ lọc \texttt{ok} có
+1,480 dòng. Test khi tắt bộ lọc có 1,861 dòng.}
 \label{tab:main_results}
 \centering
 \footnotesize
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{Validation1} & \multicolumn{2}{c}{Test} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Mô hình & CER & WER & CER & WER \\
+ & \multicolumn{2}{c}{Validation1} & \multicolumn{2}{c}{Test có lọc}
+ & \multicolumn{2}{c}{Test tắt lọc} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mô hình & CER & WER & CER & WER & CER & WER \\
 \midrule
-M1 & 5.45 & 20.29 & 6.54 & 22.24 \\
-M2 & 4.72 & 18.18 & 5.90 & 20.22 \\
-M3 & 4.60 & 17.64 & 5.53 & 18.96 \\
-M4-global & \textbf{4.42} & 17.00 & 5.49 & 18.77 \\
-M4-local & 4.45 & \textbf{16.77} & \textbf{5.32} & \textbf{18.36} \\
+M1 & 5.45 & 20.29 & 6.54 & 22.24 & 7.58 & 24.41 \\
+M2 & 4.72 & 18.18 & 5.90 & 20.22 & 6.96 & 22.64 \\
+M3 & 4.60 & 17.64 & 5.53 & 18.96 & 6.60 & 21.34 \\
+M4-global & \textbf{4.42} & 17.00 & 5.49 & 18.77 & 6.49 & 20.92 \\
+M4-local & 4.45 & \textbf{16.77} & \textbf{5.32} & \textbf{18.36}
+ & \textbf{6.31} & \textbf{20.53} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Khi đưa thêm các dòng \texttt{err}, CER của năm mô hình tăng từ 0.99 đến
+1.07 điểm phần trăm và WER tăng từ 2.14 đến 2.42 điểm phần trăm, tính từ số
+liệu chưa làm tròn. Thứ tự theo cả hai chỉ số giữ nguyên. M4-local có lỗi
+thấp nhất ở cả hai lượt, với CER/WER lần lượt là 5.32\%/18.36\% khi lọc
+và 6.31\%/20.53\% trên toàn bộ test.
+
+M4-local được đối chiếu với cấu hình +HAM +Vis +SEN của Wang và Du vì bài
+báo mô tả cả phong cách toàn cục và cục bộ. CER của M4-local cao hơn mức
+5.30\% công bố lần lượt 0.02 và 1.01 điểm phần trăm khi bật và tắt bộ lọc.
+Bài báo liệt kê 1,861 dòng trong phần chia test, còn danh sách dòng thực sự
+tính điểm ở Bảng~6 của bài báo chưa được xác nhận. Vì vậy, cả hai đối chiếu
+với số công bố đều mang tính tham khảo.
+
 \subsection{So sánh ghép cặp giữa các checkpoint IAM}
 
-Trên cùng tập test, CER thấp hơn 0.65 điểm phần trăm ở M2 so với M1 và thấp
+Trên 1,480 dòng test \texttt{ok}, CER thấp hơn 0.65 điểm phần trăm ở M2 so với M1 và thấp
 hơn 0.37 điểm ở M3 so với M2. Hai khoảng 95\% đều nằm dưới 0 khi lấy mẫu
 theo form hoặc theo người viết. M4-global và M4-local có CER thấp hơn M3
 lần lượt 0.04 và 0.21 điểm. Với M4-local, khoảng bootstrap theo form vừa
@@ -44,14 +59,14 @@ Bảng~\ref{tab:iam_bootstrap_units} chưa hiệu chỉnh cho nhiều phép so s
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_bootstrap.pdf}
-\caption{Chênh lệch error rate trên IAM test giữa các cặp mô hình (điểm phần
+\caption{Chênh lệch error rate trên 1,480 dòng IAM test \texttt{ok} giữa các cặp mô hình (điểm phần
 trăm), kèm khoảng paired bootstrap 95\% theo form. Giá trị âm nghiêng về mô hình
 đứng trước.}
 \label{fig:bootstrap}
 \end{figure}
 
 \begin{table}[t]
-\caption{Chênh lệch CER trên IAM test và khoảng bootstrap 95\% theo hai đơn vị lấy mẫu (điểm phần trăm).}
+\caption{Chênh lệch CER trên 1,480 dòng IAM test \texttt{ok} và khoảng bootstrap 95\% theo hai đơn vị lấy mẫu (điểm phần trăm).}
 \label{tab:iam_bootstrap_units}
 \centering
 \footnotesize
@@ -79,7 +94,7 @@ M4-local $-$ M1 & $-1.22$ & [$-1.47$, $-0.98$] & [$-1.52$, $-0.93$] \\
 
 Trên tập dùng để chọn checkpoint SEN, mô hình phân loại đúng ID
 người viết ở 342 trong 448 dòng (top-1 76.34\%, epoch 338).
-Phân tích nhận dạng dưới đây dùng riêng 1,480 dòng IAM test. Bảng~\ref{tab:error_types} cho thấy thay thế
+Phân tích nhận dạng dưới đây dùng 1,480 dòng IAM test \texttt{ok}. Bảng~\ref{tab:error_types} cho thấy thay thế
 là nhóm lỗi lớn nhất ở mọi cấu hình. Từ M1 đến M4-local, tổng số lỗi giảm
 789, chủ yếu nhờ giảm 584 lỗi thay thế và 201 lỗi xóa. So với M3, mức
 giảm nhỏ hơn, gồm 114 lỗi thay thế, 5 lỗi xóa và 17 lỗi chèn. Số dòng
@@ -221,19 +236,14 @@ M3 và cả hai biến thể M4 cùng mắc 11 lỗi ký tự. Các ví dụ nà
 cho thấy cấu hình thích nghi có thể giữ nguyên lỗi khó hoặc làm xấu đi
 một dự đoán vốn gần đúng.
 
-\textbf{Vai trò của SEN.} SEN cung cấp tín hiệu phong cách để
+\textbf{Kiểm định vai trò của SEN.} SEN cung cấp tín hiệu phong cách để
 \texttt{StyleBridge} điều chỉnh đặc trưng CNN của OCR. M4-global dùng một
 tín hiệu chung cho cả dòng, còn M4-local bổ sung tín hiệu thay đổi theo
-vị trí. So với M3, M4-global chỉ giảm 0.04 điểm CER và 0.19 điểm WER.
-
-\textbf{Kiểm định giả thuyết.} Xét $H_0$: chênh lệch CER giữa M4-local
+vị trí. So với M3, M4-global chỉ giảm 0.04 điểm CER và 0.19 điểm WER. Xét $H_0$: chênh lệch CER giữa M4-local
 và M3 bằng 0. Khoảng tin cậy 95\% bằng paired bootstrap theo người viết
 là $[-0.43,+0.01]$ điểm phần trăm. Khoảng này chứa 0, nên chưa đủ bằng
 chứng bác bỏ $H_0$ ở mức ý nghĩa 5\%. Khoảng tin cậy của chênh lệch CER
 giữa M4-local và M4-global cũng chứa 0 ($[-0.46,+0.11]$).
-Cả hai biến thể M4 được
-tinh chỉnh thêm từ M3. Cần đối chứng M3 được tinh chỉnh với cùng ngân
-sách để ước lượng đóng góp riêng của SEN.
 
 \subsection{Kết quả trên ảnh dòng CVL}
 
@@ -282,8 +292,8 @@ M4-local $-$ M1 & $-1.04$ & [$-1.23$, $-0.87$] \\
 \end{tabular}
 \end{table}
 
-Trên ảnh dòng CVL, HAM giảm CER 0.91 điểm phần trăm và phép ghép đặc trưng
-giảm thêm 0.23 điểm. Hai khoảng bootstrap đều nằm dưới 0
+Trên ảnh dòng CVL, HAM của M2 giảm CER 0.91 điểm phần trăm và phép ghép đặc trưng
+giảm(Vis) thêm 0.23 điểm. Hai khoảng bootstrap đều nằm dưới 0
 (Bảng~\ref{tab:cvl_pairs}). So với M3, CER của M4-global và M4-local cao hơn
 lần lượt 0.08 và 0.10 điểm. Cả hai khoảng đều chứa 0, nên kết quả chưa cho
 thấy lợi ích về CER khi thêm thích nghi phong cách trên tập dòng CVL.
@@ -434,7 +444,7 @@ Trên \texttt{0184-4-0}, M4-local khôi phục \texttt{look}, nhưng dự
 Số lỗi ký tự của dòng tăng từ 2 lên 7. Các ví dụ cho thấy một số dòng
 được hưởng lợi từ cấu hình thích nghi, trong khi tổng CER vẫn tăng.
 
-\textbf{Vai trò của SEN và kiểm định giả thuyết.} So với M3, CER
+\textbf{Kiểm định vai trò của SEN.} So với M3, CER
 tăng 0.08 điểm phần trăm ở M4-global và 0.10 điểm ở M4-local.
 Giả thuyết không $H_0$ cho rằng chênh lệch CER bằng 0. Kiểm định
 dựa trên khoảng tin cậy 95\% từ paired bootstrap theo người viết. Khoảng của M4-global
@@ -452,8 +462,8 @@ tinh chỉnh.
 (i) Chưa tách được đóng góp của phong cách ở các biến thể M4. (ii) Mỗi cấu hình chỉ
 chạy một seed; hai lần chạy global và local có lịch sử khởi động lại khác nhau;
 M4-local có nhiều hơn M4-global 242,048 tham số; $\tau$ không được tinh chỉnh
-cho IAM. (iii) Test IAM phụ thuộc bộ lọc segmentation của chúng tôi. (iv) Style
+cho IAM. (iii) Các khoảng bootstrap và phân tích lỗi IAM chỉ bao phủ
+1,480 dòng \texttt{ok}. (iv) Style
 chỉ được ước lượng từ một dòng, nên dòng ngắn cho ít bằng chứng. (v) Trên CVL,
 mọi người viết chép cùng vài đoạn văn, điều không được phản ánh khi lấy mẫu lại
-theo người viết; quy ước tham chiếu ảnh hưởng giá trị tuyệt đối; và mã chuẩn bị
-đầu vào CVL chưa có trong repository.
+theo người viết; quy ước tham chiếu ảnh hưởng giá trị tuyệt đối.

@@ -1,0 +1,171 @@
+\section{Ứng dụng hỗ trợ số hóa văn bản viết tay tiếng Anh}
+\label{sec:application}
+
+\subsection{Bài toán và đối tượng sử dụng}
+
+Khi chuyển ghi chú viết tay thành văn bản điện tử, sinh viên thường phải đọc
+ảnh, gõ lại nội dung và đối chiếu bản chép với bản gốc. Nhóm xây dựng ứng dụng
+OCR cho chữ viết tay tiếng Anh để hỗ trợ công việc này. Người dùng tải ảnh lên,
+kiểm tra và sửa bản chép do mô hình tạo ra rồi sao chép văn bản sang tài liệu
+khác.
+
+Ứng dụng hướng đến ảnh một dòng và ảnh trang viết tay một cột. Phép đánh giá
+đặt câu hỏi liệu dùng bản chép từ mô hình có giúp người dùng hoàn thành công
+việc nhanh hơn với độ chính xác tương đương hay không. Vì vậy, thời gian dùng
+ứng dụng bao gồm cả thời gian rà soát và sửa lỗi.
+
+\subsection{Quy trình xử lý và đóng góp của nhóm}
+
+Mô hình nhận dạng của nhóm được huấn luyện trên ảnh chứa một dòng chữ từ
+IAM. Ứng dụng đưa ảnh một dòng trực tiếp vào mô hình. Với ảnh nguyên trang,
+cấu hình tách dòng dùng OCR.space để xác định vị trí các dòng. Ứng dụng cắt
+ảnh theo các vùng thu được, đưa từng ảnh dòng vào mô hình đã huấn luyện,
+rồi ghép các dự đoán theo thứ tự đọc. Người dùng có thể xem ảnh gốc, kiểm
+tra từng vùng cắt, chỉnh sửa bản chép và sao chép kết quả.
+
+Phần ứng dụng này gồm tích hợp các checkpoint nhận dạng, nối bước tách trang với
+mô hình đọc dòng và hiển thị từng vùng cắt cùng bản chép để người dùng đối
+chiếu và sửa. OCR.space cung cấp vị trí dòng. Mô hình của nhóm tạo phiên âm. Bản ghi đánh giá chưa nêu tên và
+phiên bản checkpoint đã dùng.
+
+Hình~\ref{fig:application_interface} minh họa chế độ ảnh một dòng.
+Giao diện đặt ảnh đầu vào cạnh bản chép để người dùng đối chiếu và sửa.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.86\textwidth]{figures/application/ocr-interface.png}
+\caption{Giao diện kết quả của ứng dụng. Trong lượt minh họa chế độ ảnh
+một dòng, M3 nhận dạng ảnh \texttt{071\_035\_003\_07\_01} từ Bentham R0.}
+\label{fig:application_interface}
+\end{figure*}
+
+\subsection{Dữ liệu và thiết kế đánh giá}
+
+Phép đánh giá dùng bốn ảnh trang từ Bentham R0, một bộ bản thảo
+tiếng Anh có ảnh trang, thông tin bố cục và phiên âm chuẩn ở mức dòng
+theo định dạng PAGE~\cite{sanchez2016bentham}.
+Hình~\ref{fig:application_evaluation_pages} cho thấy các ảnh nguyên trang
+được đưa vào ứng dụng và CER của đầu ra OCR trước hiệu đính.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{.23\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/application/071_054_001.jpg}\\
+\footnotesize\texttt{071\_054\_001}\\
+\footnotesize CER 64,03\%
+\end{minipage}\hfill
+\begin{minipage}[t]{.23\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/application/071_107_002.jpg}\\
+\footnotesize\texttt{071\_107\_002}\\
+\footnotesize CER 82,66\%
+\end{minipage}\hfill
+\begin{minipage}[t]{.23\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/application/071_133_003.jpg}\\
+\footnotesize\texttt{071\_133\_003}\\
+\footnotesize CER 58,35\%
+\end{minipage}\hfill
+\begin{minipage}[t]{.23\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/application/071_139_003.jpg}\\
+\footnotesize\texttt{071\_139\_003}\\
+\footnotesize CER 65,42\%
+\end{minipage}
+\caption{Bốn ảnh nguyên trang Bentham R0 dùng để đánh giá ứng dụng.
+Dưới mỗi ảnh là mã trang và CER trước hiệu đính theo bản ghi ban đầu.}
+\label{fig:application_evaluation_pages}
+\end{figure*}
+
+\subsection{Thiết lập thực nghiệm}
+
+Nhóm đánh giá bốn trang được liệt kê trong
+Bảng~\ref{tab:application_results}. Hồ sơ hiện có lưu mã ảnh và phiên
+âm, nhưng chưa ghi tiêu chí chọn bốn trang. Phép thử dùng chế độ ảnh
+nguyên trang. OCR.space xác định vị trí dòng, ứng dụng cắt ảnh theo
+các vùng thu được, nhận dạng từng dòng bằng checkpoint đã huấn luyện
+trên IAM rồi ghép các dự đoán theo thứ tự đọc. Phiên bản checkpoint
+dùng trong lượt đo chưa được xác nhận. Hồ sơ có ghi chú thời gian gõ tay và
+hai cột bản chép cuối.
+
+\subsection{Kết quả và thảo luận}
+
+\begin{table*}[t]
+\caption{Đối chiếu hai bản chép cuối trên cùng phiên âm chuẩn của Bentham R0}
+\label{tab:application_results}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Trang & Ký tự chuẩn & Lỗi bản gõ tay & Lỗi bản sau hiệu đính &
+Hai bản trùng nội dung \\
+\midrule
+\texttt{071\_054\_001} & 1.095 & 471 & 471 & Có \\
+\texttt{071\_107\_002} & 933 & 467 & 468 & Không \\
+\texttt{071\_133\_003} & 544 & 128 & 128 & Không \\
+\texttt{071\_139\_003} & 988 & 230 & 230 & Có \\
+\midrule
+Tổng & 3.560 & 1.296 (36,40\%) & 1.297 (36,43\%) & 2/4 trang \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Kết quả nhận dạng ban đầu.}
+Trước khi hiệu đính, kết quả OCR ghi nhận 2.440 lỗi trên
+3.566 ký tự tham chiếu, tương ứng với CER gộp là 68,42\%.
+Kết quả này cho thấy chất lượng nhận dạng ban đầu còn hạn chế
+và cần sự hỗ trợ của người dùng trong quá trình hiệu đính.
+Số lượng ký tự tham chiếu trong
+Bảng~\ref{tab:application_results} là 3.560 ký tự
+sau khi chuẩn hóa phiên âm.
+
+\paragraph{So sánh độ chính xác giữa hai quy trình.}
+Để bảo đảm tính nhất quán, nhóm đánh giá bản chép gõ tay
+và bản chép sau hiệu đính trên cùng một phiên âm tham chiếu.
+Các khác biệt về khoảng trắng và xuống dòng được chuẩn hóa,
+trong khi chữ hoa, chữ thường và dấu câu được giữ nguyên.
+
+Kết quả cho thấy cả hai quy trình đều chưa tạo ra bản chép
+khớp hoàn toàn với phiên âm tham chiếu trên cả bốn trang.
+Đáng chú ý, kết quả của hai quy trình trùng nhau tại hai trang
+\texttt{071\_054\_001} và \texttt{071\_139\_003}.
+Tuy nhiên, do chưa xác nhận được tính độc lập giữa các bản chép
+và số lượng mẫu đánh giá còn hạn chế, nhóm chưa đủ cơ sở
+để kết luận hai quy trình có độ chính xác tương đương.
+Ngoài ra, việc thiếu kết quả nhận dạng ban đầu khiến nhóm
+chưa thể đối chiếu trực tiếp CER trước và sau hiệu đính
+trên cùng một phiên âm tham chiếu.
+
+\paragraph{Phân tích trường hợp có tỷ lệ lỗi cao.}
+Trang \texttt{071\_107\_002} có CER trước hiệu đính cao nhất,
+đạt 82,66\%. Trong tổng số 772 lỗi, có 412 lỗi chèn,
+132 lỗi thay thế và 228 lỗi xóa. Lỗi chèn chiếm tỷ lệ
+lớn nhất (53,37\%), cho thấy mô hình có xu hướng tạo ra
+nhiều ký tự dư thừa trên trang này.
+
+Các lỗi trên có thể liên quan đến quá trình tách dòng
+hoặc nhận dạng ký tự. Tuy nhiên, dữ liệu thực nghiệm
+hiện có chưa đủ để xác định nguyên nhân cụ thể.
+
+\paragraph{Thời gian hoàn thành.}
+Thời gian gõ tay của bốn trang lần lượt là 32,5; 24;
+14 và 32,5 phút, với trung vị là 28,25 phút/trang.
+Kết quả này phản ánh lượng thời gian cần thiết khi
+thực hiện phiên âm hoàn toàn thủ công.
+
+Tuy nhiên, do chưa ghi nhận đầy đủ thời gian thực hiện
+quy trình nhận dạng kết hợp hiệu đính, nhóm chưa thể
+định lượng mức tiết kiệm thời gian so với phương pháp
+gõ tay truyền thống. Đây là một hạn chế cần được
+khắc phục trong các thực nghiệm tiếp theo.
+
+\subsection{Giới hạn và hướng phát triển}
+
+Bentham R0 gồm bản thảo tiếng Anh lịch sử, trong khi ứng dụng hướng tới
+sinh viên số hóa ghi chú. Kết quả hiện có chỉ mô tả bốn trang đã thử và các bản chép
+được lưu trong hồ sơ đánh giá. Một phép
+thử tiếp theo có thể dùng ảnh ghi chú chụp bằng điện thoại để đánh giá
+ảnh hưởng của góc chụp, ánh sáng và bố cục. Nếu phép thử cho thấy nhiều
+dòng bị bỏ sót ở bước tách, ứng dụng có thể cho phép người dùng điều
+chỉnh vùng cắt trước khi nhận dạng.

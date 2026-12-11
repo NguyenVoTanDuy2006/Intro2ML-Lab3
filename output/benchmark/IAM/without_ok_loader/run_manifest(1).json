@@ -1,0 +1,750 @@
+{
+  "benchmark_id": "iam-benchmark-20261211T125858161096Z-b25be264",
+  "mode": "benchmark",
+  "status": "complete",
+  "created_utc": "2026-12-11T12:58:58.161621+00:00",
+  "model_order": [
+    "M1",
+    "M2",
+    "M3",
+    "M4-global",
+    "M4-local"
+  ],
+  "runtime": {
+    "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+    "python_version": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "numpy": "2.1.3",
+    "pillow": "13.0.0",
+    "scikit_image": "0.25.2",
+    "gpus": [
+      {
+        "id": 0,
+        "name": "Tesla T4",
+        "memory_bytes": 15636037632
+      },
+      {
+        "id": 1,
+        "name": "Tesla T4",
+        "memory_bytes": 15636037632
+      }
+    ]
+  },
+  "dataset_fingerprint_expected": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+  "protocol": {
+    "image_size": [
+      124,
+      1751
+    ],
+    "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+    "blank_id": 0,
+    "decode": "greedy CTC, collapse repeats, remove blank, map IAM | to spaces, preserve all other text",
+    "wer_tokenization": "whitespace split",
+    "cer_wer_scale": "percent 0-100, corpus level",
+    "batch_size": 16,
+    "gpu_ids": [
+      0,
+      1
+    ],
+    "evaluation_passes_per_model": 1,
+    "input_staging": "Preprocessed batches kept on CPU and transferred to GPU for each forward."
+  },
+  "checkpoint_dataset": {
+    "ref": "nvtd1796/iam-fast-fwa-checkpoints",
+    "version": 13
+  },
+  "checkpoint_inputs": {
+    "M1": {
+      "path": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M1/best.pt",
+      "sha256": "42c60ecffdc06704787d5b032df4adf5fbe0325119e58213cdd675659945035a",
+      "selected_epoch": 192,
+      "contract": {
+        "task": "ocr",
+        "variant": "M1",
+        "use_ham": false,
+        "use_visual_context": false,
+        "image_size": [
+          124,
+          1751
+        ],
+        "batch_size": 20,
+        "per_gpu_batch": 20,
+        "learning_rate": 0.0005,
+        "target_epochs": 400,
+        "seed": 42,
+        "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        "writer_map": null,
+        "loss": "CTC sum",
+        "optimizer": "RMSprop",
+        "precision": "FP32",
+        "scheduler": null,
+        "gradient_clipping": null,
+        "augmentation": {
+          "train_only": true,
+          "rotation_degrees": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.1,
+            0.3,
+            0.5
+          ],
+          "shear_radians": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.3,
+            0.5
+          ],
+          "marginal_probability": 0.25,
+          "joint_probability": 0.125,
+          "order": [
+            "rotation",
+            "shear"
+          ],
+          "fill": 0.0,
+          "order_interpolation": 1
+        },
+        "preprocessing": "grayscale invert/255, keep aspect ratio, downsize only, center pad=1",
+        "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+        "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+        "notebook_code_hash": "d1298238cc980bd3cc00cbde58a409a42e2c222d0dce1e0a9592c1c7f5d6f4c6",
+        "source_hash": "901ad092d645c1d25d46d231e848e49a6d37d1f4e6dace6655c8043d3b32c346",
+        "gpu_ids": [
+          0
+        ],
+        "parallelism": "single GPU",
+        "run_name": "iam_english_ocr",
+        "early_stopping": {
+          "enabled": true,
+          "monitor": "validation_cer",
+          "patience": 60,
+          "min_delta": 0.0
+        },
+        "runtime_versions": {
+          "torch": "2.11.0+cu130",
+          "cuda": "13.0",
+          "numpy": "2.1.3",
+          "pillow": "13.0.0",
+          "scikit_image": "0.25.2"
+        }
+      },
+      "selection_evidence": {
+        "metadata": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M1/metadata.json",
+        "best_selection": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M1/best_selection.json",
+        "training_completion": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M1/last.pt"
+      }
+    },
+    "M2": {
+      "path": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M2/best.pt",
+      "sha256": "5a32ada7ae4cbf04e407b445bb4744a9b36a1e015f26ae03097db3f06b87aec4",
+      "selected_epoch": 153,
+      "contract": {
+        "task": "ocr",
+        "variant": "M2",
+        "use_ham": true,
+        "use_visual_context": false,
+        "image_size": [
+          124,
+          1751
+        ],
+        "batch_size": 20,
+        "per_gpu_batch": 20,
+        "learning_rate": 0.0005,
+        "target_epochs": 400,
+        "seed": 42,
+        "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        "writer_map": null,
+        "loss": "CTC sum",
+        "optimizer": "RMSprop",
+        "precision": "FP32",
+        "scheduler": null,
+        "gradient_clipping": null,
+        "augmentation": {
+          "train_only": true,
+          "rotation_degrees": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.1,
+            0.3,
+            0.5
+          ],
+          "shear_radians": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.3,
+            0.5
+          ],
+          "marginal_probability": 0.25,
+          "joint_probability": 0.125,
+          "order": [
+            "rotation",
+            "shear"
+          ],
+          "fill": 0.0,
+          "order_interpolation": 1
+        },
+        "preprocessing": "grayscale invert/255, keep aspect ratio, downsize only, center pad=1",
+        "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+        "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+        "notebook_code_hash": "d1298238cc980bd3cc00cbde58a409a42e2c222d0dce1e0a9592c1c7f5d6f4c6",
+        "source_hash": "901ad092d645c1d25d46d231e848e49a6d37d1f4e6dace6655c8043d3b32c346",
+        "gpu_ids": [
+          0
+        ],
+        "parallelism": "single GPU",
+        "run_name": "iam_english_ocr",
+        "early_stopping": {
+          "enabled": true,
+          "monitor": "validation_cer",
+          "patience": 60,
+          "min_delta": 0.0
+        },
+        "runtime_versions": {
+          "torch": "2.11.0+cu130",
+          "cuda": "13.0",
+          "numpy": "2.1.3",
+          "pillow": "13.0.0",
+          "scikit_image": "0.25.2"
+        }
+      },
+      "selection_evidence": {
+        "metadata": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M2/metadata.json",
+        "best_selection": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M2/best_selection.json",
+        "training_completion": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M2/run_manifest.json"
+      }
+    },
+    "M3": {
+      "path": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M3/best.pt",
+      "sha256": "da001caf65797851e94dcd8b3450fb2f1133f59ced011fb8326e4f37cee5a105",
+      "selected_epoch": 222,
+      "contract": {
+        "task": "ocr",
+        "variant": "M3",
+        "use_ham": true,
+        "use_visual_context": true,
+        "image_size": [
+          124,
+          1751
+        ],
+        "batch_size": 20,
+        "per_gpu_batch": 20,
+        "learning_rate": 0.0005,
+        "target_epochs": 400,
+        "seed": 42,
+        "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        "writer_map": null,
+        "loss": "CTC sum",
+        "optimizer": "RMSprop",
+        "precision": "FP32",
+        "scheduler": null,
+        "gradient_clipping": null,
+        "augmentation": {
+          "train_only": true,
+          "rotation_degrees": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.1,
+            0.3,
+            0.5
+          ],
+          "shear_radians": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.3,
+            0.5
+          ],
+          "marginal_probability": 0.25,
+          "joint_probability": 0.125,
+          "order": [
+            "rotation",
+            "shear"
+          ],
+          "fill": 0.0,
+          "order_interpolation": 1
+        },
+        "preprocessing": "grayscale invert/255, keep aspect ratio, downsize only, center pad=1",
+        "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+        "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+        "notebook_code_hash": "d1298238cc980bd3cc00cbde58a409a42e2c222d0dce1e0a9592c1c7f5d6f4c6",
+        "source_hash": "901ad092d645c1d25d46d231e848e49a6d37d1f4e6dace6655c8043d3b32c346",
+        "gpu_ids": [
+          0
+        ],
+        "parallelism": "single GPU",
+        "run_name": "iam_english_ocr",
+        "early_stopping": {
+          "enabled": true,
+          "monitor": "validation_cer",
+          "patience": 60,
+          "min_delta": 0.0
+        },
+        "runtime_versions": {
+          "torch": "2.11.0+cu130",
+          "cuda": "13.0",
+          "numpy": "2.1.3",
+          "pillow": "13.0.0",
+          "scikit_image": "0.25.2"
+        }
+      },
+      "selection_evidence": {
+        "metadata": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M3/metadata.json",
+        "best_selection": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M3/best_selection.json",
+        "training_completion": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M3/run_manifest.json"
+      }
+    },
+    "M4-global": {
+      "path": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M4/global/best.pt",
+      "sha256": "60eb25ab391d8cc7b9db9b98e1a465ab5fb4a1f69fe877c7c49ff19ef1cfaebb",
+      "selected_epoch": 334,
+      "contract": {
+        "stage": "fwa",
+        "variant": "M3+SEN",
+        "style_variant": "global",
+        "run_name": "iam_fwa_m3_sen_ddp2_global_best119_bncal",
+        "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+        "m3_checkpoint_sha256": "da001caf65797851e94dcd8b3450fb2f1133f59ced011fb8326e4f37cee5a105",
+        "sen_checkpoint_sha256": "d7850ddf1d947afc09a1f948ba32d6b904a736e7c4d6c75c32015447f9c6a51c",
+        "image_size": [
+          124,
+          1751
+        ],
+        "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        "seed": 42,
+        "train_batch_size": 16,
+        "validation_batch_size": 4,
+        "num_workers": 4,
+        "gpu_ids": [
+          0,
+          1
+        ],
+        "parallelism": "torch.nn.parallel.DistributedDataParallel",
+        "per_gpu_train_batch_size": 8,
+        "optimizer": "RMSprop",
+        "learning_rate": 0.0005,
+        "target_epochs": 400,
+        "ctc_reduction": "sum",
+        "augmentation": {
+          "train_only": true,
+          "rotation_degrees": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.1,
+            0.3,
+            0.5
+          ],
+          "shear_radians": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.3,
+            0.5
+          ],
+          "marginal_probability": 0.25,
+          "joint_probability": 0.125,
+          "order": [
+            "rotation",
+            "shear"
+          ],
+          "fill": 0.0,
+          "interpolation_order": 1
+        },
+        "style": {
+          "connection": "global_only",
+          "global": "temporal mean",
+          "local": null,
+          "tau": null,
+          "boundary": null,
+          "target_width_alignment": null
+        },
+        "architecture": {
+          "recognizer": "M3 HAMVisContexNN; 4-block residual CNN, 2 BiLSTMs, 81 IAM classes",
+          "sen_encoder": "4 conv blocks 1-16-32-64-128, map 128-32, BiLSTM hidden 128",
+          "bridge": "global 256-256-128; three adapters 128-32",
+          "output_shape": "[222, batch, 81]"
+        },
+        "adapter_layers": [
+          "b0_c1",
+          "b1_c1",
+          "b1_c2"
+        ],
+        "trainable_components": [
+          "recognizer",
+          "sen_encoder",
+          "bridge"
+        ],
+        "sen_classifier_frozen": true,
+        "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+        "dataloader_workers_per_rank": 2,
+        "dataloader_start_method": "spawn",
+        "pin_memory": false,
+        "bn_validation": {
+          "method": "recalibrate_adapter_batchnorm_v1",
+          "layers": [
+            "recognizer.b0_b1",
+            "recognizer.b1_b1",
+            "recognizer.b1_b2"
+          ],
+          "partition": "ocr_train",
+          "samples": 512,
+          "batch_size": 8,
+          "seed": 123,
+          "augment": true
+        },
+        "weight_initialization": {
+          "epoch": 119,
+          "sha256": "63475a6c37b70814461c53c7c6d5c7b089db8713cc15bdd8b9a37bafac90232d",
+          "rmsprop": "fresh",
+          "rng": "fresh"
+        }
+      },
+      "selection_evidence": {
+        "run_manifest": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M4/global/run_manifest.json"
+      }
+    },
+    "M4-local": {
+      "path": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M4/local/best.pt",
+      "sha256": "f963003dfad72161e09f30ce5f768f4852b6c6c8158b596eb0d49be2fa8e4bfa",
+      "selected_epoch": 356,
+      "contract": {
+        "stage": "fwa",
+        "variant": "M3+SEN",
+        "style_variant": "connection2_tau3",
+        "run_name": "iam_fwa_m3_sen_ddp2_connection2_tau3_best19_bncal",
+        "dataset_fingerprint": "9468ac21e717d4d3e8252bbb952c8d49afcfb98fcd46215ff3e5a9b89106613e",
+        "m3_checkpoint_sha256": "da001caf65797851e94dcd8b3450fb2f1133f59ced011fb8326e4f37cee5a105",
+        "sen_checkpoint_sha256": "d7850ddf1d947afc09a1f948ba32d6b904a736e7c4d6c75c32015447f9c6a51c",
+        "image_size": [
+          124,
+          1751
+        ],
+        "alphabet": "_!#&\\()*+,-.'\"/0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        "seed": 42,
+        "train_batch_size": 16,
+        "validation_batch_size": 4,
+        "num_workers": 4,
+        "gpu_ids": [
+          0,
+          1
+        ],
+        "parallelism": "torch.nn.parallel.DistributedDataParallel",
+        "per_gpu_train_batch_size": 8,
+        "optimizer": "RMSprop",
+        "learning_rate": 0.0005,
+        "target_epochs": 400,
+        "ctc_reduction": "sum",
+        "augmentation": {
+          "train_only": true,
+          "rotation_degrees": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.1,
+            0.3,
+            0.5
+          ],
+          "shear_radians": [
+            -0.5,
+            -0.3,
+            -0.1,
+            0.3,
+            0.5
+          ],
+          "marginal_probability": 0.25,
+          "joint_probability": 0.125,
+          "order": [
+            "rotation",
+            "shear"
+          ],
+          "fill": 0.0,
+          "interpolation_order": 1
+        },
+        "style": {
+          "connection": "connection_2",
+          "global": "temporal mean",
+          "local": "three-point h(t-tau), h(t), h(t+tau)",
+          "tau": 3,
+          "boundary": "replicate",
+          "target_width_alignment": "linear interpolation"
+        },
+        "architecture": {
+          "recognizer": "M3 HAMVisContexNN; 4-block residual CNN, 2 BiLSTMs, 81 IAM classes",
+          "sen_encoder": "4 conv blocks 1-16-32-64-128, map 128-32, BiLSTM hidden 128",
+          "bridge": "connection2: global 256-256-128 + local 768-256-128; concatenate 256; three adapters 256-32",
+          "output_shape": "[222, batch, 81]"
+        },
+        "adapter_layers": [
+          "b0_c1",
+          "b1_c1",
+          "b1_c2"
+        ],
+        "trainable_components": [
+          "recognizer",
+          "sen_encoder",
+          "bridge"
+        ],
+        "sen_classifier_frozen": true,
+        "source_commit": "5e868b55eafb7acdfef915b995ffb827fc5b03bd",
+        "dataloader_workers_per_rank": 2,
+        "dataloader_start_method": "spawn",
+        "pin_memory": false,
+        "bn_validation": {
+          "method": "recalibrate_adapter_batchnorm_v1",
+          "layers": [
+            "recognizer.b0_b1",
+            "recognizer.b1_b1",
+            "recognizer.b1_b2"
+          ],
+          "partition": "ocr_train",
+          "samples": 512,
+          "batch_size": 8,
+          "seed": 123,
+          "augment": true
+        },
+        "weight_initialization": {
+          "epoch": 19,
+          "sha256": "4a87a9236e88e04fa409cdcd5fcfc4a7d5d96c0285d9f481c197bbd33ca66dcc",
+          "rmsprop": "fresh",
+          "rng": "fresh"
+        }
+      },
+      "selection_evidence": {
+        "run_manifest": "/kaggle/input/datasets/nvtd1796/iam-fast-fwa-checkpoints/M4/local/run_manifest.json"
+      }
+    }
+  },
+  "transitions": [
+    {
+      "status": "configured",
+      "utc": "2026-12-11T12:58:58.161647+00:00",
+      "stage": "configuration"
+    },
+    {
+      "status": "runtime_validated",
+      "utc": "2026-12-11T12:58:58.161867+00:00",
+      "stage": "runtime_validation"
+    },
+    {
+      "status": "inputs_validated",
+      "utc": "2026-12-11T12:58:58.739344+00:00",
+      "stage": "checkpoint_validation"
+    },
+    {
+      "status": "all_models_preflighted",
+      "utc": "2026-12-11T12:58:59.795360+00:00",
+      "stage": "synthetic_preflight"
+    },
+    {
+      "status": "evaluating",
+      "utc": "2026-12-11T12:59:23.794343+00:00",
+      "stage": "test_preprocessing"
+    },
+    {
+      "status": "complete",
+      "utc": "2026-12-11T13:00:39.656115+00:00",
+      "stage": "save_complete_results"
+    }
+  ],
+  "preflight": [
+    {
+      "variant": "M1",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 533.6995239257812,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    {
+      "variant": "M2",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 583.119873046875,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    {
+      "variant": "M3",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 445.18206787109375,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": null
+    },
+    {
+      "variant": "M4-global",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 482.21502685546875,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": {
+        "sen_style_sequence": [
+          218,
+          1,
+          256
+        ],
+        "adapter_shapes": [
+          [
+            1,
+            32,
+            1,
+            1
+          ],
+          [
+            1,
+            32,
+            1,
+            1
+          ],
+          [
+            1,
+            32,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "variant": "M4-local",
+      "strict_load": "passed",
+      "logits": [
+        16,
+        222,
+        81
+      ],
+      "ctc_loss": 690.740234375,
+      "device_shards": {
+        "0": 8,
+        "1": 8
+      },
+      "style": {
+        "sen_style_sequence": [
+          218,
+          1,
+          256
+        ],
+        "tau": 3,
+        "adapter_shapes": [
+          [
+            1,
+            32,
+            1,
+            1751
+          ],
+          [
+            1,
+            32,
+            1,
+            875
+          ],
+          [
+            1,
+            32,
+            1,
+            875
+          ]
+        ]
+      }
+    }
+  ],
+  "preflight_report": "/kaggle/working/benchmark/iam-benchmark-20261211T125858161096Z-b25be264/preflight_report.json",
+  "dataset": {
+    "iam_root": "/kaggle/input/datasets/khangl123/iam-dataset/IAM",
+    "fingerprint": "1eb2c8e36f958c990b1a5907cac685a35f7c7db103b538c2d7cc331ffebc5691",
+    "test_split": "test",
+    "raw_test_count": 1861,
+    "test_ok_count": 1861,
+    "split_summary": [
+      {
+        "partition": "ocr_train",
+        "raw_count": 6161,
+        "ok_count": 5419,
+        "non_ok_count": 742,
+        "writer_count": 283
+      },
+      {
+        "partition": "validation1",
+        "raw_count": 900,
+        "ok_count": 747,
+        "non_ok_count": 153,
+        "writer_count": 46
+      },
+      {
+        "partition": "validation2",
+        "raw_count": 940,
+        "ok_count": 792,
+        "non_ok_count": 148,
+        "writer_count": 43
+      },
+      {
+        "partition": "test",
+        "raw_count": 1861,
+        "ok_count": 1861,
+        "non_ok_count": 0,
+        "writer_count": 128
+      },
+      {
+        "partition": "sen_train",
+        "raw_count": 5661,
+        "ok_count": 4970,
+        "non_ok_count": 691,
+        "writer_count": 282
+      },
+      {
+        "partition": "sen_holdout",
+        "raw_count": 500,
+        "ok_count": 449,
+        "non_ok_count": 51,
+        "writer_count": 178,
+        "usable_count": 448,
+        "excluded_no_usable_train_writer_ids": [
+          "a01-011x-08"
+        ]
+      }
+    ],
+    "batch_count": 117,
+    "preprocessing": "grayscale, invert/255, downsize only, aspect ratio preserved, center pad value 1, no augmentation"
+  },
+  "outputs": {
+    "summary_csv": "/kaggle/working/benchmark/iam-benchmark-20261211T125858161096Z-b25be264/summary.csv",
+    "predictions_csv": "/kaggle/working/benchmark/iam-benchmark-20261211T125858161096Z-b25be264/predictions.csv",
+    "preflight_report": "/kaggle/working/benchmark/iam-benchmark-20261211T125858161096Z-b25be264/preflight_report.json"
+  },
+  "notes": [
+    "M4-local is the group's IAM Connection 2/tau=3 extension, not a directly reported FAST IAM result."
+  ]
+}
