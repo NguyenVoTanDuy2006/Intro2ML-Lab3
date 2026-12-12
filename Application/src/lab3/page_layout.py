@@ -5,7 +5,7 @@ from io import BytesIO
 from itertools import groupby
 from typing import NamedTuple
 
-from PIL import Image, ImageChops, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 DETECTION_SIZE = 1200
 
@@ -23,6 +23,17 @@ class PageLayout(NamedTuple):
     slope: float
     offset: float
     lines: list[Box]
+    polygons: list[list[tuple[int, int]]] | None = None
+
+    def crop_line(self, index: int) -> Image.Image:
+        box = self.lines[index]
+        crop = self.crop(box)
+        if self.polygons is None:
+            return crop
+        points = [(x - box.left, y - box.top) for x, y in self.polygons[index]]
+        with crop, Image.new("L", crop.size) as mask, Image.new(crop.mode, crop.size, 255) as paper:
+            ImageDraw.Draw(mask).polygon(points, fill=255)
+            return Image.composite(crop, paper, mask)
 
     def crop(self, box: Box) -> Image.Image:
         if self.slope:

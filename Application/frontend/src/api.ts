@@ -7,6 +7,7 @@ const serverErrors = [
   'segmenter_unavailable',
   'ocr_space_unavailable', 'ocr_space_auth', 'ocr_space_image_size', 'ocr_space_rate_limited',
   'ocr_space_timeout', 'ocr_space_failed',
+  'kraken_unavailable', 'kraken_timeout', 'kraken_failed',
   'segmentation_expired', 'segmentation_too_large',
 ] as const;
 export type TranscriptionErrorCode = typeof serverErrors[number] | 'network_error' | 'unknown_error';
@@ -19,7 +20,8 @@ export class TranscriptionError extends Error {
 
 export type ModelCatalog = { models: string[]; default_model: string | null };
 export type ImageMode = 'line' | 'page';
-export type PageSegmenter = 'azure' | 'ocr-space';
+const pageSegmenters = ['azure', 'ocr-space', 'kraken', 'projection'] as const;
+export type PageSegmenter = typeof pageSegmenters[number];
 export type InspectionMode = 'single' | 'multiple';
 export type PaddingColor = 'black' | 'white';
 export type PreprocessingSettings = { paddingColor: PaddingColor; upscale: boolean; contrast: number };
@@ -127,6 +129,6 @@ export async function fetchPageSegmenters(signal: AbortSignal): Promise<PageSegm
   if (!response.ok) return [];
   const segmenters: unknown = await response.json();
   return Array.isArray(segmenters)
-    ? segmenters.filter((value) => value === 'azure' || value === 'ocr-space')
+    ? segmenters.filter((value): value is PageSegmenter => pageSegmenters.some((id) => id === value))
     : [];
 }

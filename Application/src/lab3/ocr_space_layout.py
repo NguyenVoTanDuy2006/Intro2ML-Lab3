@@ -1,4 +1,4 @@
-"""Turn OCR.space Engine 3 word overlays into full-resolution line crops."""
+"""Turn OCR.space Engine 2 word overlays into full-resolution line crops."""
 
 import os
 
@@ -62,7 +62,7 @@ def read_overlay(key: str, data: bytes) -> list[OverlayLine]:
                 ENDPOINT,
                 headers={"apikey": key},
                 files={"file": ("page.jpg", data, "image/jpeg")},
-                data={"OCREngine": "3", "isOverlayRequired": "true", "detectOrientation": "false", "scale": "false"},
+                data={"OCREngine": "2", "isOverlayRequired": "true", "detectOrientation": "false", "scale": "false"},
             )
         if not response.is_success:
             raise provider_error(response.status_code)

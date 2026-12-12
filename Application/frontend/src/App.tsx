@@ -4,6 +4,7 @@ import {
   transcribeSegmentation, TranscriptionError,
 } from './api';
 import type { ImageMode, ModelCatalog, PageSegmentation, PageSegmenter, PreprocessingSettings, TranscriptionErrorCode } from './api';
+import { segmenterNameKeys } from './messages';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const maxItems = 10;
@@ -295,7 +296,7 @@ export default function App() {
   }
 
   function segmenterName(value: PageSegmenter) {
-    return value === 'azure' ? 'Azure Document Intelligence' : 'OCR.space';
+    return t(segmenterNameKeys[value]);
   }
 
   function copyAll() {
@@ -344,7 +345,9 @@ export default function App() {
                 </select>
               </div>
               <p id="remote-upload-hint" className="muted">
-                <LocalizedText message="remoteUploadHint" values={{ provider: segmenterName(activeSegmenter) }} />
+                {activeSegmenter === 'kraken' || activeSegmenter === 'projection'
+                  ? <LocalizedText message="localSegmentationHint" />
+                  : <LocalizedText message="remoteUploadHint" values={{ provider: segmenterName(activeSegmenter) }} />}
               </p>
             </>
           )}

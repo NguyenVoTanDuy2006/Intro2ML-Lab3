@@ -14,6 +14,7 @@ from lab3.app import create_app
 def mock_ocr_space(monkeypatch: pytest.MonkeyPatch):
     client_class = httpx.Client
     monkeypatch.setenv("OCR_SPACE_API_KEY", "test-ocr-space-key")
+    monkeypatch.setenv("LAB3_KRAKEN_COMMAND", "/missing/kraken")
     monkeypatch.delenv("AZURE_DOCUMENT_INTELLIGENCE_KEY", raising=False)
 
     def install(handler: Callable[[httpx.Request], httpx.Response]) -> None:
@@ -73,7 +74,7 @@ def test_ocr_space_uses_only_overlay_geometry_and_crops_at_original_resolution(m
         assert str(request.url) == ocr_space_layout.ENDPOINT
         assert request.headers["apikey"] == "test-ocr-space-key"
         assert "Ocp-Apim-Subscription-Key" not in request.headers
-        assert b'name="OCREngine"\r\n\r\n3' in request.content
+        assert b'name="OCREngine"\r\n\r\n2' in request.content
         assert b'name="isOverlayRequired"\r\n\r\ntrue' in request.content
         assert b'name="detectOrientation"\r\n\r\nfalse' in request.content
         assert b'name="scale"\r\n\r\nfalse' in request.content
@@ -92,7 +93,7 @@ def test_ocr_space_uses_only_overlay_geometry_and_crops_at_original_resolution(m
 
     mock_ocr_space(respond)
     with TestClient(create_app(recognize)) as client:
-        assert client.get("/api/page-segmenters").json() == ["ocr-space"]
+        assert client.get("/api/page-segmenters").json() == ["ocr-space", "projection"]
         response = client.post("/api/page-transcriptions?model=m3&segmenter=ocr-space", files=upload(exif))
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
@@ -208,8 +209,8 @@ def test_ocr_space_configuration_is_independent_of_azure(mock_ocr_space, monkeyp
                 assert client.post(route + query, files=upload()).status_code == 422
         monkeypatch.setenv("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", "https://example.cognitiveservices.azure.com")
         monkeypatch.setenv("AZURE_DOCUMENT_INTELLIGENCE_KEY", "test-azure-key")
-        assert client.get("/api/page-segmenters").json() == ["ocr-space", "azure"]
+        assert client.get("/api/page-segmenters").json() == ["ocr-space", "azure", "projection"]
         monkeypatch.delenv("OCR_SPACE_API_KEY")
-        assert client.get("/api/page-segmenters").json() == ["azure"]
+        assert client.get("/api/page-segmenters").json() == ["azure", "projection"]
         response = client.post("/api/page-transcriptions?segmenter=ocr-space", files=upload())
     assert (response.status_code, response.json()["code"]) == (503, "ocr_space_unavailable")

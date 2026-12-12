@@ -57,7 +57,7 @@ Chạy từ thư mục `Application/`. Nếu đã điền khóa OCR.space hoặc
 uv run --env-file .env --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
 ```
 
-Để chạy app chỉ với chế độ ảnh một dòng khi chưa có `.env`, dùng lệnh sau.
+Khi chưa có `.env`, dùng lệnh sau. Ảnh nguyên trang vẫn dùng được với bộ tách dòng đếm pixel.
 
 ```powershell
 uv run --extra ocr uvicorn lab3.app:app --host 127.0.0.1 --port 8001
@@ -68,7 +68,7 @@ Khi PowerShell báo `Uvicorn running`, mở [web app tại cổng 8001](http://1
 ### 4. Chọn model và nhận dạng ảnh
 
 1. Với **Ảnh một dòng**, tải JPG hoặc PNG, chọn model rồi bấm **Hoàn tất**. Bấm **Thử lại ảnh này** để nhận dạng lại ảnh đang xem. App chọn M3 mặc định nếu có checkpoint M3 và chưa đặt model mặc định riêng.
-2. Với **Ảnh nguyên trang**, tải ảnh một cột có dòng tương đối tách biệt, chọn **OCR.space** hoặc **Azure** rồi bấm **Hoàn tất** để tách dòng. Xem trước từng vùng từ trên xuống ở mục **Ảnh cắt theo dòng**.
+2. Với **Ảnh nguyên trang**, tải ảnh một cột có dòng tương đối tách biệt, chọn **Đếm pixel tối theo hàng** hoặc một bộ tách đã cấu hình (**Kraken**, **OCR.space**, **Azure Document Intelligence**) rồi bấm **Hoàn tất**. Xem trước từng vùng ở mục **Ảnh cắt theo dòng**.
 3. Chọn **Model OCR** trước hoặc sau khi tách dòng, rồi bấm **Nhận dạng**, **Nhận dạng lại** hoặc **Nhận dạng tất cả**. Ba thao tác đều dùng lại ảnh đã cắt trong bộ nhớ backend. Bấm **Tách lại dòng** để gọi lại nhà cung cấp đang chọn, kể cả sau khi trang đã được nhận dạng.
 4. Sửa hoặc sao chép bản chép ngay trong ô văn bản. Dòng nhận dạng thất bại có dấu `[Dòng n: không nhận dạng được]`. Khi lần nhận dạng thất bại hoàn toàn, ứng dụng giữ bản chép và chỉnh sửa cũ. Sau khi tách lại, bản chép cũ vẫn xuất hiện kèm nhãn cho biết nó dùng các vùng cắt trước.
 
@@ -97,11 +97,11 @@ Thêm `include_crops=true` vào truy vấn của API ảnh nguyên trang để n
 
 Giao diện dùng API hai bước dưới đây. Endpoint gộp `POST /api/page-transcriptions` vẫn có thể dùng cho client cần chạy cả hai bước trong một yêu cầu.
 
-Cả hai endpoint nhận ảnh nguyên trang đều yêu cầu `segmenter=ocr-space` hoặc `segmenter=azure`.
+Cả hai endpoint nhận ảnh nguyên trang đều yêu cầu tham số `segmenter` với một trong các giá trị `projection`, `kraken`, `ocr-space` hoặc `azure`.
 
 | Yêu cầu | Kết quả |
 | --- | --- |
-| `POST /api/page-segmentations?segmenter=ocr-space` với multipart `file` | Trả `id` và danh sách vùng cắt kèm ảnh xem trước. |
+| `POST /api/page-segmentations?segmenter=projection` với multipart `file` | Trả `id` và danh sách vùng cắt kèm ảnh xem trước. |
 | `POST /api/page-segmentations/{id}/transcriptions?model=m3` | Chạy OCR cục bộ trên chính ảnh cắt đã lưu và trả bản chép từng dòng. Có thể gửi lại với model khác. |
 | `DELETE /api/page-segmentations/{id}` | Giải phóng các ảnh cắt trong backend. |
 
@@ -111,7 +111,7 @@ Với `HTTP 503` và `model_unavailable`, kiểm tra mã model và vị trí che
 
 ### Bật tách dòng bằng Azure
 
-Ảnh nguyên trang cần cấu hình ít nhất một bộ tách dòng. Khi có cấu hình cả hai, giao diện chọn OCR.space ban đầu. Để dùng Azure, tạo tài nguyên Azure Document Intelligence. Trong thư mục dự án, tạo `.env` từ file mẫu nếu chưa có.
+Khi OCR.space có cấu hình, giao diện chọn OCR.space ban đầu. Để dùng Azure, tạo tài nguyên Azure Document Intelligence. Trong thư mục dự án, tạo `.env` từ file mẫu nếu chưa có.
 
 ```powershell
 if (-not (Test-Path -LiteralPath '.env')) { Copy-Item -LiteralPath '.env.example' -Destination '.env' }
@@ -154,9 +154,25 @@ Khởi động lại backend bằng `uv run --env-file .env --extra ocr uvicorn 
 curl.exe -sS -w '\nHTTP %{http_code}\n' -F 'file=@D:\images\page.jpg' 'http://127.0.0.1:8001/api/page-transcriptions?model=m3&segmenter=ocr-space'
 ```
 
-Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ bản xem trước rồi gửi bản JPEG dưới 1 MB đến **OCR.space Engine 3**. Backend lấy hình chữ nhật bao các khung từ của từng dòng và quy tọa độ về ảnh gốc để cắt. Gói miễn phí có 1.000 lượt Engine 3 mỗi tháng. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
+Backend chuẩn hóa hướng ảnh, tự căn nghiêng nhẹ bản xem trước rồi gửi bản JPEG dưới 1 MB đến **OCR.space Engine 2**. Backend lấy hình chữ nhật bao các khung từ của từng dòng và quy tọa độ về ảnh gốc để cắt. Mô hình Lab 3 đã chọn tạo bản chép từ các ảnh dòng này. Tọa độ trên trang chữ viết tay có thể thiếu nét hoặc gộp dòng. Nếu OCR.space gặp lỗi hoặc hết lượt, bạn có thể chọn bộ tách khác và bấm **Tách lại dòng**. [Tài liệu OCR.space](https://ocr.space/ocrapi)
 
 Khi OCR.space hoặc Azure trả các khung chồng lấn cùng cột, backend tìm một ranh giới ngang ít nét mực để tách hai khung. Ảnh cắt có mép thẳng. Với ảnh nghiêng, OCR.space có thể áp dụng góc căn của bản xem trước khi cắt ở độ phân giải gốc. Với nét chạm giữa hai dòng, ảnh cắt vẫn có thể dính một phần nét hoặc mất nét sát mép. Ảnh cắt được lưu để dùng lại khi đổi model.
+
+### Tách dòng cục bộ
+
+- **Đếm pixel tối theo hàng** có sẵn khi chạy app. Backend ước lượng ngưỡng mực, căn nghiêng nhẹ và tìm những khoảng có ít pixel tối giữa các dòng. Cách này phù hợp nhất với ảnh một cột có dòng tương đối ngang.
+- **Kraken** phát hiện đa giác của từng dòng bằng mô hình tách dòng đi kèm. Backend tô trắng bên ngoài đa giác để hạn chế nét của dòng lân cận. Checkpoint Lab 3 đã chọn nhận dạng các ảnh cắt. [Tài liệu Kraken 7.3](https://kraken.re/7.3/user_guide/inference.html)
+
+Để bật Kraken, cài CLI và đưa `kraken` vào `PATH`, hoặc đặt `LAB3_KRAKEN_COMMAND` thành đường dẫn đến chương trình. Ví dụ cài vào một môi trường Python riêng trên PowerShell.
+
+```powershell
+$krakenEnv = Join-Path $env:LOCALAPPDATA 'lab3-kraken'
+uv venv --python 3.12 $krakenEnv
+uv pip install --python (Join-Path $krakenEnv 'Scripts\python.exe') --torch-backend cpu kraken==7.3
+$env:LAB3_KRAKEN_COMMAND = Join-Path $krakenEnv 'Scripts\kraken.exe'
+```
+
+Khởi động lại backend trong cùng cửa sổ PowerShell rồi chọn **Kraken**. Cả hai bộ tách cục bộ xử lý ảnh trên máy chạy backend.
 
 ### Chạy demo hoặc phát triển giao diện
 

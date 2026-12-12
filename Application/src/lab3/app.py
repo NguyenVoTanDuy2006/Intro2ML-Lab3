@@ -21,8 +21,10 @@ from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, R
 from starlette.staticfiles import StaticFiles
 
 from .azure_layout import AzureLayoutError, azure_settings, detect_azure_lines
+from .kraken_layout import KrakenLayoutError, detect_kraken_lines, kraken_command
 from .ocr_space_layout import OCRSpaceLayoutError, detect_ocr_space_lines, ocr_space_key
 from .page_layout import Box, PageLayout, jpeg_preview
+from .projection_layout import detect_projection_lines
 from .transcriber import ModelUnavailable, checkpoint_catalog, get_transcriber
 
 MAX_IMAGE_BYTES = 25_000_000
@@ -34,14 +36,19 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 Transcriber = Callable[[Image.Image], str]
 UploadHandler = Callable[[bytes, str | None], JSONResponse]
-PageSegmenter = Literal["azure", "ocr-space"]
+PageSegmenter = Literal["azure", "ocr-space", "kraken", "projection"]
 InspectionMode = Literal["single", "multiple"]
 InspectionPaddingColor = Literal["black", "white"]
 PAGE_SEGMENTERS: dict[PageSegmenter, Callable[[Image.Image], PageLayout]] = {
     "azure": detect_azure_lines,
     "ocr-space": detect_ocr_space_lines,
+    "kraken": detect_kraken_lines,
+    "projection": detect_projection_lines,
 }
 SEGMENTER_ERRORS = {
+    "kraken_unavailable": "Chưa cài hoặc cấu hình bộ tách dòng Kraken.",
+    "kraken_timeout": "Kraken chưa tách xong trong thời gian cho phép. Hãy thử ảnh nhỏ hơn.",
+    "kraken_failed": "Kraken không tách được dòng. Hãy thử lại hoặc đổi bộ tách dòng.",
     "azure_unavailable": "Chưa cấu hình bộ tách dòng Azure.",
     "azure_image_size": "Kích thước ảnh không phù hợp để tách dòng bằng Azure.",
     "azure_rate_limited": "Azure đang giới hạn số lượt gọi. Hãy thử lại sau hoặc đổi bộ tách dòng.",
@@ -263,7 +270,7 @@ def segment_page(data: bytes, segmenter: PageSegmenter, *, contrast: int = 100) 
             return layout
         layout.image.close()
         return error(422, "no_lines", "Không tìm thấy dòng chữ. Hãy kiểm tra độ rõ và bố cục một cột của ảnh.")
-    except (AzureLayoutError, OCRSpaceLayoutError) as exc:
+    except (AzureLayoutError, KrakenLayoutError, OCRSpaceLayoutError) as exc:
         return error(exc.status, exc.code, SEGMENTER_ERRORS[exc.code])
     except (OSError, ValueError, SyntaxError):
         return error(422, "invalid_image", "Không đọc được ảnh.")
@@ -370,7 +377,7 @@ def inspect_image(
                 inspect_crop(1, box, grayscale, selected, padding_color, upscale=upscale, contrast=contrast),
             ]))
     if segmenter is None:
-        return error(503, "segmenter_unavailable", "Chưa cấu hình bộ tách dòng OCR.space hoặc Azure.")
+        return error(503, "segmenter_unavailable", "Hãy chọn bộ tách dòng.")
     layout = segment_page(data, segmenter, contrast=contrast if preprocess_before_split else 100)
     if isinstance(layout, JSONResponse):
         return layout
@@ -378,7 +385,7 @@ def inspect_image(
         lines = []
         for number, box in enumerate(layout.lines, start=1):
             try:
-                with layout.crop(box) as crop:
+                with layout.crop_line(number - 1) as crop:
                     lines.append(inspect_crop(
                         number, layout.source_box(box), crop, selected, padding_color, upscale=upscale,
                         contrast=100 if preprocess_before_split else contrast,
@@ -402,7 +409,7 @@ def recognize_layout(
     for number, box in enumerate(layout.lines, start=1):
         line = PageLine(number=number, box=layout.source_box(box))
         try:
-            with layout.crop(box) as crop:
+            with layout.crop_line(number - 1) as crop:
                 if include_crops:
                     line.crop_preview = crop_preview(crop)
                 recognize_crop(line, crop, selected, settings)
@@ -435,7 +442,7 @@ def prepare_segmentation(
             return error(413, "segmentation_too_large", "Các vùng cắt quá lớn. Hãy dùng ảnh trang nhỏ hơn.")
         crops, lines = [], []
         for number, box in enumerate(layout.lines, start=1):
-            crop = layout.crop(box)
+            crop = layout.crop_line(number - 1)
             source = layout.source_box(box)
             crops.append(LineCrop(source, crop))
             lines.append(SegmentedLine(number=number, box=source, crop_preview=crop_preview(crop)))
@@ -493,6 +500,9 @@ def create_app(transcriber: Transcriber | None = None) -> FastAPI:
             segmenters.append("ocr-space")
         if azure_settings() is not None:
             segmenters.append("azure")
+        if kraken_command() is not None:
+            segmenters.append("kraken")
+        segmenters.append("projection")
         return segmenters
 
     async def read_upload(request: Request) -> bytes | JSONResponse:

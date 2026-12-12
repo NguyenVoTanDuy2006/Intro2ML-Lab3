@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchModels, fetchPageSegmenters, inspectImage, maxImageBytes, TranscriptionError } from './api';
 import type { ImageInspection, InspectionMode, ModelCatalog, PageSegmenter, PaddingColor, TranscriptionErrorCode } from './api';
+import { segmenterNameKeys } from './messages';
 import { LocalizedText, PreferenceControls, usePreferences } from './preferences';
 
 const modelNames: Record<string, string> = {
@@ -14,7 +15,7 @@ export default function InspectionDemo() {
   const [selectedModel, setSelectedModel] = useState<string>();
   const [selectedSegmenter, setSelectedSegmenter] = useState<PageSegmenter>();
   const [mode, setMode] = useState<InspectionMode>('multiple');
-  const [contrast, setContrast] = useState(100);
+  const [contrast, setContrast] = useState(150);
   const [preprocessBeforeSplit, setPreprocessBeforeSplit] = useState(false);
   const [upscale, setUpscale] = useState(false);
   const [paddingColor, setPaddingColor] = useState<PaddingColor>('white');
@@ -87,7 +88,7 @@ export default function InspectionDemo() {
   }
 
   function segmenterName(value: PageSegmenter) {
-    return value === 'azure' ? 'Azure Document Intelligence' : 'OCR.space';
+    return t(segmenterNameKeys[value]);
   }
 
   return (
@@ -182,7 +183,9 @@ export default function InspectionDemo() {
             </div>
           </div>
           {mode === 'multiple' && activeSegmenter && <p className="muted inspection-remote-hint">
-            <LocalizedText message="remoteUploadHint" values={{ provider: segmenterName(activeSegmenter) }} />
+            {activeSegmenter === 'kraken' || activeSegmenter === 'projection'
+              ? <LocalizedText message="localSegmentationHint" />
+              : <LocalizedText message="remoteUploadHint" values={{ provider: segmenterName(activeSegmenter) }} />}
           </p>}
         </header>
 
